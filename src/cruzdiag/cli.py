@@ -11,7 +11,7 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from cruzdiag import __version__, crash, i18n, report, scan, settings
+from cruzdiag import __version__, cause, crash, i18n, report, scan, settings
 
 # The other symptoms still give sample data, which a technician could take for real.
 SYMPTOM = "no_internet"
@@ -21,7 +21,7 @@ COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
 def build(path: Path) -> typer.Typer:
     """Commands with their texts in the language of the settings at ``path``."""
     current, restored = settings.load(path)
-    texts = i18n.load(current.language)
+    texts = i18n.load(current.language, technician=True)
     cli = typer.Typer(
         help=texts["tech.help"],
         no_args_is_help=True,
@@ -84,6 +84,7 @@ def build(path: Path) -> typer.Typer:
         result = session.result
         say("")
         summarize(result)
+        explain(result)
         if save:
             save_report(result)
         if not result.complete:
@@ -102,16 +103,20 @@ def build(path: Path) -> typer.Typer:
                     time.sleep(0.2)
             except KeyboardInterrupt:
                 session.cancel()
-        console.print(table(session.result))
+        root = cause.find(session.result)
+        console.print(table(session.result, root.consequences if root else ()))
 
-    def table(result: scan.ScanResult) -> Table:
+    def table(result: scan.ScanResult, consequences: tuple[str, ...] = ()) -> Table:
         grid = Table.grid(padding=(0, 3, 0, 0))
         for check in list(result.checks):
+            data = texts[f"data.{check.data}"].format(**check.values)
+            if check.name in consequences:
+                data += f", {texts['root.consequence']}"
             # Text keeps "[hidden]" as it is; a plain string would be read as a style.
             grid.add_row(
                 Text(texts[f"check.{check.name}"]),
                 Text(texts[f"status.{check.status}"], COLORS.get(check.status, "dim")),
-                Text(texts[f"data.{check.data}"].format(**check.values)),
+                Text(data),
             )
         return grid
 
@@ -131,6 +136,24 @@ def build(path: Path) -> typer.Typer:
             say(crash.as_text(result.problems, texts))
             for reason in {problem.write_error for problem in result.problems} - {""}:
                 say(texts["failure.not_written"].format(reason=reason), "red")
+
+    def explain(result: scan.ScanResult) -> None:
+        """One root cause, why it matters and what to do. The command is shown, never run."""
+        root = cause.find(result)
+        if root is None:
+            if result.complete and result.count("ok") == result.total:
+                say(texts["root.none"])
+            return
+        say(f"\n{texts['root.title']}: {texts[f'{root.key}.title']}", "bold")
+        if root.unsure:
+            say(texts["root.unsure"], "yellow")
+        say(f"\n{texts['root.why']}", "bold")
+        say(texts[f"{root.key}.why"])
+        say(f"\n{texts['root.fix']}", "bold")
+        for number, step in enumerate(texts[f"{root.key}.steps"].splitlines(), 1):
+            say(f"{number}. {step}")
+        say(f"\n{texts[f'{root.key}.command']}")
+        say(f"    {root.command}", "cyan")
 
     def save_report(result: scan.ScanResult) -> None:
         html = report.render(result, texts, current.language)

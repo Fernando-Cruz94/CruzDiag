@@ -41,5 +41,6 @@ Razones de "Omitida":
 ## El programa
 
 - [Escaneo en la terminal](terminal.md)
+- [Causa raíz](causa-raiz.md) (solo Técnico)
 - [Ajustes](ajustes.md)
 - [Informes de fallo](informes-de-fallo.md)

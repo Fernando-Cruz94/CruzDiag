@@ -1,0 +1,172 @@
+# Technician texts. The client edition does not include this file.
+
+[tech]
+help = "CruzDiag for technicians."
+scan_help = "Check why there is no internet. It changes nothing on this PC."
+save_help = "Also save the report in the reports folder."
+stop = "Press Ctrl+C to stop."
+settings_help = "Show or change the settings."
+folder_help = "Folder where reports are saved, as a full path."
+reset_help = "Go back to the default reports folder."
+theme = "Theme"
+reports_folder = "Reports folder"
+settings_file = "Settings file"
+default = "default"
+dark = "Dark"
+light = "Light"
+folder_saved = "Reports will be saved in: {folder}"
+not_full = "Write the full path, for example D:\\Reports. Nothing was changed."
+folder_error = "That folder cannot be used: {reason}. Nothing was changed."
+both = "Choose only one: a new folder or the default one. Nothing was changed."
+not_saved = "The change could not be saved: {reason}"
+
+[root]
+title = "Root cause"
+why = "Why it matters"
+fix = "How to fix it"
+consequence = "consequence"
+unsure = "An earlier check was skipped, so the problem may be there. Check it first."
+none = "If the problem continues, try another browser, and another device on the same network."
+
+[no_adapter]
+title = "Windows does not find a network adapter"
+why = "Without an adapter, this PC cannot connect by Wi-Fi or by cable."
+steps = """
+In Device Manager, look for a network adapter with a warning sign or under Other devices.
+If it is a USB adapter, unplug it and connect it to another port.
+Install the driver from the official page of the PC maker."""
+command = "To open Device Manager, run:"
+
+[adapter_disabled]
+title = "The network adapter is turned off in Windows"
+why = "While it is off, this PC cannot connect to any network."
+steps = """
+In Network Connections, right-click the adapter and choose Enable.
+If it turns off again, check for a company rule or a power saving program."""
+command = "To open Network Connections, run:"
+
+[not_connected]
+title = "This PC is not connected to any network"
+why = "The adapter works, but there is no Wi-Fi or cable to go out through."
+steps = """
+Turn off airplane mode and turn on Wi-Fi. Some laptops also have a key for it.
+Choose the Wi-Fi network and enter its password.
+If it uses a cable, connect both ends firmly and try another cable or port."""
+command = "To see the adapters, run:"
+
+[automatic_address]
+title = "The network did not give this PC an address"
+why = "Windows gave itself a temporary address that does not reach the router."
+steps = """
+Disconnect from the network and connect again.
+Restart the router and wait 2 minutes.
+If other devices work, check that the adapter gets its address automatically (DHCP)."""
+command = "To ask the router for an address again, run this. The connection stops for a moment:"
+
+[no_address]
+title = "This PC has no usable address"
+why = "Without an address, this PC cannot talk to the router."
+steps = """
+Check that the adapter gets its address automatically (DHCP).
+If the address was set by hand, check that no other device uses the same one.
+Restart the PC and the router."""
+command = "To see the network settings, run:"
+
+[no_router]
+title = "Windows does not know which router to use"
+why = "This PC has an address, but no way out to the internet."
+steps = """
+Check that the adapter gets its settings automatically (DHCP).
+If they were set by hand, check that the default gateway is there and is correct.
+If there is a VPN, disconnect it and scan again."""
+command = "To see if Default Gateway is empty, run:"
+
+[router_critical]
+title = "The router is not responding"
+why = "Without the router, nothing on this PC can reach the internet, even if Wi-Fi says it is connected."
+steps = """
+Restart the router and wait 2 minutes.
+Move closer to the router, or connect with a network cable.
+If other devices work, check the network settings of this PC."""
+command = "To see the network settings, run:"
+
+[router_warning]
+title = "Some tests to the router get lost"
+why = "Pages may load slowly, and calls may cut out."
+steps = """
+Move closer to the router, or connect with a network cable.
+If it already uses a cable, try another one.
+Scan again. A single lost test can be normal."""
+command = "To test for longer, first run ipconfig and copy the Default Gateway. Then run this with that address:"
+
+[internet_ip_critical]
+title = "The connection stops before the internet"
+why = "The local network looks fine, so the problem is usually in the modem, the provider or a firewall."
+steps = """
+Check if other devices on the same network have internet.
+If none does, restart the modem and the router. Then ask the provider if there is an outage.
+If only this PC fails, disconnect the VPN and check the firewall. On a company network, it may need a proxy."""
+command = "To see where the path stops, run:"
+
+[internet_ip_warning]
+title = "Some tests to the internet get lost"
+why = "There is internet, but it may be slow or cut out."
+steps = """
+Pause downloads and video calls, and scan again.
+Connect with a network cable to rule out the Wi-Fi.
+If it continues on other devices, tell the provider."""
+command = "To test for longer, run:"
+
+[dns_critical]
+title = "DNS is not working"
+why = "There is internet, but this PC cannot find pages by their name."
+steps = """
+In the network settings of Windows, check if a DNS server was set by hand. Set it to automatic.
+If it was already automatic, restart the router.
+If there is a VPN, disconnect it and scan again. Also check the web protection of the antivirus."""
+command = "To ask another DNS server, run this. If it answers, the one set on this PC or the router is the problem:"
+
+[dns_warning]
+title = "DNS answers only sometimes"
+why = "Some pages may not open, or may take long to start."
+steps = """
+Scan again to see if it repeats.
+Check if a DNS server was set by hand in Windows. Set it to automatic.
+Restart the router."""
+command = "To see which server answers, run:"
+
+[sign_in]
+title = "This network asks to sign in first"
+why = "Hotels, airports and some companies give no internet until you accept their page."
+steps = """
+Open the sign-in page and accept the conditions or enter the access data.
+If the page does not open, disconnect the VPN and connect to the Wi-Fi again.
+Scan again."""
+command = "To open the sign-in page, run:"
+
+[certificate]
+title = "Windows does not trust the certificate of a secure page"
+why = "Browsers may show security warnings. Do not ignore them or enter passwords there."
+steps = """
+Check the date, the time and the time zone of this PC.
+Check if an antivirus or a company program inspects secure pages.
+If the date is right and it only happens on this network, do not use it for private data."""
+command = "To open the date and time, run:"
+
+[web_critical]
+title = "Web pages do not open"
+why = "There is internet and DNS works, so something is blocking web pages."
+steps = """
+Check if a proxy is set in the network settings of Windows.
+Disconnect the VPN and scan again.
+Check the firewall and the web protection of the antivirus."""
+command = "To test a page without the browser, run:"
+
+[web_warning]
+title = "Only some web pages open"
+why = "One of the two test pages failed, so some sites may not work."
+steps = """
+Scan again. The test site may have failed for a moment.
+Disconnect the VPN and check if a proxy is set in Windows.
+Check the web protection of the antivirus."""
+command = "To test a page without the browser, run:"

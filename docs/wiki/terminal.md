@@ -14,6 +14,7 @@
 1. El tiempo estimado antes de empezar.
 2. Cada resultado cuando está listo. Una capa posterior puede corregir una anterior: un router que no responde a la prueba se marca OK si internet funciona.
 3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
+4. La [causa raíz](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
 
 El idioma es el de los ajustes. Los datos personales salen ocultos, en pantalla y en el informe.
 
@@ -39,4 +40,4 @@ Para quien lo use en un script:
 ## Límites
 
 - Solo revisa "No hay internet". Los demás síntomas todavía dan resultados de ejemplo y aquí no se ofrecen.
-- Muestra resultados, no la causa ni los pasos para arreglarla.
+- El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.
