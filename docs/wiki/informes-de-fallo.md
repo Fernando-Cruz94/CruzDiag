@@ -11,9 +11,21 @@ En `%LOCALAPPDATA%\CruzDiag`:
 | Carpeta | Contenido |
 | --- | --- |
 | `crashes` | Un archivo `crash-CÓDIGO.json` por cada error distinto. Máximo 20: al pasar el límite se borra el que lleva más tiempo sin repetirse. |
-| `logs` | Registro de cada escaneo: cuándo empezó y el resultado de cada revisión. Máximo 3 archivos de unos 200 KB. |
+| `logs` | Registro de cada escaneo. Máximo 3 archivos de unos 200 KB. |
 
-## Qué contiene
+## Qué dice el registro
+
+| Línea | Qué significa |
+| --- | --- |
+| `scan started` | Síntoma, versión de CruzDiag y versión de Windows |
+| `check` | Resultado de cada revisión y cuánto tardó. Las que no se probaron salen como `not_tested`. |
+| `corrected` | Una revisión posterior cambió un resultado. Es el que vale y el que sale en el informe. |
+| `command` | Un programa de Windows no abrió, tardó demasiado o terminó con un código distinto de 0. En `ping`, el código 1 es normal si nadie responde. |
+| `scan ended` o `scan cancelled` | Revisiones hechas y tiempo total |
+
+El registro no guarda lo que responden esos programas, porque puede traer direcciones o nombres.
+
+## Qué contiene un informe de fallo
 
 | Dato | Qué es |
 | --- | --- |

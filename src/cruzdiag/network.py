@@ -47,21 +47,31 @@ $r = Get-CimInstance @n MSFT_NetRoute -Filter "DestinationPrefix='0.0.0.0/0'" |
 
 
 def read_network(context: Context) -> dict:
-    """Adapters, addresses and default routes. Read once per scan."""
+    """Adapters, addresses and default routes. Windows is asked once per scan, even if it fails."""
     if "network" not in context.facts:
-        powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
-        output = context.run(
-            [str(powershell), "-NoProfile", "-NonInteractive", "-Command", QUERY], timeout=20
-        )
         try:
-            context.facts["network"] = summarize(json.loads(output))
-        except (ValueError, KeyError, TypeError) as error:
-            raise Skipped("windows_no_answer") from error
-    return context.facts["network"]
+            context.facts["network"] = ask_windows(context)
+        except Skipped as skipped:
+            context.facts["network"] = skipped
+    network = context.facts["network"]
+    if isinstance(network, Skipped):
+        raise Skipped(network.reason) from network
+    return network
+
+
+def ask_windows(context: Context) -> dict:
+    powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    output = context.run(
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", QUERY], timeout=20
+    )
+    try:
+        return summarize(json.loads(output))
+    except (ValueError, KeyError, TypeError) as error:
+        raise Skipped("windows_no_answer") from error
 
 
 def summarize(raw: dict) -> dict:
-    """Keep only what the checks need from the Windows data."""
+    """Keep only what the checks need. Raises TypeError if an address has no text."""
     routes = [r for r in raw["routes"] if r["Store"] == ACTIVE]
     routed = {r["InterfaceIndex"] for r in routes}
     # Virtual adapters count only when the traffic goes out through them (VPN, Hyper-V).
@@ -82,17 +92,20 @@ def summarize(raw: dict) -> dict:
         (a for a in adapters if a["InterfaceIndex"] in connected),
         key=lambda a: a["InterfaceIndex"] != main,
     )
+    addresses = [
+        i["IPAddress"]
+        for i in raw["addresses"]
+        if i["InterfaceIndex"] in connected
+        and i["Store"] == ACTIVE
+        and i["AddressState"] != DUPLICATE
+    ]
+    if not all(isinstance(text, str) for text in addresses + [r["NextHop"] for r in routes]):
+        raise TypeError("Windows gave an address without text")
     return {
         "adapters": len(adapters),
         "enabled": sum(a["InterfaceAdminStatus"] == ENABLED for a in adapters),
         "type": in_use[0]["InterfaceType"] if in_use else None,
-        "addresses": [
-            i["IPAddress"]
-            for i in raw["addresses"]
-            if i["InterfaceIndex"] in connected
-            and i["Store"] == ACTIVE
-            and i["AddressState"] != DUPLICATE
-        ],
+        "addresses": addresses,
         "has_route": bool(routes),
         # A direct connection (some VPN and mobile modems) has no router address.
         "router": next((r["NextHop"] for r in routes if r["NextHop"] != "0.0.0.0"), None),

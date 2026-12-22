@@ -205,12 +205,34 @@ def test_pages(monkeypatch, result, plain, secure):
     assert (network.open_plain_page(), network.open_secure_page()) == (plain, secure)
 
 
-@pytest.mark.parametrize("output", ["", "Access denied", "[]", '{"adapters": null}'])
+NO_TEXT = [
+    json.dumps({"adapters": [adapter()], "addresses": [address(None)], "routes": [route()]}),
+    json.dumps({"adapters": [adapter()], "addresses": [address()], "routes": [route(None)]}),
+]
+
+
+@pytest.mark.parametrize("output", ["", "Access denied", "[]", '{"adapters": null}', *NO_TEXT])
 def test_unreadable_windows_data_is_skipped(monkeypatch, output):
     ready = Context()
     monkeypatch.setattr(ready, "run", lambda command, timeout: output)
     with pytest.raises(Skipped):
         network.read_network(ready)
+
+
+def test_windows_is_asked_only_once_when_it_does_not_answer(monkeypatch):
+    commands = []
+
+    def run(self, command, timeout):
+        commands.append(command[0])
+        if "powershell" in command[0]:
+            raise Skipped("too_long")
+        return REPLY * 4
+
+    monkeypatch.setattr(Context, "run", run)
+    session = scan.ScanSession("no_internet", network.STEPS[:4])
+    session.wait()
+    assert [c.data for c in session.result.checks] == ["too_long"] * 3 + ["replies"]
+    assert sum("powershell" in command for command in commands) == 1
 
 
 def test_a_command_is_stopped_when_time_runs_out():

@@ -11,5 +11,12 @@
 - Un error interno en la revisión de DNS ya no puede confundirse con un fallo de DNS.
 - **Terminal del Técnico:** `cruzdiag-tech settings` muestra los ajustes y permite cambiar la carpeta de informes. El Cliente no cambia.
 - **Escaneo en la terminal del Técnico:** `cruzdiag-tech scan` revisa "No hay internet" y muestra cada resultado. Con `--save` guarda también el informe en la carpeta elegida.
+- **Correcciones:**
+  - Si Windows no entrega los datos de red, se le pregunta una sola vez y no tres. Antes la espera podía llegar a un minuto.
+  - Las opciones desconocidas ya no borran los ajustes, y un archivo dañado se copia antes de restaurar.
+  - Si falla el guardado de un informe, ya no queda un archivo a medias.
+  - Un informe de fallo viejo que no se puede borrar ya no provoca un aviso falso.
+  - Una dirección vacía de Windows sale como "Windows no entregó los datos", no como error de CruzDiag.
+- **Registro más útil:** duración de cada revisión, resultados corregidos, revisiones no probadas, cancelaciones, versiones y fallos de los programas de Windows.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.
