@@ -20,9 +20,9 @@ from rich.text import Text
 from cruzdiag import (
     __version__,
     cause,
-    compare,
     crash,
     device,
+    explain,
     i18n,
     last_report,
     processes,
@@ -199,10 +199,17 @@ def build(path: Path) -> typer.Typer:
         )
         follow(session)
         result = session.result
-        closed = show_sites(sites) if sites and can_open_sites(result) else []
+        with Console().status("") as status:
+            found = explain.explain(
+                result, current.dns_servers, sites, lambda key: status.update(texts[key])
+            )
+        if found.sites:
+            show_sites(found.sites)
         say("")
-        summarize(result, closed)
-        explain(result, closed)
+        summarize(result, found.closed)
+        if found.servers:
+            show_servers(found.servers)
+        show_cause(result, found)
         if usage and result.complete:
             show_programs(usage)
             show_startup()
@@ -274,28 +281,17 @@ def build(path: Path) -> typer.Typer:
             )
         return grid
 
-    def can_open_sites(result: scan.ScanResult) -> bool:
-        """After an earlier failure no site can open, so testing them would say nothing."""
-        web = [check for check in result.checks if check.name == "web"]
-        tested = web and web[0].status not in ("not_tested", "skipped")
-        return result.complete and bool(tested) and web[0].data != "sign_in"
-
-    def show_sites(sites: list[str]) -> list[str]:
-        """Only on screen. Returns the ones that do not open."""
-        with Console().status(texts["tech.opening_sites"]):
-            answers = compare.open_sites(sites)
+    def show_sites(answers: dict[str, str]) -> None:
+        """Only on screen."""
         say(f"\n{texts['tech.sites']}", "bold")
         grid = columns()
         for site, answer in answers.items():
             color = "green" if answer == "open" else "yellow"
             grid.add_row(Text(site), Text(texts[f"tech.site_{answer}"], color))
         Console().print(grid)
-        return [site for site, answer in answers.items() if answer != "open"]
 
-    def ask_servers() -> dict[str, bool]:
-        """Only on screen. It asks the servers and changes nothing in Windows."""
-        with Console().status(texts["tech.asking_dns"]):
-            answers = compare.ask_servers(current.dns_servers)
+    def show_servers(answers: dict[str, bool]) -> None:
+        """Only on screen."""
         say(f"\n{texts['tech.dns_title']}", "bold")
         grid = columns()
         for server, found in answers.items():
@@ -303,7 +299,6 @@ def build(path: Path) -> typer.Typer:
             text.stylize("green" if found else "yellow")
             grid.add_row(Text(server), text)
         Console().print(grid)
-        return answers
 
     def summarize(result: scan.ScanResult, closed: Sequence[str] = ()) -> None:
         if result.complete:
@@ -329,20 +324,17 @@ def build(path: Path) -> typer.Typer:
             for reason in {problem.write_error for problem in problems} - {""}:
                 say(texts["failure.not_written"].format(reason=reason), "red")
 
-    def explain(result: scan.ScanResult, closed: Sequence[str] = ()) -> None:
-        """One root cause, why it matters and what to do. The command is shown, never run."""
-        root = cause.find(result)
-        if root and root.check == "dns" and result.complete:
-            root = cause.compare_dns(root, ask_servers())
-        if root is None and closed:
-            root = cause.own_site(closed[0])
-        if root is None:
-            if result.complete and result.count("ok") == result.total:
+    def show_cause(result: scan.ScanResult, found: explain.Explanation) -> None:
+        """What to fix first, why it matters and how. The command is shown, never run."""
+        if found.unsettled:
+            say(texts["root.unsettled"], "yellow")
+        if not found.causes:
+            if found.clean:
                 say(texts[f"root.none_{result.symptom}"])
-            note_mechanical(result)
+            note_mechanical(found)
             return
-        layers = result.symptom == "no_internet" and root.key != "own_site"
-        title = texts["root.title" if layers else "root.main"]
+        root, *others = found.causes
+        title = texts["root.title" if root.layer else "root.main"]
         say(f"\n{title}: {texts[f'{root.key}.title']}", "bold")
         if root.unsure:
             say(texts["root.unsure"], "yellow")
@@ -353,14 +345,13 @@ def build(path: Path) -> typer.Typer:
             say(f"{number}. {step}")
         say(f"\n{texts[f'{root.key}.command']}")
         say(f"    {root.command}", "cyan")
-        if root.also:
-            names = ", ".join(texts[f"check.{name}"] for name in root.also)
+        if others:
+            names = ", ".join(texts[f"check.{other.check}"] for other in others)
             say(f"\n{texts['root.also'].format(names=names)}", "yellow")
-        note_mechanical(result)
+        note_mechanical(found)
 
-    def note_mechanical(result: scan.ScanResult) -> None:
-        """Nothing is wrong with the disk, but it explains a slow PC."""
-        if result.symptom == "slow_pc" and any(c.data == "mechanical_disk" for c in result.checks):
+    def note_mechanical(found: explain.Explanation) -> None:
+        if found.mechanical:
             say(f"\n{texts['root.mechanical']}", "yellow")
 
     def show_programs(usage: processes.Usage) -> None:

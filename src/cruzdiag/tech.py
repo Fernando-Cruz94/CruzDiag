@@ -5,9 +5,22 @@ from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
 
-from cruzdiag import app, crash, device, disk, last_report, network, performance, scan, settings
+from cruzdiag import (
+    app,
+    crash,
+    device,
+    disk,
+    explain,
+    last_report,
+    network,
+    performance,
+    processes,
+    scan,
+    settings,
+    startup,
+)
 from cruzdiag import temporary as temp
-from cruzdiag.model import Step
+from cruzdiag.model import Skipped, Step
 
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 # Every real check once. The network goes last: when one of its layers fails, the rest is
@@ -36,10 +49,15 @@ def plan(symptom: str, names: Sequence[str] = ()) -> Sequence[Step]:
     return tuple(s for n, s in enumerate(FULL) if s.name in names or (s.layer and n < last))
 
 
-def _row(name: str) -> dict:
+def _row(name: str, extra: int) -> dict:
     """A symptom to choose. Without steps it is not available yet."""
     steps = plan(name)
-    return {"name": name, "steps": [s.name for s in steps], "seconds": scan.seconds(steps)}
+    names = [step.name for step in steps]
+    return {
+        "name": name,
+        "steps": names,
+        "seconds": scan.seconds(steps) + extra * ("web" in names),
+    }
 
 
 class TechApi(app.Api):
@@ -47,6 +65,7 @@ class TechApi(app.Api):
 
     _page = "tech.html"
     _technician = True
+    _usage: processes.Usage | None = None  # Measures the programs during a scan.
 
     @app.reported
     def set_theme(self, theme: str) -> dict:
@@ -58,10 +77,16 @@ class TechApi(app.Api):
     @app.reported
     def home(self) -> dict:
         last = last_report.read(self._path.parent)
+        extra = int(bool(self._settings.test_sites))  # Seconds to open the own sites.
         return {
-            "symptoms": [_row(name) for name in (*SYMPTOMS, "full")],
+            "symptoms": [_row(name, extra) for name in (*SYMPTOMS, "full")],
             "modules": [
-                {"name": s.name, "seconds": s.seconds, "cost": s.cost, "layer": s.layer}
+                {
+                    "name": s.name,
+                    "seconds": s.seconds + extra * (s.name == "web"),
+                    "cost": s.cost,
+                    "layer": s.layer,
+                }
                 for s in FULL
             ],
             "last": last and {key: last[key] for key in last if key != "path"},
@@ -73,7 +98,37 @@ class TechApi(app.Api):
         steps = plan(symptom, names)
         if not steps:
             raise ValueError("There is nothing to check")
+        measured = {"memory", "processor"} & {step.name for step in steps}
+        self._usage = processes.Usage() if measured else None
         return self._start(symptom, steps, settings.limits(self._settings))
+
+    @app.reported
+    def explain(self) -> dict:
+        """The causes and what goes with them. The names are only shown on screen."""
+        result, usage = self._current().result, self._usage
+        done = {check.name for check in result.checks if check.status != "skipped"}
+        top = {}
+        if usage and result.complete:
+            measured = zip(("memory", "processor"), usage.top(), strict=True)
+            top = {name: programs for name, programs in measured if name in done}
+        found = explain.explain(result, self._settings.dns_servers, self._settings.test_sites)
+        return {
+            "causes": [asdict(root) for root in found.causes],
+            "servers": list(found.servers.items()),
+            "sites": list(found.sites.items()),
+            "closed": len(found.closed),
+            "unsettled": found.unsettled,
+            "mechanical": found.mechanical,
+            "clean": found.clean,
+            "programs": top,
+            "startup": self._startup() if result.complete and "startup" in done else None,
+        }
+
+    def _startup(self) -> list[str] | None:
+        try:
+            return startup.names()
+        except Skipped:  # The result of the check already says so.
+            return None
 
     def _state(self) -> dict:
         session = self._current()

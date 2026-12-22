@@ -37,6 +37,9 @@
 - **Ventana del Técnico, primera parte:** `cruzdiag-tech` sin nada más la abre. Tiene menú lateral, Primer uso, Inicio (síntomas, último informe y resumen del equipo) y cambio de idioma y tema al momento. Las demás pantallas llegan en los próximos pasos.
 - **Nuevo escaneo en la ventana del Técnico:** por síntoma, diagnóstico completo o revisiones elegidas a mano, con buscador y tiempo estimado siempre a la vista.
 - **Escaneo en curso en la ventana del Técnico:** progreso, estado de cada revisión y registro con hora. Cancelar pide confirmación y conserva lo ya revisado.
+- **Resultados en la ventana del Técnico:** problema principal con su porqué, sus pasos y un comando para copiar; los demás problemas se despliegan. Incluye la comparación de DNS, los sitios propios, los programas que más consumen y los que arrancan con Windows.
+- **Diagnóstico completo:** da una causa por problema.
+- Si el router no responde y nada pudo aclarar si funciona, CruzDiag lo dice en vez de callarlo, también en la terminal.
 - Durante un escaneo, el teclado ya no pierde su sitio cada vez que termina una revisión, en las dos ediciones.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

@@ -4,7 +4,7 @@
 - **Edición:** solo Técnico. El [.exe del Cliente](exe-del-cliente.md) no la lleva.
 - **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
 
-**Estado:** en construcción. Ya funcionan Primer uso, Inicio, Nuevo escaneo, Escaneo en curso, y el idioma y el tema en Ajustes. Resultados muestra cada revisión, pero todavía no la causa ni los pasos para arreglarla. Ficha del equipo e Informes dan el comando de la terminal que hace lo mismo.
+**Estado:** en construcción. Ya funcionan Primer uso, Inicio, Nuevo escaneo, Escaneo en curso, Resultados, y el idioma y el tema en Ajustes. Ficha del equipo e Informes dan el comando de la terminal que hace lo mismo.
 
 ## Primer uso
 
@@ -52,6 +52,29 @@ A la izquierda, cada revisión con su estado: terminada, "Revisando…" o "En es
 
 El escaneo usa los [límites](ajustes.md) de Atención y Crítico que haya elegido el Técnico.
 
+## Resultados
+
+Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A la izquierda, todas las revisiones, con la del problema principal señalada. A la derecha, lo que hay que hacer:
+
+| Parte | Qué muestra |
+| --- | --- |
+| Causa raíz o problema principal | Uno solo: por qué importa, los pasos para arreglarlo y un comando con el botón **Copiar**. CruzDiag no lo ejecuta |
+| Otros problemas | Los demás, cerrados. Al pulsar uno se ven también su porqué, sus pasos y su comando |
+| Otros servidores DNS | Si responden, solo cuando falla el [DNS](dns.md) del equipo |
+| Tus sitios | Si abren los [sitios propios](sitios-de-prueba.md), cuando se revisó la navegación web |
+| Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
+| Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |
+| Registro del escaneo | La hora de cada resultado |
+
+La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el mismo código. En el diagnóstico completo hay una causa por problema: la red cuenta como uno solo, y cada revisión del equipo, como otro.
+
+- Las fallas que vienen de la causa dicen **consecuencia**.
+- **Sin problemas**, lo dice y sugiere qué hacer si el síntoma sigue.
+- **Escaneo incompleto:** dice cuántas revisiones se hicieron y por qué se detuvo. Las que faltan dicen "No probada".
+- Las revisiones aparecen al momento. La causa puede tardar unos segundos más si hay que preguntar a otros servidores DNS o abrir tus sitios.
+
+**Privacidad:** los nombres de programas, sitios y servidores solo salen en pantalla. No van al informe ni al registro.
+
 ## De dónde sale "Último informe"
 
 Al guardar un informe con `cruzdiag-tech scan --save`, CruzDiag anota en `%LOCALAPPDATA%\CruzDiag\last_report.json` el síntoma, la fecha, cuántos resultados hubo de cada tipo y dónde está el archivo. No copia el contenido y no se envía.
@@ -64,7 +87,8 @@ Se cambian en Ajustes, al momento y sin reiniciar. Los temas cambian solo los co
 
 ## Límites
 
-- Los [sitios propios](sitios-de-prueba.md), la comparación de DNS y los programas que más consumen todavía salen solo en la terminal.
+- Al salir de Resultados no se puede volver a ese escaneo; hay que repetirlo.
+- Si Windows no deja copiar, lo avisa. El comando también se puede seleccionar con el ratón.
 - La ventana del Técnico todavía no guarda informes; la terminal sí, con `--save`.
 - El tiempo restante es una estimación. Cambia al terminar cada revisión, no cada segundo.
 - Solo recuerda el último informe. Los anteriores siguen en la [carpeta de informes](ajustes.md).

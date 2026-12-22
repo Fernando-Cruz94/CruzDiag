@@ -3,7 +3,7 @@
 - **Qué mide:** si abren los sitios que tú eliges, como la web o la intranet de una empresa.
 - **Cómo lo mide:** abre cada sitio después de la capa "Navegación web", todos a la vez. Espera hasta 6 segundos por respuesta.
 - **Por qué importa:** distingue "no hay internet" de "no abre ese sitio".
-- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (alrededor de 1 segundo). **Edición:** solo Técnico, con `cruzdiag-tech scan`.
+- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (alrededor de 1 segundo). **Edición:** solo Técnico, en la terminal y en la [ventana](ventana-del-tecnico.md).
 
 | Resultado | Significa |
 | --- | --- |

@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import app, cli, device, last_report, scan, settings, tech
+from cruzdiag import app, cli, compare, device, i18n, last_report, scan, settings, tech
 from cruzdiag.model import Check, Step
 
 
@@ -27,7 +27,7 @@ def report(folder, *statuses, total=None):
 
 def test_only_the_technician_has_these_methods():
     public = {name for name in vars(tech.TechApi) if not name.startswith("_")}
-    assert public == {"set_theme", "home", "open_last", "this_pc", "start_checks"}
+    assert public == {"set_theme", "home", "open_last", "this_pc", "start_checks", "explain"}
     assert not any(hasattr(app.Api, name) for name in public)
 
 
@@ -120,6 +120,98 @@ def test_the_window_sees_each_result_with_its_time(api, monkeypatch):
     events = [(event["data"], event["corrected"]) for event in state["events"]]
     assert events == [("replies", False), ("replies", False), ("ping_ignored", True)]
     assert all(len(event["time"]) == 8 for event in state["events"])
+
+
+class Usage:
+    def top(self):
+        return [("browser.exe", 2.5)], [("game.exe", 40.0)]
+
+
+def explained(api, monkeypatch, *checks, symptom="full", missing=0):
+    """What the window shows after a finished scan with these results."""
+    monkeypatch.setattr(tech.startup, "names", lambda: ["Chat"])
+    api._session = scan.ScanSession(symptom, ())
+    api._session.wait()
+    api._session.result.checks, api._session.result.total = list(checks), len(checks) + missing
+    return api.explain()
+
+
+DISK = Check("windows_disk", "drive_free", "critical")
+SLOW = Check("memory", "memory_use", "warning")
+NO_DNS = Check("dns", "names_found", "critical", {"n": 0, "total": 2})
+NO_WEB = Check("web", "earlier_failed", "not_tested")
+WEB = Check("web", "pages_opened", "ok", {"n": 2, "total": 2})
+
+
+def test_full_diagnosis_gives_one_cause_per_problem(api, monkeypatch):
+    api._settings.dns_servers, api._settings.test_sites = ["192.0.2.1"], ["https://a.test"]
+    monkeypatch.setattr(compare, "ask_servers", lambda servers: dict.fromkeys(servers, True))
+    monkeypatch.setattr(compare, "open_sites", None)  # DNS fails, so no site is opened.
+    found = explained(api, monkeypatch, SLOW, DISK, NO_DNS, NO_WEB)
+    assert [(c["key"], c["layer"]) for c in found["causes"]] == [
+        ("windows_disk", False),
+        ("dns_this_pc", True),
+        ("memory", False),
+    ]
+    assert found["servers"] == [("192.0.2.1", True)] and found["sites"] == []
+    assert not found["clean"]
+
+
+def test_a_skipped_check_of_the_pc_does_not_make_the_network_unsure(api, monkeypatch):
+    skipped = Check("memory", "too_long", "skipped")
+    monkeypatch.setattr(compare, "ask_servers", lambda servers: {})
+    (root,) = explained(api, monkeypatch, skipped, NO_DNS)["causes"]
+    assert root["key"] == "dns_critical" and not root["unsure"]
+
+
+def test_a_closed_site_is_one_more_problem_but_never_with_a_network_failure(api, monkeypatch):
+    api._settings.test_sites = ["https://a.test"]
+    monkeypatch.setattr(compare, "open_sites", lambda sites: dict.fromkeys(sites, "no_name"))
+    found = explained(api, monkeypatch, DISK, WEB)
+    assert [c["key"] for c in found["causes"]] == ["windows_disk", "own_site"]
+    assert found["closed"] == 1 and not found["clean"]
+    slow = Check("dns", "names_found", "warning", {"n": 1, "total": 2})
+    assert [c["key"] for c in explained(api, monkeypatch, slow, WEB)["causes"]] == ["dns_warning"]
+
+
+def test_programs_are_only_shown_for_what_was_measured(api, monkeypatch):
+    api._usage = Usage()
+    starts = Check("startup", "startup_apps", "ok", {"n": 1})
+    found = explained(api, monkeypatch, SLOW, starts)
+    assert found["programs"] == {"memory": [("browser.exe", 2.5)]} and found["startup"] == ["Chat"]
+    found = explained(api, monkeypatch, SLOW, starts, missing=1)
+    assert found["programs"] == {} and found["startup"] is None  # The scan was stopped.
+    api._usage = None
+    assert explained(api, monkeypatch, WEB)["programs"] == {}
+
+
+def test_a_silent_router_alone_is_not_blamed(api, monkeypatch):
+    silent = Check("router", "replies", "warning", {"n": 0, "total": 4})
+    found = explained(api, monkeypatch, silent, symptom="manual")
+    assert found["unsettled"] and not found["causes"] and not found["clean"]
+
+
+def test_mechanical_disk_is_said_when_the_pc_may_be_slow(api, monkeypatch):
+    hdd = Check("disk_type", "mechanical_disk", "ok")
+    assert explained(api, monkeypatch, hdd)["mechanical"]
+    assert not explained(api, monkeypatch, hdd, symptom="low_disk")["mechanical"]
+
+
+def test_every_scan_of_the_window_has_its_advice():
+    texts = i18n.load("en", technician=True)
+    for symptom in ("full", "manual", "no_internet", "slow_pc", "low_disk"):
+        assert f"root.none_{symptom}" in texts
+
+
+def test_own_sites_add_their_time(api):
+    def seconds():
+        home = api.home()
+        web = next(m["seconds"] for m in home["modules"] if m["name"] == "web")
+        return [*(row["seconds"] for row in home["symptoms"]), web]
+
+    before = seconds()
+    api._settings.test_sites = ["https://a.test"]
+    assert [new - old for new, old in zip(seconds(), before, strict=True)] == [1, 0, 0, 0, 0, 1, 1]
 
 
 def test_home_without_reports(api):

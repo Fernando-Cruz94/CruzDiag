@@ -1,8 +1,8 @@
 """The problem to fix first. Technician only: the client edition does not include this module.
 
-In "No internet" each layer needs the one before, so the first that fails is the root cause and
-the rest are its consequences. The checks of the PC are independent, so the worst one is the
-main problem and the others are also worth a look.
+Each layer of the network needs the one before, so the first that fails is the root cause and
+the rest are its consequences. The checks of the PC are independent, so each one is its own
+problem. The full diagnosis has both.
 
 It only reads the results of a scan. The commands are shown to be copied and never run.
 """
@@ -10,8 +10,10 @@ It only reads the results of a scan. The commands are shown to be copied and nev
 from dataclasses import dataclass, replace
 
 from cruzdiag.model import Check
+from cruzdiag.network import STEPS
 from cruzdiag.scan import ScanResult
 
+LAYERS = {step.name for step in STEPS}
 # These give a count, so the check and its status say which cause it is.
 COUNTED = ("replies", "names_found", "pages_opened")
 COMMANDS = {
@@ -48,33 +50,55 @@ class Cause:
     key: str
     check: str
     command: str
+    status: str = "warning"
+    layer: bool = False  # True for the root cause of the network.
     consequences: tuple[str, ...] = ()  # Checks that failed because of this one.
     unsure: bool = False  # An earlier layer was skipped, so the problem may be there.
-    also: tuple[str, ...] = ()  # Other problems that do not come from this one.
 
 
 def find(result: ScanResult) -> Cause | None:
-    """The first check that fails is the cause. A warning counts only when nothing fails."""
-    checks = result.checks
-    failed = [check for check in checks if check.status == "critical"]
-    # Without the later checks, a warning may still be corrected.
-    warned = [check for check in checks if check.status == "warning" and not _unsettled(check)]
-    found = failed or (warned if result.complete else [])
+    """The problem to fix first."""
+    return next(iter(causes(result)), None)
+
+
+def causes(result: ScanResult) -> list[Cause]:
+    """One cause per problem: each check of the PC, and only one for the whole network.
+
+    The critical ones go first, in the order of the scan.
+    """
+    pc = [
+        Cause(check.name, check.name, COMMANDS[check.name], check.status)
+        for check in _failed(result, [c for c in result.checks if c.name not in LAYERS])
+    ]
+    network = _network(result, [c for c in result.checks if c.name in LAYERS])
+    return sorted([*pc, *network], key=lambda cause: cause.status != "critical")
+
+
+def _failed(result: ScanResult, checks: list[Check]) -> list[Check]:
+    """Without the later checks a warning may still be corrected, so it is not a cause yet."""
+    counted = ("critical", "warning") if result.complete else ("critical",)
+    return [check for check in checks if check.status in counted and not _silent(check)]
+
+
+def _network(result: ScanResult, checks: list[Check]) -> list[Cause]:
+    """The first layer that fails. A warning counts only when nothing fails."""
+    found = _failed(result, checks)
+    failed = [check for check in found if check.status == "critical"]
     if not found:
-        return None
-    root = found[0]
-    if result.symptom != "no_internet":
-        also = tuple(check.name for check in failed + warned if check is not root)
-        return Cause(root.name, root.name, COMMANDS[root.name], also=also)
+        return []
+    root = (failed or found)[0]
     key = f"{root.name}_{root.status}" if root.data in COUNTED else root.data
-    earlier = checks[: checks.index(root)]
-    return Cause(
-        key,
-        root.name,
-        COMMANDS[key],
-        tuple(check.name for check in failed[1:]),
-        any(check.status == "skipped" for check in earlier),
-    )
+    return [
+        Cause(
+            key,
+            root.name,
+            COMMANDS[key],
+            root.status,
+            True,
+            tuple(check.name for check in failed[1:]),
+            any(check.status == "skipped" for check in checks[: checks.index(root)]),
+        )
+    ]
 
 
 def compare_dns(root: Cause, answers: dict[str, bool]) -> Cause:
@@ -90,6 +114,16 @@ def own_site(site: str) -> Cause:
     return Cause("own_site", "web", COMMANDS["own_site"].replace("ADDRESS", site))
 
 
-def _unsettled(check: Check) -> bool:
-    """A silent router that the internet layer could not confirm or clear."""
-    return check.name == "router" and check.values.get("n") == 0
+def mechanical(result: ScanResult) -> bool:
+    """Windows is on a mechanical disk. It is only said when the PC may be slow."""
+    slow = result.symptom in ("slow_pc", "full", "manual")
+    return slow and any(check.data == "mechanical_disk" for check in result.checks)
+
+
+def unsettled(result: ScanResult) -> bool:
+    """The router is silent, and the internet layer did not say if it works."""
+    return any(_silent(check) for check in result.checks)
+
+
+def _silent(check: Check) -> bool:
+    return check.name == "router" and check.status == "warning" and check.values.get("n") == 0

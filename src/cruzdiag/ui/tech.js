@@ -14,6 +14,8 @@ const PC_NAMES = { "device.system": "home.system", "check.memory": "home.memory"
 const symptomKey = (name) => ({ full: "home.full_name", manual: "scan.manual" }[name] || `symptom.${name}`);
 const bar = (key, action = "") => `<div class="top">${title(key)}${action}</div>`;
 const line = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+/* The button itself says that it was copied, so the page does not move. */
+const command = (text) => `<div class="box"><code>${esc(text)}</code><button class="btn" data-do="copyCommand" aria-live="polite">${icon("E8C8")}<span>${t("failure.copy")}</span></button></div>`;
 const badge = (status, text) => `<span class="badge ${status}">${icon(ICON[status])}${text}</span>`;
 
 const heads = (keys) => `<thead><tr>${keys.map((key) => `<th scope="col">${t(key)}</th>`).join("")}</tr></thead>`;
@@ -103,8 +105,11 @@ const checkRow = (name, n) => {
   const check = S.progress.checks[n], now = running() && n === S.progress.checks.length;
   const state = check ? badge(check.status, t(`status.${check.status}`)) : now ? `<span class="badge testing">${t("scan.testing")}</span>`
     : running() ? `<span class="muted">${t("scan.waiting")}</span>` : badge("not_tested", t("status.not_tested"));
-  const data = check ? t(`data.${check.data}`, check.values) : now ? t(`doing.${name}`) : running() ? "" : t("scan.not_reached");
-  return `<tr${now ? ' class="now" aria-current="step"' : ""}><td><b>${n + 1}. ${t(`check.${name}`)}</b><span class="muted">${data}</span></td><td>${state}</td></tr>`;
+  const found = running() ? [] : S.found?.causes || []; // While scanning, S.found is of the scan before.
+  const consequence = found.some((c) => c.consequences.includes(name));
+  const main = found[0]?.check === name && check?.status !== "ok"; // An own site can fail with the web layer OK.
+  const data = check ? t(`data.${check.data}`, check.values) + (consequence ? `, ${t("root.consequence")}` : "") : now ? t(`doing.${name}`) : running() ? "" : t("scan.not_reached");
+  return `<tr${now ? ' class="now" aria-current="step"' : main ? ' class="now"' : ""}><td><b>${n + 1}. ${t(`check.${name}`)}</b><span class="muted">${data}</span></td><td>${state}</td></tr>`;
 };
 const checkList = () => `<div><table>${heads(["report.check", "scan.state"])}<tbody>${S.progress.steps.map(checkRow).join("")}</tbody></table></div>`;
 const scanLog = () => `<section><h2>${t("scan.log")}</h2><ol class="log">${S.progress.events.map((e) =>
@@ -120,12 +125,42 @@ const counts = () => {
 };
 const summary = ({ complete, completed: done, total, to_review: n, skipped }) => [
   complete ? "" : `<b>${t("incomplete.title")}.</b> ${t("incomplete.count", { done, total })}`,
-  n || complete ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
+  n || (complete && !S.found?.closed) ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
+  S.found?.closed ? t("tech.sites_closed", { n: S.found.closed }) : "",
   skipped ? t("done.skipped", { n: skipped }) : "",
+  complete || S.result.problems.length ? "" : t("scan.stopped"),
 ].filter(Boolean).join(" ");
 
+/* The causes. The first is open, and each of the others opens with a click. */
+const causeSteps = (cause) => `${cause.unsure ? `<p class="hint">${t("root.unsure")}</p>` : ""}<h3>${t("root.why")}</h3><p>${t(`${cause.key}.why`)}</p>
+  <h3>${t("root.fix")}</h3><ol class="steps">${plain(`${cause.key}.steps`).trim().split("\n").map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
+  <p>${t(`${cause.key}.command`)}</p>${command(cause.command)}`;
+const details = (name, heading, body) => `<details data-name="${name}"${S.open.has(name) ? " open" : ""}><summary>${heading}</summary><div>${body}</div></details>`;
+const causes = () => {
+  const [first, ...others] = S.found.causes;
+  const advice = S.found.clean ? `root.none_${S.result.symptom}` : S.result.to_review && !S.result.complete && !first ? "root.stopped_early" : "";
+  return `${S.found.unsettled ? `<p class="hint">${t("root.unsettled")}</p>` : ""}${advice ? `<p>${t(advice)}</p>` : ""}
+    ${first ? `<section class="cause">${badge(first.status, t(first.layer ? "root.title" : "root.main"))}<h2>${t(`${first.key}.title`)}</h2>${causeSteps(first)}</section>` : ""}
+    ${others.length ? `<section><h2>${t("root.others")}</h2>${others.map((c) => details(c.key, `${badge(c.status, t(`status.${c.status}`))}<b>${t(`${c.key}.title`)}</b>`, causeSteps(c))).join("")}</section>` : ""}
+    ${S.found.mechanical ? `<p class="hint">${t("root.mechanical")}</p>` : ""}`;
+};
+
+/* Only on screen: names of servers, sites and programs never reach the report. */
+const pairs = (key, rows, note = "") => `<section><h2>${t(key)}</h2>${rows.length ? `<dl class="pairs">${rows.map(([name, html]) => line(esc(name), html)).join("")}</dl>` : `<p class="muted">${t("tech.top_none")}</p>`}${note}</section>`;
+const answer = (good, key) => `<span class="st ${good ? "ok" : "warning"}">${icon(ICON[good ? "ok" : "warning"])}${t(key)}</span>`;
+const amount = (key) => ([name, value]) => [name, t(key, { n: value.toLocaleString(boot.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })];
+const extras = () => {
+  const { servers, sites, programs, startup } = S.found;
+  return [
+    servers.length ? pairs("tech.dns_title", servers.map(([name, good]) => [name, answer(good, good ? "tech.dns_yes" : "tech.dns_no")])) : "",
+    sites.length ? pairs("tech.sites", sites.map(([name, state]) => [name, answer(state === "open", `tech.site_${state}`)])) : "",
+    programs.memory || programs.processor ? `<div class="tops">${programs.memory ? pairs("tech.top_memory", programs.memory.map(amount("home.gb"))) : ""}${programs.processor ? pairs("tech.top_processor", programs.processor.map(amount("scan.percent"))) : ""}<p class="muted">${t("tech.top_note")}</p></div>` : "",
+    startup?.length ? `<section>${details("startup", `<b>${t("root.startup", { n: startup.length })}</b>`, `<ul class="names">${startup.map((name) => `<li>${esc(name)}</li>`).join("")}</ul><p class="muted">${t("tech.startup_note")}</p>`)}</section>` : "",
+  ].join("");
+};
+
 /* Screens of the next steps of v0.5. The terminal already does their work. */
-const soon = (key, command) => ({ main: `${bar(key)}<div class="body"><p class="note">${t("home.soon")}</p>${box(command, "copyCommand", "failure.copy")}${message()}</div>` });
+const soon = (key, text) => ({ main: `${bar(key)}<div class="body"><p class="note">${t("home.soon")}</p>${command(text)}${message()}</div>` });
 
 const TECH_SCREENS = {
   home: () => ({ main: `${bar("home.title", button("scan", "home.menu_scan", { main: true }))}
@@ -145,12 +180,9 @@ const TECH_SCREENS = {
     <div class="split half">${checkList()}<div class="detail">${S.asking ? ask : ""}<section>${progress(p)}</section>${scanLog()}</div></div>` };
   },
 
-  results: () => {
-    const command = ["full", "manual"].includes(S.result.symptom) ? "" : `cruzdiag-tech scan ${S.result.symptom.replace("_", "-")}`;
-    return { main: `${bar(symptomKey(S.result.symptom), `<div class="counts">${counts()}</div>${button("scan", "home.menu_scan", { main: true })}`)}
-    <div class="split half">${checkList()}<div class="detail"><section><p>${summary(S.result)}</p>${programError()}</section>
-      <section><p class="note">${t(command ? "scan.soon" : "scan.soon_full")}</p>${command ? box(command, "copyCommand", "failure.copy") : ""}${message()}</section>${scanLog()}</div></div>` };
-  },
+  results: () => ({ main: `${bar(symptomKey(S.result.symptom), `<div class="counts">${counts()}</div>${button("scan", "home.menu_scan", { main: true })}`)}
+    <div class="split half">${checkList()}<div class="detail"><section><p>${summary(S.result)}</p>${programError()}${message()}</section>
+      ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
 
   device: () => soon("home.menu_device", "cruzdiag-tech device"),
@@ -164,6 +196,18 @@ const readPc = guard(async () => {
   S.pc = await api.this_pc();
   if (S.screen === "home") document.getElementById("pc").innerHTML = thisPc();
 });
+/* The results are shown at once. Asking other DNS servers or opening the own sites takes longer. */
+const finished = async () => {
+  S.progress = await api.progress();
+  const result = S.result;
+  S.found = null;
+  S.open = new Set();
+  go("results");
+  const found = await api.explain();
+  if (S.result !== result) return; // Another scan has ended in the meantime.
+  S.found = found;
+  if (S.screen === "results") draw(false);
+};
 const show = (screen) => () => go(screen);
 const newScan = (name) => { S.query = ""; choose(name); go("scan"); };
 
@@ -179,7 +223,12 @@ const TECH_ACTIONS = {
   keep: () => { S.asking = false; draw(false); focusOn("cancel"); },
   stop: async () => { clearTimeout(timer); S.result = await api.cancel_scan(); await edition.finished(); },
   back: () => go(S.back),
-  copyCommand: () => copy(root.querySelector(".box code").textContent, "failure.copied"),
+  copyCommand: async (target) => {
+    try { await navigator.clipboard.writeText(target.previousElementSibling.textContent); } catch { return say(plain("app.copy_error"), true); }
+    const text = target.querySelector("span");
+    text.textContent = plain("root.copied");
+    setTimeout(() => { text.textContent = plain("failure.copy"); }, 2000);
+  },
   openLast: async () => {
     const r = await api.open_last();
     if (r.ok) return;
@@ -200,6 +249,7 @@ const TECH_CHANGES = {
 };
 
 root.addEventListener("input", guard(async ({ target }) => { if (target.name === "find") { S.query = target.value; refresh(); } }));
+root.addEventListener("toggle", ({ target }) => S.open?.[target.open ? "add" : "delete"](target.dataset.name), true);
 document.addEventListener("keydown", (event) => { if (event.key === "Escape" && running() && S.asking) TECH_ACTIONS.keep(); });
 
 /* The menu waits while there is a scan, so none is left running out of sight. */
@@ -213,8 +263,8 @@ const dense = (view) => `<div class="console"><div class="side">${brand()}<nav a
 launch({
   home: async () => { S.home = await api.home(); go("home"); if (!S.pc) readPc(); },
   frame: (view) => (S.screen === "first" || S.screen === "failure" ? `<div class="wide">${wide(view)}</div>` : dense(view)),
-  drawn: () => root.querySelector("tr[aria-current]")?.scrollIntoView({ block: "nearest" }),
-  finished: async () => { S.progress = await api.progress(); go("results"); },
+  drawn: () => root.querySelector("table .now")?.scrollIntoView({ block: "nearest" }),
+  finished,
   screens: TECH_SCREENS,
   actions: TECH_ACTIONS,
   changes: TECH_CHANGES,

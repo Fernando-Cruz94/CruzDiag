@@ -90,8 +90,10 @@ def pc(total=4, **statuses):
 
 
 def test_the_worst_check_of_the_pc_is_the_main_problem():
-    found = cause.find(pc(windows_disk="warning", memory="critical", processor="critical"))
-    assert (found.key, found.also) == ("memory", ("processor", "windows_disk"))
+    statuses = {"windows_disk": "warning", "memory": "critical", "processor": "critical"}
+    found = cause.find(pc(**statuses))
+    others = [other.key for other in cause.causes(pc(**statuses))[1:]]
+    assert (found.key, others) == ("memory", ["processor", "windows_disk"])
     assert found.consequences == () and not found.unsure
 
 
