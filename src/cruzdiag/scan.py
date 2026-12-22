@@ -62,6 +62,10 @@ class ScanResult:
         """True when a network layer failed, so email cannot go out from this PC."""
         return self.symptom == "no_internet" and self.count("critical") > 0
 
+    @property
+    def to_review(self) -> int:
+        return self.count("warning") + self.count("critical")
+
     def count(self, status: str) -> int:
         return sum(check.status == status for check in self.checks)
 
@@ -73,7 +77,7 @@ class ScanResult:
             "completed": len(self.checks),
             "complete": self.complete,
             "offline": self.offline,
-            "to_review": self.count("warning") + self.count("critical"),
+            "to_review": self.to_review,
             "skipped": self.count("skipped"),
             "checks": [asdict(check) for check in self.checks],
             "problems": [asdict(problem) for problem in self.problems],

@@ -30,5 +30,7 @@
   - Una dirección vacía de Windows sale como "Windows no entregó los datos", no como error de CruzDiag.
 - **Registro más útil:** duración de cada revisión, resultados corregidos, revisiones no probadas, cancelaciones, versiones y fallos de los programas de Windows.
 - **Pruebas automáticas en GitHub:** cada PR y cada cambio en `main` se revisa en un Windows limpio.
+- **Pruebas de la ventana:** se abre la ventana real, oculta, y se recorren todas sus pantallas en inglés y español.
+- La interfaz quedó dividida en una parte común y otra del Cliente, lista para la ventana del Técnico. El Cliente se ve igual. Hay una página de arquitectura en la wiki.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

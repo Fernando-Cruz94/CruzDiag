@@ -1,19 +1,4 @@
-/* CruzDiag client edition (design A2) and the screens both editions share. Colors come from tokens.css. */
-* { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; }
-body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); overflow: hidden; }
-a { color: inherit; text-decoration: none; }
-ul, ol { list-style: none; padding: 0; }
-button, input { font: inherit; color: inherit; }
-button { background: none; border: 0; cursor: pointer; }
-fieldset { border: 0; padding: 0; min-width: 0; }
-legend { padding: 0; font-weight: 600; }
-h1, h2 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
-:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-img { display: block; mix-blend-mode: var(--logo-blend); }
-.i { font-family: var(--icons); font-weight: 400; font-style: normal; line-height: 1; }
-.muted { color: var(--muted); }
-.link { color: var(--accent); font-weight: 600; }
+/* Window of the client edition (design A2): one task per screen. */
 
 /* Frame: brand and steps on the left, one task on the right. */
 .client { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
@@ -26,19 +11,14 @@ aside > b { font-size: 21px; margin: 8px 0 36px; }
 .steps [aria-current] { color: var(--text); font-weight: 600; }
 .steps [aria-current] span { background: var(--text); border-color: var(--text); color: var(--bg); }
 aside .foot { margin-top: auto; color: var(--muted); font-size: 15px; }
-main { min-width: 0; min-height: 0; padding: 36px 56px; display: flex; flex-direction: column; justify-content: center; }
+main { min-width: 0; min-height: 0; padding: 36px 56px; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; }
 main.top { justify-content: flex-start; }
-h1 { font-size: 36px; letter-spacing: -.01em; }
-.lead { font-size: 20px; margin-top: 10px; max-width: 48ch; }
-.note { color: var(--muted); max-width: 58ch; margin-top: 12px; }
-.back { align-self: flex-start; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-
-/* Buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 22px; border: 1px solid var(--muted); border-radius: 7px; font-size: 17px; font-weight: 600; white-space: nowrap; }
-.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn:disabled { background: none; border: 1px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
-.acts + .link { margin-top: 20px; align-self: flex-start; }
+.foot button { padding: 0; text-align: left; }
+.foot button:hover { text-decoration: underline; }
+main > * { flex: none; }
+main > .sheet { flex: 1 1 0; min-height: 160px; }
+.bar i { overflow: hidden; }
+main > .link + .link { margin-top: 12px; align-self: flex-start; }
 
 /* Choices */
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
@@ -47,20 +27,9 @@ h1 { font-size: 36px; letter-spacing: -.01em; }
 .opt b { display: block; font-size: 18px; line-height: 1.3; }
 .opt small { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); }
 .opt:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+.opt:hover { border-color: var(--muted); }
 .start { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; }
 .start b { display: block; font-size: 18px; }
-.lang { display: grid; gap: 10px; }
-.lang label { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 17px; cursor: pointer; }
-.lang legend { margin-bottom: 8px; }
-
-/* First run */
-.facts { margin: 24px 0; }
-.facts li { display: grid; grid-template-columns: 26px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
-.facts li:last-child { border-bottom: 1px solid var(--line); }
-.facts .i { font-size: 22px; margin-top: 3px; color: var(--muted); }
-.facts b { display: block; font-size: 18px; }
-.agree { display: flex; align-items: center; gap: 12px; font-size: 17px; align-self: flex-start; cursor: pointer; }
 
 /* Progress */
 .bar { display: flex; gap: 6px; margin: 30px 0 14px; }
@@ -77,41 +46,10 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .sheet th { text-align: left; font-weight: 600; padding: 6px 12px 6px 0; }
 .sheet td { padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .sheet td:last-child, .sheet th:last-child { padding-right: 0; white-space: nowrap; }
-.st { color: var(--s); font-weight: 600; }
-.st .i { font-size: 12px; margin-right: 7px; }
-.ok { --s: var(--ok); } .crit { --s: var(--crit); } .none, .skip { --s: var(--muted); }
 .acts.fixed { margin-top: 18px; }
 
-/* Numbered instructions and file or address boxes */
+/* Numbered instructions */
 .todo { margin-top: 22px; }
 .todo li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); }
 .todo li > span { font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--muted); }
 .todo b { display: block; font-size: 18px; }
-.box { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
-.box code { font: 15px var(--mono); overflow-wrap: anywhere; }
-.box .link { white-space: nowrap; }
-
-/* Labelled facts */
-.data { margin-top: 24px; }
-.data div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
-.data div:last-child { border-bottom: 1px solid var(--line); }
-.data dt { color: var(--muted); }
-.data dd { margin: 0; }
-.group { margin-top: 30px; }
-.group h2, .group legend { font-size: 20px; font-weight: 600; }
-.group .lang { grid-auto-flow: column; justify-content: start; gap: 32px; }
-
-/* Working window: real buttons that look like links, long content, messages. */
-button.link, .back, .foot button { padding: 0; text-align: left; }
-.foot button:hover, .link:hover, .back:hover { text-decoration: underline; }
-.opt:hover { border-color: var(--muted); }
-main { overflow-y: auto; justify-content: safe center; }
-main > * { flex: none; }
-main > .sheet { flex: 1 1 0; min-height: 160px; }
-h1:focus { outline: none; }
-.bar i { overflow: hidden; }
-.msg { margin-top: 16px; overflow-wrap: anywhere; }
-.msg.bad, .note.bad { color: var(--crit); }
-.warn { --s: var(--warn); }
-.sample { margin-top: 14px; color: var(--warn); font-size: 14px; font-weight: 600; }
-main > .link + .link { margin-top: 12px; align-self: flex-start; }

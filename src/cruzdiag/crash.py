@@ -21,7 +21,7 @@ from pathlib import Path
 
 from platformdirs import user_data_path
 
-from cruzdiag import __version__
+from cruzdiag import __version__, storage
 
 MAX_REPORTS = 20
 MAX_MESSAGE = 500
@@ -133,7 +133,6 @@ class CrashLog:
         return problem
 
     def _write(self, problem: Problem) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
         path = self.folder / f"crash-{problem.code}.json"
         try:
             earlier = json.loads(path.read_text("utf-8"))
@@ -142,9 +141,7 @@ class CrashLog:
             pass  # New, or damaged: start again.
         data = asdict(problem)
         del data["write_error"]
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        os.replace(temporary, path)
+        storage.replace(path, json.dumps(data, indent=2, ensure_ascii=False))
         with contextlib.suppress(OSError):  # The report is already written.
             self._rotate(path)
 

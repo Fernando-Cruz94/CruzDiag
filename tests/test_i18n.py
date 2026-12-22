@@ -16,6 +16,7 @@ CHECK_FILES = (
     "scan.py",
     "model.py",
 )
+UI_FILES = ("common.js", "client.js")
 
 
 def test_catalogs_have_the_same_keys_and_placeholders():
@@ -27,7 +28,8 @@ def test_catalogs_have_the_same_keys_and_placeholders():
 
 
 def test_every_key_used_by_the_interface_exists():
-    script = files("cruzdiag").joinpath("ui", "app.js").read_text("utf-8")
+    folder = files("cruzdiag").joinpath("ui")
+    script = "".join(folder.joinpath(name).read_text("utf-8") for name in UI_FILES)
     keys = set(re.findall(r'"([a-z]+\.[a-z_]+)"', script))
     assert len(keys) > 40
     assert keys <= i18n.load("en").keys()
