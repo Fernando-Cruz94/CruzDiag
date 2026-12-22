@@ -76,6 +76,7 @@ class Api:
             "email": SUPPORT_EMAIL,
             "texts": {code: i18n.load(code) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
+            "samples": scan.SAMPLES,
         }
         self._ready = True
         return answer

@@ -1,0 +1,38 @@
+# Runs the same checks as on the developer's PC. It only reads the code: nothing is published.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      # Not editable, so a text or template missing from the package makes the tests fail.
+      - name: Install CruzDiag
+        run: python -m pip install ".[dev]"
+      - name: Check the style
+        run: |
+          ruff check .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ruff format --check .
+      - name: Run the tests
+        run: python -m pytest

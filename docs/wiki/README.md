@@ -17,13 +17,22 @@ Se revisa por capas, en este orden. Si una capa falla, las siguientes salen como
 
 **Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
 
+## Poco espacio en disco
+
+Son revisiones independientes: si una encuentra un problema, las demás se hacen igual.
+
+1. [Espacio en disco](espacio-en-disco.md): el disco de Windows y los otros discos internos
+2. [Tipo de disco](tipo-de-disco.md)
+
+**Tiempo:** unos 2 segundos. No abre carpetas ni archivos y no usa internet.
+
 ## Estados
 
 | Estado | Significa |
 | --- | --- |
 | OK | Funciona |
-| Atención | Funciona, pero con algún problema |
-| Crítico | No funciona |
+| Atención | Funciona, pero con algún problema o cerca del límite |
+| Crítico | No funciona o está casi agotado |
 | Omitida | No se pudo revisar; el informe dice la razón |
 | No probada | Falló una capa anterior |
 
@@ -33,7 +42,7 @@ Razones de "Omitida":
 - **Windows no entregó los datos:** PowerShell está bloqueado o respondió algo que no se pudo leer.
 - **Esta revisión falló dentro de CruzDiag:** es un error del programa, no del equipo. Queda guardado en un [informe de fallo](informes-de-fallo.md).
 
-## Límites comunes
+## Límites comunes de "No hay internet"
 
 - Solo se comprueban conexiones IPv4. Una red que use únicamente IPv6 puede salir como Crítico aunque funcione.
 - En una empresa que obliga a usar un proxy, "Internet por IP" puede fallar aunque el navegador funcione.

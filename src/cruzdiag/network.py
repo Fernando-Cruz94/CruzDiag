@@ -5,8 +5,6 @@ Google and Microsoft) and send them nothing about this PC.
 """
 
 import ctypes
-import json
-import os
 import re
 import socket
 import ssl
@@ -16,9 +14,9 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from pathlib import Path
 
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag import windows
+from cruzdiag.model import Check, Context, Step
 
 PINGS = 4
 PUBLIC_IPS = ("1.1.1.1", "8.8.8.8")
@@ -28,7 +26,6 @@ PLAIN_PAGE = ("http://www.msftconnecttest.com/connecttest.txt", b"Microsoft Conn
 SECURE_PAGE = "https://www.microsoft.com/"
 DNS_WAIT = 8.0
 
-SYSTEM = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
 # Values of MSFT_NetAdapter, MSFT_NetIPAddress and MSFT_NetRoute.
 ENABLED, CONNECTED, WIFI, CABLE, ACTIVE, DUPLICATE = 1, 1, 71, 6, 1, 2
 QUERY = """
@@ -47,27 +44,8 @@ $r = Get-CimInstance @n MSFT_NetRoute -Filter "DestinationPrefix='0.0.0.0/0'" |
 
 
 def read_network(context: Context) -> dict:
-    """Adapters, addresses and default routes. Windows is asked once per scan, even if it fails."""
-    if "network" not in context.facts:
-        try:
-            context.facts["network"] = ask_windows(context)
-        except Skipped as skipped:
-            context.facts["network"] = skipped
-    network = context.facts["network"]
-    if isinstance(network, Skipped):
-        raise Skipped(network.reason) from network
-    return network
-
-
-def ask_windows(context: Context) -> dict:
-    powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
-    output = context.run(
-        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", QUERY], timeout=20
-    )
-    try:
-        return summarize(json.loads(output))
-    except (ValueError, KeyError, TypeError) as error:
-        raise Skipped("windows_no_answer") from error
+    """Adapters, addresses and default routes."""
+    return windows.read(context, "network", QUERY, summarize)
 
 
 def summarize(raw: dict) -> dict:
@@ -134,7 +112,7 @@ def check_local_ip(context: Context) -> Check:
 
 def ping(context: Context, address: str) -> int:
     """Number of replies. Only a real reply has "TTL=", in every Windows language."""
-    command = [str(SYSTEM / "ping.exe"), "-4", "-n", str(PINGS), "-w", "1000", address]
+    command = [str(windows.SYSTEM / "ping.exe"), "-4", "-n", str(PINGS), "-w", "1000", address]
     return min(len(re.findall(r"TTL=", context.run(command, timeout=12), re.I)), PINGS)
 
 
