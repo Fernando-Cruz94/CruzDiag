@@ -181,7 +181,9 @@ def as_text(problems: list[Problem], texts: dict[str, str]) -> str:
 
 
 def step_text(step: str, texts: dict[str, str]) -> str:
-    return texts.get(f"check.{step}") or texts[f"where.{step}"]
+    # The device sheet has its own parts, only in the texts of the technician.
+    found = (texts.get(f"{section}.{step}") for section in ("check", "device", "where"))
+    return next(text for text in found if text)
 
 
 class _LogFile(RotatingFileHandler):

@@ -2,7 +2,7 @@
 
 import psutil
 
-from cruzdiag import disk
+from cruzdiag import disk, startup
 from cruzdiag.model import Check, Context, Skipped, Step
 
 GB = 1024**3  # The same "GB" Task Manager shows.
@@ -39,6 +39,7 @@ def check_processor(context: Context) -> Check:
 # The processor goes last, when CruzDiag itself is no longer asking Windows for anything.
 STEPS = (
     *(step for step in disk.STEPS if step.name in ("windows_disk", "disk_type")),
+    startup.STEP,
     Step("memory", check_memory, seconds=0.1, limit=10),
     Step("processor", check_processor, seconds=SECONDS, limit=SECONDS + 10),
 )

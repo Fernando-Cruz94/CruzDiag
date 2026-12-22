@@ -12,7 +12,19 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from cruzdiag import __version__, cause, crash, i18n, processes, report, scan, settings
+from cruzdiag import (
+    __version__,
+    cause,
+    crash,
+    device,
+    i18n,
+    processes,
+    report,
+    scan,
+    settings,
+    startup,
+)
+from cruzdiag.model import Skipped
 
 
 class Symptom(StrEnum):
@@ -100,10 +112,43 @@ def build(path: Path) -> typer.Typer:
         explain(result)
         if usage and result.complete:
             show_programs(usage)
+            show_startup()
         if save:
             save_report(result)
         if not result.complete:
             raise typer.Exit(1)
+
+    @cli.command("device", help=texts["tech.device_help"])
+    def show_device(
+        personal: Annotated[
+            bool, typer.Option("--show-personal", help=texts["tech.personal_help"])
+        ] = False,
+    ) -> None:
+        console = Console()
+        with console.status("") as status:
+            sheet = device.read(
+                personal,
+                crash.CrashLog(path.parent).record,
+                lambda name: status.update(texts["device.reading"].format(name=texts[name])),
+            )
+        say(texts["device.title"], "bold")
+        say(texts["device.taken"].format(date=f"{sheet.taken_at:%Y-%m-%d %H:%M}") + "\n")
+        grid = Table.grid(padding=(0, 3, 0, 0))
+        for fact in sheet.facts:
+            grid.add_row(
+                Text(texts[fact.name]),
+                Text(texts[fact.data].format(**fact.values)),
+                Text(
+                    texts[f"status.{fact.status}"] if fact.status else "",
+                    COLORS.get(fact.status, "dim"),
+                ),
+            )
+        console.print(grid)
+        if personal:
+            say(f"\n{texts['device.personal_shown']}", "yellow")
+        else:
+            say(f"\n{texts['device.personal_hidden']}", "dim")
+        show_problems(sheet.problems)
 
     def follow(session: scan.ScanSession) -> None:
         """Show the results as they arrive. Ctrl+C stops the scan and keeps what is done."""
@@ -145,11 +190,15 @@ def build(path: Path) -> typer.Typer:
         else:
             count = texts["incomplete.count"].format(done=len(result.checks), total=result.total)
             say(f"{texts['incomplete.title']}. {count}", "yellow")
-        if result.problems:
-            stopped = any(problem.step == "scan" for problem in result.problems)
+        show_problems(result.problems)
+
+    def show_problems(problems: list[crash.Problem]) -> None:
+        """Errors of CruzDiag itself, if there are any."""
+        if problems:
+            stopped = any(problem.step == "scan" for problem in problems)
             say("\n" + texts["failure.title_scan" if stopped else "failure.title_check"], "red")
-            say(crash.as_text(result.problems, texts))
-            for reason in {problem.write_error for problem in result.problems} - {""}:
+            say(crash.as_text(problems, texts))
+            for reason in {problem.write_error for problem in problems} - {""}:
                 say(texts["failure.not_written"].format(reason=reason), "red")
 
     def explain(result: scan.ScanResult) -> None:
@@ -195,6 +244,17 @@ def build(path: Path) -> typer.Typer:
             else:
                 say(texts["tech.top_none"])
         say(texts["tech.top_note"], "dim")
+
+    def show_startup() -> None:
+        """Only on screen, like the programs above."""
+        try:
+            names = startup.names()
+        except Skipped:  # The result of the check already says so.
+            return
+        say(f"\n{texts['tech.startup']}", "bold")
+        for name in names or [texts["device.not_present"]]:
+            say(name)
+        say(texts["tech.startup_note"], "dim")
 
     def save_report(result: scan.ScanResult) -> None:
         html = report.render(result, texts, current.language)

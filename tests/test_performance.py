@@ -75,6 +75,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
     assert [(c.name, c.status) for c in result.checks] == [
         ("windows_disk", "critical"),
         ("disk_type", "ok"),
+        ("startup", "ok"),
         ("memory", "warning"),
         ("processor", "critical"),
     ]

@@ -122,6 +122,7 @@ class FakeUsage:
 
 def scan_pc(path, monkeypatch, name, steps, *options):
     monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
+    monkeypatch.setattr(cli.startup, "names", lambda: ["[music] player"])
     monkeypatch.setitem(scan.PLANS, name.replace("-", "_"), steps)
     return CliRunner().invoke(cli.build(path), ["scan", name, *options])
 
@@ -143,8 +144,10 @@ def test_slow_pc_shows_one_main_problem_and_the_programs(path, tmp_path, monkeyp
     assert "Also worth checking: Processor." in answer.output
     assert texts["root.mechanical"] in answer.output
     assert "3.2 GB   [browser].exe" in answer.output and texts["tech.top_none"] in answer.output
+    assert "[music] player" in answer.output
     (saved,) = (tmp_path / "reports").iterdir()
-    assert "browser" not in saved.read_text("utf-8")
+    html = saved.read_text("utf-8")
+    assert "browser" not in html and "music" not in html
 
 
 def test_low_disk_without_problems_and_without_programs(path, monkeypatch):
@@ -154,4 +157,5 @@ def test_low_disk_without_problems_and_without_programs(path, monkeypatch):
     texts = i18n.load("en", technician=True)
     assert "C: 200 GB free of 500 GB (40%)" in answer.output
     assert texts["root.none_low_disk"] in answer.output
-    assert "browser" not in answer.output and texts["root.main"] not in answer.output
+    assert "browser" not in answer.output and "music" not in answer.output
+    assert texts["root.main"] not in answer.output
