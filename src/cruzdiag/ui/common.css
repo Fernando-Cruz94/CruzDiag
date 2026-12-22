@@ -56,6 +56,13 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .st .i { font-size: 12px; margin-right: 7px; }
 .ok { --s: var(--ok); } .warning { --s: var(--warn); } .critical { --s: var(--crit); } .not_tested, .skipped { --s: var(--muted); }
 
+/* Progress */
+.bar { display: flex; gap: 6px; margin: 30px 0 14px; }
+.bar i { flex: 1; height: 10px; border-radius: 3px; background: var(--line); }
+.bar .done { background: var(--ok); }
+.bar .now { background: linear-gradient(90deg, var(--ok) 50%, var(--line) 50%); }
+.count { display: flex; justify-content: space-between; gap: 20px; font-size: 17px; }
+
 /* File or address boxes */
 .box { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
 .box code { font: 15px var(--mono); overflow-wrap: anywhere; }

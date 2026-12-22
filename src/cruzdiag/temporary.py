@@ -43,4 +43,4 @@ def check_temporary(context: Context) -> Check:
     return Check("temporary", "temporary_gb", "ok", {"n": total // GB})
 
 
-STEP = Step("temporary", check_temporary, seconds=2, limit=SECONDS + 10)
+STEP = Step("temporary", check_temporary, seconds=2, limit=SECONDS + 10, cost="medium")

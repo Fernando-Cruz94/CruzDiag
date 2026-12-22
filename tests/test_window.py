@@ -36,6 +36,16 @@ SCREENS = {
         "scan",
         "symptom",
         "full",
+        "by_hand",
+        "no_match",
+        "scanning",
+        "confirm",
+        "kept",
+        "incomplete",
+        "results",
+        "check_failed",
+        "problem",
+        "back",
         "device",
         "reports",
         "settings",
@@ -46,19 +56,34 @@ SCREENS = {
 
 @pytest.fixture(scope="module", params=SCREENS)
 def walk(request, tmp_path_factory) -> dict:
-    folder = tmp_path_factory.mktemp("window")
     script = Path(__file__).with_name("window_walk.py")
-    done = subprocess.run(
-        [sys.executable, str(script), str(folder), request.param],
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    assert done.returncode == 0, done.stderr
-    answer = json.loads((folder / "walk.json").read_text("utf-8"))
-    if answer["engine"] != "edgechromium":
+    # Each theme of the technician has its own window, and both are visited at the same time.
+    themes = ("light", "dark") if request.param == "tech" else ("dark",)
+    folders = [tmp_path_factory.mktemp("window") for _ in themes]
+    running = [
+        subprocess.Popen(
+            [sys.executable, str(script), str(folder), request.param, theme],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for folder, theme in zip(folders, themes, strict=True)
+    ]
+    try:
+        errors = [process.communicate(timeout=120)[1] for process in running]
+    finally:
+        for process in running:
+            process.kill()
+    assert not any(process.returncode for process in running), errors
+    answers = [json.loads((folder / "walk.json").read_text("utf-8")) for folder in folders]
+    if any(answer["engine"] != "edgechromium" for answer in answers):
         pytest.skip("This PC has no WebView2")
-    return answer | {"edition": request.param}
+    joined = {
+        key: [item for answer in answers for item in answer[key]]
+        for key in ("opened", "seen", "facts")
+    }
+    error = "".join(answer["error"] for answer in answers)
+    return joined | {"error": error, "edition": request.param}
 
 
 def views(walk, *names) -> list[dict]:
@@ -83,9 +108,12 @@ def test_no_text_is_left_unfilled(walk):
 
 def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
-    same = [("first", "es"), ("home_gone", "en"), ("home_gone", "es")]
-    moved = [v for v in walk["seen"] if (v["name"], v["language"]) not in same]
-    assert {v["focus"] for v in moved if v["name"] != "opened"} == {"H1"}
+    stayed = {"opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
+    moved = [v for v in walk["seen"] if v["name"] not in stayed]
+    moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
+    assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
+    # The question starts at "Keep scanning", and closing it goes back to "Cancel".
+    assert {v["focus"] for v in views(walk, "confirm", "kept")} <= {"BUTTON"}
 
 
 def test_technician_window_has_both_themes_with_the_same_structure(walk):
@@ -109,6 +137,60 @@ def test_technician_home_hides_the_name_and_opens_the_report(walk):
         hidden = "[hidden]" if view["language"] == "en" else "[oculto]"
         assert hidden in view["text"] and "Workstations" in view["text"]
     assert walk["opened"] and all(path.endswith("CruzDiag-report.html") for path in walk["opened"])
+
+
+def test_technician_chooses_checks_by_hand_and_searches(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician chooses checks")
+    network = ["adapter", "local_ip", "router", "internet_ip", "dns", "web"]
+    pc = [
+        "windows_disk",
+        "disk_type",
+        "startup",
+        "memory",
+        "processor",
+        "other_disks",
+        "temporary",
+    ]
+    assert len(walk["facts"]) == 4
+    for facts in walk["facts"]:
+        assert facts == {
+            "empty": True,
+            "symptom": [*pc, *network],
+            "without_router": [*pc, *network[:2]],
+            "by_hand": [name for name in pc if name != "memory"] + network[:5],
+            "radios": 0,
+            "found": ["memory"],
+            "still_ready": True,
+            "typing": "find",
+            "cleared": 13,
+        }
+    assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
+
+
+def test_technician_sees_each_check_while_it_scans(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client only sees the progress")
+    for view in views(walk, "scanning", "kept"):
+        english = view["language"] == "en"
+        assert ("4 of 13" if english else "4 de 13") in view["text"]
+        assert view["text"].count("Waiting" if english else "En espera") == 9
+        assert len(re.findall(r"\d\d:\d\d:\d\d", view["text"])) == 3
+    for view in views(walk, "incomplete"):
+        assert ("3 of 13" if view["language"] == "en" else "3 de 13") in view["text"]
+
+
+def test_technician_results_count_every_check(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician sees the count of each status")
+    seen = views(walk, "incomplete", "results")
+    assert len(seen) == 8
+    for view in seen:
+        head = view["text"].split("CruzDiag", 1)[1]
+        counts = re.findall(r"^(\d+) [^\d\n]+$", head, re.M)
+        assert sum(map(int, counts)) == 13, view["text"]
+    corrected = [v["text"].count("correct" if v["language"] == "en" else "corregido") for v in seen]
+    assert sorted(corrected) == [0] * 4 + [1] * 4  # The internet layer cleared the router.
 
 
 def test_window_starts_with_the_color_of_its_theme():

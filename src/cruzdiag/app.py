@@ -10,7 +10,7 @@ import inspect
 import os
 import re
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from importlib.resources import files
@@ -21,6 +21,7 @@ import webview
 from webview.guilib import initialize
 
 from cruzdiag import __version__, crash, i18n, report, scan, settings, storage
+from cruzdiag.model import Limits, Step
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
 WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2"
@@ -108,16 +109,25 @@ class Api:
 
     @reported
     def start_scan(self, symptom: str) -> dict:
+        return self._start(symptom)
+
+    def _start(
+        self, symptom: str, steps: Sequence[Step] | None = None, limits: Limits | None = None
+    ) -> dict:
         if not self._settings.accepted:
             raise PermissionError("Consent is required before a scan")
         if self._session:
             self._session.cancel()
         self._saved = self._failure = None
-        self._session = scan.ScanSession(symptom, record=self._crashes.record)
-        return self._session.progress()
+        self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits)
+        return self._state()
 
     @reported
     def progress(self) -> dict:
+        return self._state()
+
+    def _state(self) -> dict:
+        """How the scan goes. The technician window adds the results so far."""
         return self._current().progress()
 
     @reported
