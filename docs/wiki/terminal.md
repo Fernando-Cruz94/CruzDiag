@@ -39,5 +39,5 @@ Para quien lo use en un script:
 
 ## Límites
 
-- Solo revisa "No hay internet". "Poco espacio en disco" ya funciona en la ventana y llegará aquí junto con su causa y sus pasos. Los demás síntomas todavía dan resultados de ejemplo.
+- Solo revisa "No hay internet". "El equipo va lento" y "Poco espacio en disco" ya funcionan en la ventana y llegarán aquí junto con su causa y sus pasos. Los demás síntomas todavía dan resultados de ejemplo.
 - El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.
