@@ -15,13 +15,18 @@ class Check:
     """Result of one check.
 
     ``name`` and ``data`` are catalog keys (``check.*`` and ``data.*``). ``values`` fills the
-    data text and only holds counts, so a report can never leak an address or a name.
+    data text and only holds counts and drive letters, so a report can never leak an address
+    or a name.
     """
 
     name: str
     data: str
     status: str  # ok, warning, critical, skipped or not_tested
-    values: dict[str, int] = field(default_factory=dict)
+    values: dict[str, int | str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if any(isinstance(value, str) and len(value) != 1 for value in self.values.values()):
+            raise ValueError("A check can only hold counts and drive letters")
 
 
 class Skipped(Exception):
