@@ -118,6 +118,7 @@ assert not technician & set(sys.modules)
 settings.load = lambda path: (settings.Settings(reports_folder="D:/Technician"), False)
 used = []
 app.create_window = lambda api: used.append(api._folder)
+app.has_webview2 = lambda: True
 app.webview.start = lambda: None
 app.crash.start_log = lambda folder: None
 sys.argv = ["cruzdiag"]

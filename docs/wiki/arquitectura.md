@@ -34,7 +34,7 @@ Todas están en `src/cruzdiag/`.
 | Terminal | `cli.py` y `locales/tech/` | Técnico |
 | Diagnóstico | `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
 
-El Cliente nunca carga las piezas del Técnico, y una prueba lo comprueba.
+El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) no las lleva. Las pruebas comprueban las dos cosas.
 
 ## Qué pasa en un escaneo
 
@@ -73,3 +73,4 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 - `pytest` ejecuta todas y `ruff check .` revisa el estilo.
 - Las revisiones se prueban con datos inventados, sin tocar la red.
 - `test_window.py` abre la ventana real, oculta, y la recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.
+- `test_build.py` construye el .exe del Cliente en una carpeta temporal y revisa lo que lleva dentro.

@@ -1,3 +1,4 @@
+import sys
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -89,3 +90,18 @@ def test_interface_only_sees_public_methods(api):
         "save_problem",
         "open_crashes",
     }
+
+
+@pytest.mark.parametrize("language", ("en", "es"))
+def test_without_webview2_a_windows_message_explains_it(tmp_path, monkeypatch, language):
+    shown = []
+    monkeypatch.setattr(app, "has_webview2", lambda: False)
+    monkeypatch.setattr(app, "create_window", lambda api: pytest.fail("It cannot open"))
+    monkeypatch.setattr(app, "message_box", lambda title, text, icon: shown.append(text))
+    monkeypatch.setattr(app.crash, "start_log", lambda folder: None)
+    monkeypatch.setattr(app.crash, "default_folder", lambda: tmp_path)
+    monkeypatch.setattr(app.settings, "default_path", lambda: tmp_path / "settings.json")
+    monkeypatch.setattr(sys, "argv", ["cruzdiag", "--lang", language])
+    assert app.main() == 1
+    assert len(shown) == 1 and app.WEBVIEW2_PAGE in shown[0]
+    assert not (tmp_path / "crashes").exists()  # It is not a failure of CruzDiag.
