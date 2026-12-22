@@ -13,7 +13,6 @@ from pathlib import Path
 from urllib.parse import quote
 
 import webview
-from platformdirs import user_documents_path
 
 from cruzdiag import __version__, crash, i18n, report, scan, settings
 
@@ -240,7 +239,7 @@ def main() -> int:
     try:
         api = Api(
             settings.default_path(),
-            user_documents_path() / "CruzDiag",
+            settings.default_reports_folder(),
             options.lang,
             options.theme,
             crashes,

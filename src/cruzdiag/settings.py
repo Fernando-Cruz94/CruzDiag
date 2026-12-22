@@ -5,7 +5,7 @@ import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from platformdirs import user_config_path
+from platformdirs import user_config_path, user_documents_path
 
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
 
@@ -19,15 +19,36 @@ class Settings:
     language: str = DEFAULT_LANGUAGE
     theme: str = "dark"
     accepted: bool = False
+    reports_folder: str = ""  # Technician only. Empty means the default folder.
 
     def is_valid(self) -> bool:
         return (
-            self.language in LANGUAGES and self.theme in THEMES and isinstance(self.accepted, bool)
+            self.language in LANGUAGES
+            and self.theme in THEMES
+            and isinstance(self.accepted, bool)
+            and isinstance(self.reports_folder, str)
         )
 
 
 def default_path() -> Path:
     return user_config_path("CruzDiag", appauthor=False) / "settings.json"
+
+
+def default_reports_folder() -> Path:
+    return user_documents_path() / "CruzDiag"
+
+
+def reports_folder(settings: Settings) -> Path:
+    """The technician's folder. The client edition always uses the default one."""
+    return Path(settings.reports_folder) if settings.reports_folder else default_reports_folder()
+
+
+def prepare_folder(folder: Path) -> None:
+    """Create the folder and check that files can be written there, or raise OSError."""
+    folder.mkdir(parents=True, exist_ok=True)
+    trial = folder / f".cruzdiag-{os.getpid()}.tmp"
+    trial.touch(exist_ok=False)
+    trial.unlink()
 
 
 def load(path: Path) -> tuple[Settings, bool]:

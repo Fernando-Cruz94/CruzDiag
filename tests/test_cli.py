@@ -1,0 +1,122 @@
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from cruzdiag import cli, crash, i18n, settings
+
+
+@pytest.fixture
+def path(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings("es", "light", True), path)
+    return path
+
+
+def run(path, *options):
+    return CliRunner().invoke(cli.build(path), ["settings", *options])
+
+
+def test_folder_is_created_and_remembered(path, tmp_path):
+    folder = tmp_path / "new" / "Informes [2026] ñ"
+    answer = run(path, "--reports-folder", str(folder))
+    assert answer.exit_code == 0 and str(folder) in answer.output
+    assert list(folder.iterdir()) == []
+    loaded, restored = settings.load(path)
+    assert settings.reports_folder(loaded) == folder and not restored
+    assert str(folder) in run(path).output
+
+
+def test_unusable_folder_gives_a_reason_and_changes_nothing(path, tmp_path):
+    before = path.read_text("utf-8")
+    file = tmp_path / "file.txt"
+    file.write_text("mine")
+    for folder in ("Informes", "", "D:Informes", str(file), str(file / "x"), str(tmp_path / 'a"')):
+        answer = run(path, "--reports-folder", folder)
+        assert answer.exit_code == 1 and "No se cambió nada" in answer.output, folder
+    assert path.read_text("utf-8") == before and file.read_text() == "mine"
+
+
+def test_folder_without_permission(path, tmp_path, monkeypatch):
+    def denied(self, exist_ok):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "touch", denied)
+    answer = run(path, "--reports-folder", str(tmp_path / "x"))
+    assert answer.exit_code == 1 and "Permission denied" in answer.output
+
+
+def test_reset_only_changes_the_folder(path, tmp_path):
+    run(path, "--reports-folder", str(tmp_path / "x"))
+    assert run(path, "--reset-reports-folder").exit_code == 0
+    assert settings.load(path)[0] == settings.Settings("es", "light", True, "")
+    assert "(predeterminada)" in run(path).output
+
+
+def test_both_options_are_rejected(path, tmp_path):
+    folder = tmp_path / "x"
+    answer = run(path, "--reports-folder", str(folder), "--reset-reports-folder")
+    assert answer.exit_code == 1 and not folder.exists()
+
+
+def test_a_missing_folder_stays_in_the_settings(path, tmp_path):
+    folder = tmp_path / "usb"
+    run(path, "--reports-folder", str(folder))
+    folder.rmdir()
+    assert str(folder) in run(path).output
+    assert not folder.exists()
+
+
+def test_settings_from_before_this_option_still_work(path):
+    old = {"language": "es", "theme": "light", "accepted": True}
+    path.write_text(json.dumps(old), encoding="utf-8")
+    assert settings.load(path) == (settings.Settings("es", "light", True), False)
+
+
+def test_damaged_settings_are_announced(path):
+    path.write_text("{", encoding="utf-8")
+    assert i18n.load("en")["settings.restored"] in run(path).output
+
+
+def test_every_text_of_the_terminal_exists():
+    code = Path(cli.__file__).read_text("utf-8")
+    keys = set(re.findall(r'"((?:tech|settings|failure)\.[a-z_]+)"', code))
+    assert len(keys) > 10 and keys <= i18n.load("en").keys()
+    assert {f"tech.{theme}" for theme in settings.THEMES} <= i18n.load("en").keys()
+
+
+def test_an_error_in_the_terminal_is_reported(tmp_path, monkeypatch, capsys):
+    def broken(path):
+        raise ValueError("bug")
+
+    monkeypatch.setattr(cli, "build", broken)
+    monkeypatch.setattr(crash, "start_log", lambda folder: None)
+    monkeypatch.setattr(crash, "default_folder", lambda: tmp_path)
+    monkeypatch.setattr(settings, "default_path", lambda: tmp_path / "settings.json")
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    assert stopped.value.code == 1
+    (report,) = (tmp_path / "crashes").iterdir()
+    assert report.stem.removeprefix("crash-") in capsys.readouterr().out
+
+
+def test_client_uses_the_default_folder_and_has_no_terminal():
+    code = """
+import sys
+from pathlib import Path
+from cruzdiag import app, settings
+assert not {"cruzdiag.cli", "typer", "rich"} & set(sys.modules)
+settings.load = lambda path: (settings.Settings(reports_folder="D:/Technician"), False)
+used = []
+app.create_window = lambda api: used.append(api._folder)
+app.webview.start = lambda: None
+app.crash.start_log = lambda folder: None
+sys.argv = ["cruzdiag"]
+app.main()
+assert used == [settings.default_reports_folder()], used
+"""
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
