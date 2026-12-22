@@ -81,6 +81,11 @@ def cause_of(error: Exception) -> str:
     return next((cause for kind, cause in known.items() if isinstance(error, kind)), "unexpected")
 
 
+def reason(error: Exception) -> str:
+    """Short reason to show, in the words of Windows when it gives one."""
+    return getattr(error, "strerror", None) or str(error) or type(error).__name__
+
+
 def place_of(error: Exception) -> str:
     """File and line, without folders. The last CruzDiag line says more than a library line."""
     frames = traceback.extract_tb(error.__traceback__)
@@ -122,7 +127,7 @@ class CrashLog:
                 try:
                     self._write(problem)
                 except Exception as failure:  # Reporting this one would start a loop.
-                    self._write_error = getattr(failure, "strerror", None) or repr(failure)
+                    self._write_error = reason(failure)
             problem.write_error = self._write_error
         return problem
 

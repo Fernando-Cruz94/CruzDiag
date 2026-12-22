@@ -37,3 +37,8 @@ Razones de "Omitida":
 
 - Solo se comprueban conexiones IPv4. Una red que use únicamente IPv6 puede salir como Crítico aunque funcione.
 - En una empresa que obliga a usar un proxy, "Internet por IP" puede fallar aunque el navegador funcione.
+
+## El programa
+
+- [Ajustes](ajustes.md)
+- [Informes de fallo](informes-de-fallo.md)

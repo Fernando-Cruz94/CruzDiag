@@ -3,7 +3,7 @@
 import tomllib
 from importlib.resources import files
 
-LANGUAGES = ("en", "es")
+LANGUAGES = {"en": "English", "es": "Español"}
 DEFAULT_LANGUAGE = "en"
 
 

@@ -2,6 +2,7 @@
 
 [app]
 back = "Volver"
+copy_error = "No se pudo copiar. Haz clic en esta ventana e inténtalo otra vez."
 sample = "Versión de prueba: estos resultados son de ejemplo, no de este equipo."
 
 [step]
@@ -201,10 +202,28 @@ copy = "Copiar"
 copied = "Copiado."
 not_written = "No se pudo escribir el informe de fallo: {reason}. CruzDiag no lo intentará otra vez hasta que lo abras de nuevo."
 
+[tech]
+help = "CruzDiag para técnicos."
+settings_help = "Muestra o cambia los ajustes."
+folder_help = "Carpeta donde se guardan los informes, con la ruta completa."
+reset_help = "Vuelve a la carpeta de informes predeterminada."
+theme = "Tema"
+reports_folder = "Carpeta de informes"
+settings_file = "Archivo de ajustes"
+default = "predeterminada"
+dark = "Oscuro"
+light = "Claro"
+folder_saved = "Los informes se guardarán en: {folder}"
+not_full = "Escribe la ruta completa, por ejemplo D:\\Informes. No se cambió nada."
+folder_error = "No se puede usar esa carpeta: {reason}. No se cambió nada."
+both = "Elige solo una: una carpeta nueva o la predeterminada. No se cambió nada."
+not_saved = "No se pudo guardar el cambio: {reason}"
+
 [where]
-scan = "La revisión completa"
+scan = "Durante la revisión"
 window = "La ventana de CruzDiag"
 start = "Al abrir CruzDiag"
+terminal = "La terminal"
 
 [cause]
 unexpected = "Error inesperado"

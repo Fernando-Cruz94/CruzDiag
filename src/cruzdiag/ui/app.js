@@ -135,6 +135,12 @@ async function start() {
 }
 const saved = (r) => { if (!r.ok) { say(plain("done.save_error", { reason: r.reason }), true); return false; } S.saved = r; return true; };
 
+/* Windows can refuse the clipboard, for example when another window is in front. */
+const copy = async (text, done) => {
+  try { await navigator.clipboard.writeText(text); } catch { return say(plain("app.copy_error"), true); }
+  say(plain(done));
+};
+
 const ACTIONS = {
   accept: async () => { const r = await api.accept(); boot.accepted = true; go("choose"); if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true); },
   start, retry: start,
@@ -142,14 +148,14 @@ const ACTIONS = {
   save: async () => { const r = await api.save_report(); if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` })); },
   email: async () => { const r = await api.send_email(); if (saved(r)) go(r.opened ? "email" : "fallback"); },
   folder: async () => { const r = await api.open_folder(); if (!r.ok) say(r.reason, true); },
-  copy: async () => { await navigator.clipboard.writeText(boot.email); say(plain("fallback.copied")); },
+  copy: () => copy(boot.email, "fallback.copied"),
   preview: () => { S.back = S.screen; go("preview"); },
   settings: () => { S.backSettings = S.screen; go("settings"); },
   fallback: () => go("fallback"),
   problem: () => { S.back = S.screen; go("problem"); },
   crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
   saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
-  copyProblem: async () => { await navigator.clipboard.writeText(await api.problem_text()); say(plain("failure.copied")); },
+  copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
   back: () => go(S.screen === "settings" ? S.backSettings : S.back),
   home: () => go(boot.accepted ? "choose" : "first"),
 };

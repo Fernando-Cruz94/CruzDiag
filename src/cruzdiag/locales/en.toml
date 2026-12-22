@@ -2,6 +2,7 @@
 
 [app]
 back = "Back"
+copy_error = "It could not be copied. Click this window and try again."
 sample = "Test version: these are sample results, not from this PC."
 
 [step]
@@ -201,10 +202,28 @@ copy = "Copy"
 copied = "Copied."
 not_written = "The crash report could not be written: {reason}. CruzDiag will not try again until you open it again."
 
+[tech]
+help = "CruzDiag for technicians."
+settings_help = "Show or change the settings."
+folder_help = "Folder where reports are saved, as a full path."
+reset_help = "Go back to the default reports folder."
+theme = "Theme"
+reports_folder = "Reports folder"
+settings_file = "Settings file"
+default = "default"
+dark = "Dark"
+light = "Light"
+folder_saved = "Reports will be saved in: {folder}"
+not_full = "Write the full path, for example D:\\Reports. Nothing was changed."
+folder_error = "That folder cannot be used: {reason}. Nothing was changed."
+both = "Choose only one: a new folder or the default one. Nothing was changed."
+not_saved = "The change could not be saved: {reason}"
+
 [where]
-scan = "The whole scan"
+scan = "During the scan"
 window = "The CruzDiag window"
 start = "Opening CruzDiag"
+terminal = "The terminal"
 
 [cause]
 unexpected = "Unexpected error"

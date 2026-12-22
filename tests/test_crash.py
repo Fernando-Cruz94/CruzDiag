@@ -163,7 +163,7 @@ def test_every_cause_and_place_has_its_text(crashes, language):
     texts = i18n.load(language)
     for cause in ("unexpected", "permission", "missing", "memory", "disk_full"):
         assert texts[f"cause.{cause}"] and texts[f"cause.{cause}_do"]
-    for step in ("scan", "window", "start", "dns"):
+    for step in ("scan", "window", "start", "terminal", "dns"):
         problem = crashes.record(ValueError("bug"), step)
         assert problem.code in crash.as_text([problem], texts)
 
