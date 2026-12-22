@@ -4,8 +4,6 @@
 const SYMPTOMS = [["no_internet", "E774"], ["slow_pc", "EC4A"], ["low_disk", "EDA2"], ["apps_closing", "E71D"], ["no_audio", "E74F"], ["not_sure", "E897"]];
 
 const sample = (show = S.result.sample) => (show ? `<p class="sample">${t("app.sample")}</p>` : "");
-const scanStopped = () => S.result.problems.some((p) => p.step === "scan");
-const programError = () => (S.result.problems.length ? link("problem", scanStopped() ? "failure.link_scan" : "failure.link") : "");
 const found = ({ to_review: n, skipped }) => t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) + (skipped ? ` ${t("done.skipped", { n: skipped })}` : "");
 
 /* On an offline PC, saving comes first because email cannot go out. */
@@ -25,8 +23,7 @@ const CLIENT_SCREENS = {
   scanning: () => {
     const p = S.progress;
     return { step: 2, main: `${title("scanning.title")}<p class="lead" role="status">${t(`doing.${p.current}`)}</p>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}" aria-label="${t("scanning.progress")}">${Array.from({ length: p.total }, (_, n) => `<i class="${n < p.done ? "done" : n === p.done ? "now" : ""}"></i>`).join("")}</div>
-    <p class="count"><b>${t("scanning.count", { n: Math.min(p.done + 1, p.total), total: p.total })}</b><span class="muted">${t("scanning.left", { seconds: p.seconds_left })}</span></p>
+    ${progress(p)}
     <p class="note">${t("scanning.note")}</p><div class="acts">${button("cancel", "scanning.cancel")}</div>${sample(boot.samples.includes(S.symptom))}` };
   },
 
@@ -57,8 +54,7 @@ const CLIENT_SCREENS = {
   settings: () => ({ top: true, main: `${back()}${title("settings.title")}<div class="group">${language()}</div>
     ${about()}${S.message ? message() : ""}` }),
 
-  /* Only one check stopped, or the whole scan. */
-  problem: () => ({ step: 3, settings: true, top: true, main: back() + (scanStopped() ? failureView("failure.title_scan", "failure.lead", S.result.problems) : failureView("failure.title_check", "failure.lead_check", S.result.problems)) }),
+  problem: () => ({ step: 3, settings: true, top: true, main: problemView() }),
 };
 
 const CLIENT_ACTIONS = {
@@ -69,7 +65,6 @@ const CLIENT_ACTIONS = {
   preview: () => { S.back = S.screen; go("preview"); },
   settings: () => { S.backSettings = S.screen; go("settings"); },
   fallback: () => go("fallback"),
-  problem: () => { S.back = S.screen; go("problem"); },
   back: () => go(S.screen === "settings" ? S.backSettings : S.back),
 };
 

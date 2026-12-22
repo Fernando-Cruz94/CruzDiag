@@ -47,6 +47,14 @@ const failureView = (heading, lead, problems, home = "") => {
     ${problems.length ? `<div class="acts">${home}${notWritten ? "" : button("crashes", "failure.open")}${button("saveProblem", "failure.save", { icon: ICON.save })}${button("copyProblem", "failure.copy")}</div>` : `<div class="acts">${home}</div>`}${message()}`;
 };
 
+/* An error inside CruzDiag during a scan. Only one check stopped, or the whole scan. */
+const scanStopped = () => S.result.problems.some((p) => p.step === "scan");
+const programError = () => (S.result.problems.length ? link("problem", scanStopped() ? "failure.link_scan" : "failure.link") : "");
+const problemView = () => back() + (scanStopped() ? failureView("failure.title_scan", "failure.lead", S.result.problems) : failureView("failure.title_check", "failure.lead_check", S.result.problems));
+
+const progress = (p) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}" aria-label="${t("scanning.progress")}">${Array.from({ length: p.total }, (_, n) => `<i class="${n < p.done ? "done" : n === p.done ? "now" : ""}"></i>`).join("")}</div>
+    <p class="count"><b>${t("scanning.count", { n: Math.min(p.done + 1, p.total), total: p.total })}</b><span class="muted">${t("scanning.left", { seconds: p.seconds_left })}</span></p>`;
+
 /* Screens and actions of both editions. */
 const SCREENS = {
   first: () => ({ aside: language(), main: `${title("first.title")}<p class="lead">${t("first.lead")}</p>
@@ -61,11 +69,14 @@ const SCREENS = {
 function draw(focusTitle = true) {
   const view = edition.screens[S.screen]();
   const active = document.activeElement?.dataset?.do || document.activeElement?.value;
+  const atTitle = document.activeElement?.tagName === "H1";
   document.documentElement.lang = boot.language;
   root.innerHTML = edition.frame(view);
-  if (focusTitle) root.querySelector("h1").focus();
-  else if (active) [...root.querySelectorAll("[data-do], input")].find((e) => (e.dataset.do || e.value) === active)?.focus();
+  edition.drawn?.();
+  if (focusTitle || atTitle) root.querySelector("h1").focus();
+  else focusOn(active);
 }
+const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input")].find((e) => (e.dataset.do || e.value) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 
 async function watch() {
@@ -75,11 +86,12 @@ async function watch() {
   if (p.done !== S.progress.done) { S.progress = p; draw(false); }
   timer = setTimeout(guard(watch), 250);
 }
-async function start() {
-  S.progress = await api.start_scan(S.symptom);
+async function follow(progress) {
+  S.progress = progress;
   go("scanning");
   timer = setTimeout(guard(watch), 250);
 }
+const start = async () => follow(await api.start_scan(S.symptom));
 const saved = (r) => { if (!r.ok) { say(plain("done.save_error", { reason: r.reason }), true); return false; } S.saved = r; return true; };
 
 /* Windows can refuse the clipboard, for example when another window is in front. */
@@ -93,6 +105,7 @@ const ACTIONS = {
   start,
   save: async () => { const r = await api.save_report(); if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` })); },
   folder: async () => { const r = await api.open_folder(); if (!r.ok) say(r.reason, true); },
+  problem: () => { S.back = S.screen; go("problem"); },
   crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
   saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
   copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
@@ -133,7 +146,7 @@ root.addEventListener("click", guard(async (event) => {
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 
-/* own: home() opens its main screen, frame(view), finished(), screens and actions. */
+/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn() is optional. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
   const begin = guard(async () => {

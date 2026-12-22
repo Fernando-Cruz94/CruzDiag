@@ -84,6 +84,15 @@ class ScanResult:
         }
 
 
+@dataclass(frozen=True)
+class Event:
+    """A line of the scan log that the technician sees. It has no personal data: see ``Check``."""
+
+    time: datetime
+    check: Check
+    corrected: bool = False  # A later check changed this result.
+
+
 class ScanSession:
     """Runs one scan in a thread that ends with the scan.
 
@@ -99,9 +108,10 @@ class ScanSession:
         limits: Limits | None = None,
     ) -> None:
         self._record = record
-        self._steps = PLANS[symptom] if steps is None else steps
+        self.steps = PLANS[symptom] if steps is None else steps
         self._context = Context(limits)
-        self.result = ScanResult(symptom, len(self._steps))
+        self.result = ScanResult(symptom, len(self.steps))
+        self.events: list[Event] = []
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -124,9 +134,10 @@ class ScanSession:
 
     def _run_steps(self) -> None:
         checks, blocked = self.result.checks, False
-        for step in self._steps:
+        for step in self.steps:
             if blocked:
                 checks.append(Check(step.name, "earlier_failed", "not_tested"))
+                self.events.append(Event(datetime.now(), checks[-1]))
                 log.info("check %s", _brief(checks[-1]))
                 continue
             start = time.monotonic()
@@ -134,12 +145,14 @@ class ScanSession:
             if check is None:
                 break
             checks.append(check)
+            self.events.append(Event(datetime.now(), check))
             log.info("check %s in %.1f s", _brief(check), time.monotonic() - start)
             if step.after:
                 earlier = list(checks)
                 step.after(checks)
                 for old, new in zip(earlier, checks, strict=True):
                     if new != old:
+                        self.events.append(Event(datetime.now(), new, corrected=True))
                         log.info("corrected %s", _brief(new))
             blocked = step.layer and check.status == "critical"
 
@@ -178,8 +191,8 @@ class ScanSession:
             "running": running,
             "done": done,
             "total": self.result.total,
-            "current": self._steps[min(done, self.result.total - 1)].name,
-            "seconds_left": seconds(self._steps[done:]),
+            "current": self.steps[min(done, self.result.total - 1)].name,
+            "seconds_left": seconds(self.steps[done:]),
         }
 
     def cancel(self) -> None:

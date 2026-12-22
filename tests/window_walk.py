@@ -1,6 +1,6 @@
 """Opens a real window, hidden, and visits every screen in both languages.
 
-It receives a folder and the edition: "client" or "tech".
+It receives a folder, the edition ("client" or "tech") and the theme that the technician chooses.
 
 ``test_window.py`` runs it as a separate program, because a window needs the main thread. The
 scans are invented and nothing is opened, sent or saved outside the folder it receives.
@@ -10,6 +10,7 @@ import json
 import sys
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import webview
@@ -63,13 +64,49 @@ scan.PLANS = {
 }
 
 
+# Invented results of the full diagnosis. The first ones do not wait, so they are done while
+# the screen of the running scan is read.
+WAIT_FROM = 3
+RESULTS = {
+    "windows_disk": ("drive_free", "critical", {"drive": "C", "free": 4, "size": 953, "n": 1}),
+    "disk_type": ("windows_no_answer", "skipped", {}),
+    "startup": ("startup_apps", "ok", {"n": 12}),
+    "memory": ("memory_use", "warning", {"n": 86, "free": 1, "size": 8}),
+    "processor": ("cpu_use", "ok", {"n": 12, "seconds": 10}),
+    "other_disks": (
+        "drives_free",
+        "warning",
+        {"low": 1, "total": 3, "drive": "D", "free": 40, "size": 953, "n": 4},
+    ),
+    "temporary": ("temporary_gb", "ok", {"n": 14}),
+    "adapter": ("wifi_connected", "ok", {}),
+    "local_ip": ("assigned", "ok", {}),
+    "router": ("replies", "warning", {"n": 0, "total": 4}),
+    "internet_ip": ("ping_blocked", "ok", {}),
+    "dns": ("names_found", "critical", {"n": 0, "total": 2}),
+    "web": ("pages_opened", "ok", {"n": 2, "total": 2}),
+}
+
+
+def invented(real: Step, position: int) -> Step:
+    data, status, values = RESULTS[real.name]
+
+    def run(context):
+        if position >= WAIT_FROM:
+            while not gate.wait(0.02) and not context.cancel.is_set():
+                pass
+        return Check(real.name, data, status, values)
+
+    return replace(real, run=run)
+
+
 class Walk:
     """Visits the client window."""
 
     home = "choose"
 
     def __init__(self, window: webview.Window) -> None:
-        self.window, self.seen = window, []
+        self.window, self.seen, self.facts = window, [], []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -147,6 +184,8 @@ class TechWalk(Walk):
         self.press("home", "home", "home_empty")
         for name in ("scan", "device", "reports", "settings"):
             self.press(name, name)
+        self.choices()
+        self.scans()
         self.press("home", "home")
         self.until("S.pc && document.querySelectorAll('#pc dt').length === 5")
         self.see("home_pc", "home")
@@ -166,16 +205,75 @@ class TechWalk(Walk):
         self.see("failure", "failure")
         self.press("home", "home")
 
+    def picked(self) -> list[str]:
+        return self.js(
+            "[...document.querySelectorAll('[name=module]:checked')].map((e) => e.value)"
+        )
+
+    def find(self, text: str) -> None:
+        self.js(
+            f"(() => {{ const e = document.querySelector('[name=find]'); e.focus();"
+            f" e.value = {json.dumps(text)};"
+            " e.dispatchEvent(new Event('input', { bubbles: true })); })()"
+        )
+
+    def choices(self) -> None:
+        """Symptom, by hand and search. What happened is written for the test."""
+        self.press("scan", "scan")
+        facts = {"empty": self.js("document.querySelector('[data-do=start]').disabled")}
+        self.click("[value=full]")
+        facts["symptom"] = self.picked()
+        self.click("[value=router]")
+        facts["without_router"] = self.picked()
+        self.click("[value=dns]")
+        self.click("[value=memory]")
+        facts["by_hand"] = self.picked()
+        facts["radios"] = self.js("document.querySelectorAll('[name=symptom]:checked').length")
+        self.see("by_hand", "scan")
+        self.find("MEMORIA" if self.js("boot.language") == "es" else "MEMORY")
+        facts["found"] = self.js(
+            "[...document.querySelectorAll('[name=module]')].map((e) => e.value)"
+        )
+        self.find("xyz <b>")
+        facts["still_ready"] = not self.js("document.querySelector('[data-do=start]').disabled")
+        facts["typing"] = self.js("document.activeElement.name")
+        self.see("no_match", "scan")
+        self.click("[data-do=clear]")
+        facts["cleared"] = self.js("document.querySelectorAll('[name=module]').length")
+        self.facts.append(facts)
+
+    def scan_full(self) -> None:
+        gate.clear()
+        self.press("scan", "scan")
+        self.click("[value=full]")
+        self.click("[data-do=start]")
+        self.until(f"S.screen === 'scanning' && S.progress.checks.length === {WAIT_FROM}")
+
+    def scans(self) -> None:
+        self.scan_full()
+        self.see("scanning", "scanning")
+        self.press("cancel", "scanning", "confirm")
+        self.press("keep", "scanning", "kept")
+        self.click("[data-do=cancel]")
+        self.press("stop", "results", "incomplete")
+        self.scan_full()
+        gate.set()
+        self.see("results", "results")
+        self.press("scan", "scan")
+        self.click("[value=slow_pc]")
+        self.press("start", "results", "check_failed")
+        self.press("problem", "problem")
+        self.press("back", "results", "back")
+
     def everything(self) -> None:
         self.first_run()
-        for theme in ("light", "dark"):
-            for language in ("es", "en"):
-                self.press("settings", "settings")
-                self.click(f"[value={language}]")
-                self.until(f"document.documentElement.lang === '{language}'")
-                self.click(f"[value={theme}]")
-                self.until(f"document.documentElement.dataset.theme === '{theme}'")
-                self.every_screen()
+        for language in ("es", "en"):
+            self.press("settings", "settings")
+            self.click(f"[value={language}]")
+            self.until(f"document.documentElement.lang === '{language}'")
+            self.click(f"[value={self.theme}]")
+            self.until(f"document.documentElement.dataset.theme === '{self.theme}'")
+            self.every_screen()
 
 
 def remember(folder: Path, status: str) -> None:
@@ -197,6 +295,7 @@ def tech_window(folder: Path) -> webview.Window:
         device.Fact("check.windows_disk", "data.windows_no_answer", status="skipped"),
         device.Fact("device.restart", "", {"days": 123}),
     ]
+    tech.FULL = tuple(invented(step, n) for n, step in enumerate(tech.FULL))
     tech.device.read = lambda **options: device.Sheet(None, facts)
     return app.create_window(tech.TechApi(folder / "settings.json", folder / "reports"))
 
@@ -205,7 +304,7 @@ def client_window(folder: Path) -> webview.Window:
     return app.create_window(app.Api(folder / "settings.json", folder / "reports"))
 
 
-def main(folder: Path, edition: str) -> None:
+def main(folder: Path, edition: str, theme: str) -> None:
     opened: list[str] = []
     app.os.startfile = lambda target: opened.append(str(target))
     app.subprocess.Popen = lambda command: opened.append(" ".join(command))
@@ -214,7 +313,7 @@ def main(folder: Path, edition: str) -> None:
     technician = edition == "tech"
     window = tech_window(folder) if technician else client_window(folder)
     walk, error = (TechWalk if technician else Walk)(window), []
-    walk.folder = folder
+    walk.folder, walk.theme = folder, theme
 
     def visit() -> None:
         try:
@@ -232,9 +331,10 @@ def main(folder: Path, edition: str) -> None:
         "error": "".join(error),
         "opened": opened,
         "seen": walk.seen,
+        "facts": walk.facts,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2])
+    main(Path(sys.argv[1]), *sys.argv[2:])

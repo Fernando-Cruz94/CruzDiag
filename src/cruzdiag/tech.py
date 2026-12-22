@@ -1,10 +1,13 @@
 """Technician window. The client edition does not include this module."""
 
 import os
+from collections.abc import Sequence
+from dataclasses import asdict
 from pathlib import Path
 
 from cruzdiag import app, crash, device, disk, last_report, network, performance, scan, settings
 from cruzdiag import temporary as temp
+from cruzdiag.model import Step
 
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 # Every real check once. The network goes last: when one of its layers fails, the rest is
@@ -17,12 +20,26 @@ FULL = tuple(
 PC_SUMMARY = ("device.system", "check.memory", "check.windows_disk", "device.restart")
 
 
+def plan(symptom: str, names: Sequence[str] = ()) -> Sequence[Step]:
+    """Checks of a symptom, or the ones chosen by hand (``manual``), in the order they run.
+
+    Each network layer needs the ones before it. Without them, the scan could blame the wrong
+    one, so choosing a layer also brings the earlier ones.
+    """
+    if symptom == "full":
+        return FULL
+    if symptom != "manual":
+        return () if symptom in scan.SAMPLES else scan.PLANS[symptom]
+    if unknown := set(names) - {step.name for step in FULL}:
+        raise ValueError(f"Unknown checks: {len(unknown)}")
+    last = max((n for n, step in enumerate(FULL) if step.layer and step.name in names), default=-1)
+    return tuple(s for n, s in enumerate(FULL) if s.name in names or (s.layer and n < last))
+
+
 def _row(name: str) -> dict:
-    """A symptom of Home. Without checks it is not available yet."""
-    if name in scan.SAMPLES:
-        return {"name": name, "checks": 0, "seconds": 0}
-    steps = FULL if name == "full" else scan.PLANS[name]
-    return {"name": name, "checks": len(steps), "seconds": scan.seconds(steps)}
+    """A symptom to choose. Without steps it is not available yet."""
+    steps = plan(name)
+    return {"name": name, "steps": [s.name for s in steps], "seconds": scan.seconds(steps)}
 
 
 class TechApi(app.Api):
@@ -43,7 +60,31 @@ class TechApi(app.Api):
         last = last_report.read(self._path.parent)
         return {
             "symptoms": [_row(name) for name in (*SYMPTOMS, "full")],
+            "modules": [
+                {"name": s.name, "seconds": s.seconds, "cost": s.cost, "layer": s.layer}
+                for s in FULL
+            ],
             "last": last and {key: last[key] for key in last if key != "path"},
+        }
+
+    @app.reported
+    def start_checks(self, symptom: str, names: list[str]) -> dict:
+        """``names`` only counts when the checks are chosen by hand."""
+        steps = plan(symptom, names)
+        if not steps:
+            raise ValueError("There is nothing to check")
+        return self._start(symptom, steps, settings.limits(self._settings))
+
+    def _state(self) -> dict:
+        session = self._current()
+        # The progress goes first: a check that ends in between is only shown a bit earlier.
+        return session.progress() | {
+            "steps": [step.name for step in session.steps],
+            "checks": [asdict(check) for check in list(session.result.checks)],
+            "events": [
+                {"time": f"{e.time:%H:%M:%S}", "corrected": e.corrected, **asdict(e.check)}
+                for e in list(session.events)
+            ],
         }
 
     @app.reported

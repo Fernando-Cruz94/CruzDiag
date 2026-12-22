@@ -104,7 +104,7 @@ class Step:
 
     ``seconds`` is the usual time (for the estimate) and ``limit`` the longest wait. When a
     ``layer`` is critical, the steps after it are not tested. ``after`` may correct earlier
-    results once this one is known.
+    results once this one is known. ``cost`` tells the technician how long it can take.
     """
 
     name: str
@@ -113,3 +113,4 @@ class Step:
     limit: float
     layer: bool = False
     after: Callable[[list[Check]], None] | None = None
+    cost: str = "fast"  # fast, medium or slow

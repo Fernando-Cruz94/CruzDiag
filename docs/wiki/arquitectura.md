@@ -42,7 +42,7 @@ El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) n
 ## Qué pasa en un escaneo
 
 1. La ventana o la terminal crea un `ScanSession` con el síntoma elegido.
-2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden.
+2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En la ventana del Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico completo y las revisiones elegidas a mano.
 3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón.
 4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
 5. El Técnico pasa el resultado a `cause.py`, que elige la causa.
@@ -67,7 +67,7 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 ## Cómo agregar una revisión
 
 1. Escribe la función en el archivo de su tema. Debe devolver un `Check`, o lanzar `Skipped` con la razón.
-2. Crea su `Step`, con el tiempo normal y el máximo, y agrégalo a `PLANS`.
+2. Crea su `Step`, con el tiempo normal, el máximo y el costo, y agrégalo a `PLANS`.
 3. Escribe sus textos `check.*`, `doing.*` y `data.*` en `locales/en.toml` y `locales/es.toml`.
 4. Si puede fallar, escribe su causa y sus pasos en `locales/tech/` y su comando en `cause.py`.
 5. Agrega sus pruebas y su página de la wiki.

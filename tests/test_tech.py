@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from cruzdiag import app, cli, device, last_report, scan, settings, tech
-from cruzdiag.model import Check
+from cruzdiag.model import Check, Step
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def report(folder, *statuses, total=None):
 
 def test_only_the_technician_has_these_methods():
     public = {name for name in vars(tech.TechApi) if not name.startswith("_")}
-    assert public == {"set_theme", "home", "open_last", "this_pc"}
+    assert public == {"set_theme", "home", "open_last", "this_pc", "start_checks"}
     assert not any(hasattr(app.Api, name) for name in public)
 
 
@@ -44,16 +44,82 @@ def test_theme_is_remembered_and_a_wrong_one_is_not_saved(api):
 def test_home_counts_the_real_checks(api):
     rows = {row["name"]: row for row in api.home()["symptoms"]}
     assert list(rows) == [*tech.SYMPTOMS, "full"]
-    assert rows["no_internet"]["checks"] == 6
-    assert rows["apps_closing"]["checks"] == rows["no_audio"]["checks"] == 0
-    names = [step.name for step in tech.FULL]
+    assert len(rows["no_internet"]["steps"]) == 6
+    assert rows["apps_closing"]["steps"] == rows["no_audio"]["steps"] == []
+    full = [step.name for step in tech.FULL]
     real = {s.name for name in ("no_internet", "slow_pc", "low_disk") for s in scan.PLANS[name]}
-    assert len(names) == len(set(names)) == rows["full"]["checks"] and set(names) == real
+    assert full == rows["full"]["steps"] and len(full) == len(set(full)) and set(full) == real
 
 
 def test_a_broken_network_does_not_stop_the_other_checks_of_the_full_diagnosis():
     layers = [step.layer for step in tech.FULL]
     assert layers == sorted(layers) and any(layers)
+
+
+def names(*args):
+    return [step.name for step in tech.plan(*args)]
+
+
+def test_choosing_a_network_check_also_brings_the_ones_before_it():
+    assert names("manual", ["dns", "memory"]) == [
+        "memory",
+        "adapter",
+        "local_ip",
+        "router",
+        "internet_ip",
+        "dns",
+    ]
+    assert names("manual", ["processor", "windows_disk"]) == ["windows_disk", "processor"]
+
+
+def test_each_check_can_be_chosen_alone(api):
+    for module in api.home()["modules"]:
+        chosen = names("manual", [module["name"]])
+        assert chosen[-1] == module["name"] and (len(chosen) == 1 or module["layer"])
+        assert module["cost"] in ("fast", "medium", "slow")
+
+
+def test_a_symptom_runs_the_same_checks_as_the_terminal():
+    for symptom in ("no_internet", "slow_pc", "low_disk"):
+        assert tech.plan(symptom) is scan.PLANS[symptom]
+
+
+@pytest.mark.parametrize("choice", (("manual", []), ("manual", ["x"]), ("no_audio", []), ("x", [])))
+def test_nothing_starts_without_real_checks(api, choice):
+    with pytest.raises((ValueError, KeyError)):
+        api.start_checks(*choice)
+    assert api._session is None
+
+
+def test_a_scan_needs_consent(api):
+    api._settings.accepted = False
+    with pytest.raises(PermissionError):
+        api.start_checks("full", [])
+
+
+def test_the_window_sees_each_result_with_its_time(api, monkeypatch):
+    def after(checks):
+        checks[0] = Check("router", "ping_ignored", "ok")
+
+    def limit(context):
+        return Check("internet_ip", "replies", "ok", {"n": context.limits.memory[0], "total": 99})
+
+    router = Check("router", "replies", "warning", {"n": 0, "total": 4})
+    steps = (
+        Step("router", lambda context: router, 1, 5, True),
+        Step("internet_ip", limit, 1, 5, True, after),
+    )
+    monkeypatch.setattr(tech, "FULL", steps)
+    api._settings.limits = {"memory": [70, 80]}
+    api.start_checks("full", [])
+    api._session.wait()
+    state = api.progress()
+    assert state["steps"] == ["router", "internet_ip"] and not state["running"]
+    assert [check["data"] for check in state["checks"]] == ["ping_ignored", "replies"]
+    assert state["checks"][1]["values"]["n"] == 70  # The limits of the technician.
+    events = [(event["data"], event["corrected"]) for event in state["events"]]
+    assert events == [("replies", False), ("replies", False), ("ping_ignored", True)]
+    assert all(len(event["time"]) == 8 for event in state["events"])
 
 
 def test_home_without_reports(api):

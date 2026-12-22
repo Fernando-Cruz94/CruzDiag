@@ -35,5 +35,8 @@
 - **Primer .exe del Cliente:** un solo archivo que no lleva nada del Técnico, y una prueba lo comprueba. Es solo para pruebas; todavía no se reparte.
 - Si el equipo no tiene WebView2, un mensaje de Windows lo explica y dice dónde conseguirlo.
 - **Ventana del Técnico, primera parte:** `cruzdiag-tech` sin nada más la abre. Tiene menú lateral, Primer uso, Inicio (síntomas, último informe y resumen del equipo) y cambio de idioma y tema al momento. Las demás pantallas llegan en los próximos pasos.
+- **Nuevo escaneo en la ventana del Técnico:** por síntoma, diagnóstico completo o revisiones elegidas a mano, con buscador y tiempo estimado siempre a la vista.
+- **Escaneo en curso en la ventana del Técnico:** progreso, estado de cada revisión y registro con hora. Cancelar pide confirmación y conserva lo ya revisado.
+- Durante un escaneo, el teclado ya no pierde su sitio cada vez que termina una revisión, en las dos ediciones.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.
