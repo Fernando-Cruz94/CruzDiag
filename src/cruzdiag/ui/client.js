@@ -55,8 +55,7 @@ const CLIENT_SCREENS = {
       `<b>${t("fallback.press")}</b><span class="muted">${t("email.not_sent")}</span>`])}${S.message ? message() : ""}` }),
 
   settings: () => ({ top: true, main: `${back()}${title("settings.title")}<div class="group">${language()}</div>
-    <section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
-      `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>${S.message ? message() : ""}` }),
+    ${about()}${S.message ? message() : ""}` }),
 
   /* Only one check stopped, or the whole scan. */
   problem: () => ({ step: 3, settings: true, top: true, main: back() + (scanStopped() ? failureView("failure.title_scan", "failure.lead", S.result.problems) : failureView("failure.title_check", "failure.lead_check", S.result.problems)) }),
@@ -74,17 +73,18 @@ const CLIENT_ACTIONS = {
   back: () => go(S.screen === "settings" ? S.backSettings : S.back),
 };
 
-/* Brand and steps on the left, one task on the right. */
+/* Under the brand: the steps and Settings. */
 const frame = (view) => {
   const steps = ["choose", "check", "done"].map((name, k) => {
     const n = k + 1;
     return n < view.step ? `<li><span>${icon(ICON.check)}</span>${t(`step.${name}`)}</li>` : `<li${n === view.step ? ' aria-current="step"' : ""}><span>${n}</span>${t(`step.${name}`)}</li>`;
   }).join("");
-  return `<aside><img src="mark-${boot.theme}.png" alt="Cruz Tech Support"><b>CruzDiag</b>${view.step ? `<ol class="steps">${steps}</ol>` : ""}${view.aside || ""}${view.settings ? `<div class="foot"><button data-do="settings">${t("settings.title")}</button></div>` : ""}</aside><main class="${view.top ? "top" : ""}">${view.main}</main>`;
+  const aside = `${view.step ? `<ol class="steps">${steps}</ol>` : ""}${view.aside || ""}${view.settings ? `<div class="foot"><button data-do="settings">${t("settings.title")}</button></div>` : ""}`;
+  return wide({ ...view, aside });
 };
 
 launch({
-  home: "choose",
+  home: () => go("choose"),
   frame,
   finished: () => go(S.result.complete ? "done" : "incomplete"),
   screens: CLIENT_SCREENS,

@@ -1,0 +1,65 @@
+/* Window of the technician edition (design A3): dense, more data in view. */
+#app { height: 100%; }
+.console { height: 100%; display: grid; grid-template-columns: 164px minmax(0, 1fr); font-size: 13px; line-height: 1.45; }
+
+/* Side menu */
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); padding: 14px 0; }
+.side img { width: 74px; margin: 0 14px 2px; }
+.side > b { font-size: 14px; padding: 0 14px 12px; }
+.side nav button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 14px; border-left: 3px solid transparent; text-align: left; }
+.side nav button:hover { background: var(--card); }
+.side nav [aria-current] { border-color: var(--accent); background: var(--card); font-weight: 600; }
+.side nav button:focus-visible { outline-offset: -2px; }
+.side footer { margin-top: auto; padding: 0 14px; font-size: 12px; color: var(--muted); }
+
+/* Top bar and contents. Only the contents scroll. */
+.console main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.console h1 { font-size: 18px; letter-spacing: 0; }
+.top { display: flex; align-items: center; gap: 8px; flex: none; height: 58px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.top .btn { margin-left: auto; }
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 254px; }
+.split > * { min-height: 0; overflow-y: auto; }
+.split > * + * { border-left: 1px solid var(--line); }
+
+/* Denser versions of the shared pieces */
+.console .btn { padding: 6px 13px; font-size: 13px; }
+.console .acts { margin-top: 16px; gap: 8px; }
+.console .note { margin-top: 0; }
+.console .box { max-width: 520px; padding: 6px 12px; }
+.console .box code { font-size: 13px; }
+.console .group { margin: 0 0 22px; }
+.console .group h2, .console .group legend { font-size: 14px; }
+.console .lang label { font-size: 13px; gap: 8px; padding: 4px 0; }
+.console input[type="radio"] { width: 16px; height: 16px; }
+.console .data { max-width: 520px; margin-top: 8px; }
+.console .data div { padding: 7px 0; }
+.console .msg:empty { display: none; }
+.split .msg { padding: 0 20px 14px; }
+
+/* Symptoms. The whole row is the button. */
+.console table { width: 100%; border-collapse: collapse; }
+.console th { text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); padding: 9px 10px; border-bottom: 1px solid var(--line); }
+.console td { padding: 10px; border-bottom: 1px solid var(--line); }
+.console th:first-child, .console td:first-child { padding-left: 20px; }
+.console td b { display: block; font-size: 14px; }
+.console td .muted { font-size: 12px; }
+.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pick { padding: 0; text-align: left; }
+tbody tr { position: relative; }
+.pick::after { content: ""; position: absolute; inset: 0; }
+.pick:focus-visible { outline: none; }
+.pick:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+tbody tr:has(.pick):hover td { background: var(--card); }
+tr.off td, tr.off b { color: var(--muted); }
+
+/* Summaries on the right */
+.info { padding: 14px 18px; }
+.info h2 { font-size: 13px; margin-bottom: 7px; }
+.info section + section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; }
+.info dt { color: var(--muted); }
+.info dd { margin: 0; text-align: right; }
+.info .link { margin-top: 8px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 8px 0; padding: 2px 9px; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--s); background: color-mix(in srgb, var(--s) 13%, var(--card)); }
+.badge .i { font-size: 11px; }

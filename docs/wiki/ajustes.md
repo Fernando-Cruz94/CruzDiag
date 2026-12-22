@@ -5,7 +5,8 @@
 
 | Ajuste | Cliente | Técnico |
 | --- | --- | --- |
-| Idioma | Sí, en la ventana | Usa el mismo |
+| Idioma | Sí, en la ventana | Sí, en su [ventana](ventana-del-tecnico.md) |
+| Tema | No: siempre Oscuro | Sí, en su ventana |
 | Carpeta de informes | No: siempre `Documentos\CruzDiag` | Sí, en la terminal |
 | Servidores DNS para comparar | No los usa | Sí, en la terminal |
 | Sitios de prueba propios | No los usa | Sí, en la terminal |

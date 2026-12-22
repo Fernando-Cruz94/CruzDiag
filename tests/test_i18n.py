@@ -16,7 +16,7 @@ CHECK_FILES = (
     "scan.py",
     "model.py",
 )
-UI_FILES = ("common.js", "client.js")
+UI_FILES = {("common.js", "client.js"): False, ("common.js", "tech.js"): True}
 
 
 def test_catalogs_have_the_same_keys_and_placeholders():
@@ -27,12 +27,13 @@ def test_catalogs_have_the_same_keys_and_placeholders():
         assert set(re.findall(r"{\w+}", en[key])) == set(re.findall(r"{\w+}", es[key])), key
 
 
-def test_every_key_used_by_the_interface_exists():
+@pytest.mark.parametrize("names, technician", UI_FILES.items())
+def test_every_key_used_by_the_interface_exists(names, technician):
     folder = files("cruzdiag").joinpath("ui")
-    script = "".join(folder.joinpath(name).read_text("utf-8") for name in UI_FILES)
+    script = "".join(folder.joinpath(name).read_text("utf-8") for name in names)
     keys = set(re.findall(r'"([a-z]+\.[a-z_]+)"', script))
     assert len(keys) > 40
-    assert keys <= i18n.load("en").keys()
+    assert keys <= i18n.load("en", technician).keys()
 
 
 def test_every_check_has_its_texts():

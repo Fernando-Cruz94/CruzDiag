@@ -7,7 +7,7 @@ Cómo está organizado CruzDiag por dentro. Es una página para quien toque el c
 El **motor** revisa el equipo y no sabe quién lo usa. La ventana y la terminal solo le piden un escaneo y muestran el resultado.
 
 ```text
-Ventana (Cliente)      Terminal (Técnico)
+Ventana (Cliente)      Ventana y terminal (Técnico)
         \                  /   \
          \                /     causa raíz, ficha, comparación de DNS...
           Motor de escaneo
@@ -30,8 +30,11 @@ Todas están en `src/cruzdiag/`.
 | Ajustes y textos | `settings.py`, `i18n.py` y `locales/` | Las dos |
 | Archivos | `storage.py`: guarda sin dejar nunca un archivo a medias | Las dos |
 | Fallos del programa | `crash.py` | Las dos |
-| Ventana | `app.py` y `ui/` | Cliente |
-| Terminal | `cli.py` y `locales/tech/` | Técnico |
+| Ventana, parte común | `app.py`, `ui/common.*` y `ui/tokens.css` | Las dos |
+| Ventana del Cliente | `ui/client.*` | Cliente |
+| Ventana del Técnico | `tech.py`, `last_report.py` y `ui/tech.*` | Técnico |
+| Terminal | `cli.py` | Técnico |
+| Textos del Técnico | `locales/tech/` | Técnico |
 | Diagnóstico | `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
 
 El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) no las lleva. Las pruebas comprueban las dos cosas.
@@ -55,10 +58,11 @@ Está hecha con HTML y CSS dentro de `ui/`:
 | `tokens.css` | Colores de los dos temas y tipografías. Es el único lugar con colores de la ventana |
 | `common.css`, `common.js` | Lo que comparten las ventanas: botones, textos, primer uso, aviso de fallo y seguimiento del escaneo |
 | `client.html`, `client.css`, `client.js` | Las pantallas del Cliente |
+| `tech.html`, `tech.css`, `tech.js` | Las pantallas del [Técnico](ventana-del-tecnico.md) |
 
-`client.js` entrega sus pantallas a `common.js` con `launch()`. La ventana del Técnico hará lo mismo con las suyas.
+`client.js` y `tech.js` entregan sus pantallas a `common.js` con `launch()`.
 
-La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus métodos públicos, y una prueba tiene la lista exacta.
+La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus métodos públicos, y una prueba tiene la lista exacta. El Técnico usa `TechApi`, en `tech.py`, que añade los suyos.
 
 ## Cómo agregar una revisión
 
@@ -72,5 +76,5 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 
 - `pytest` ejecuta todas y `ruff check .` revisa el estilo.
 - Las revisiones se prueban con datos inventados, sin tocar la red.
-- `test_window.py` abre la ventana real, oculta, y la recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.
+- `test_window.py` abre las dos ventanas reales, ocultas, y las recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.
 - `test_build.py` construye el .exe del Cliente en una carpeta temporal y revisa lo que lleva dentro.

@@ -6,6 +6,7 @@
 
 | Comando | Qué hace |
 | --- | --- |
+| `cruzdiag-tech` | Abre la [ventana del Técnico](ventana-del-tecnico.md) |
 | `cruzdiag-tech scan` | Revisa "No hay internet" y muestra los resultados. No guarda ningún informe |
 | `cruzdiag-tech scan slow-pc` | Revisa "El equipo va lento" |
 | `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
