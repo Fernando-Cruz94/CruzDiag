@@ -31,7 +31,7 @@ Razones de "Omitida":
 
 - **Tardó demasiado:** la revisión pasó su tiempo máximo.
 - **Windows no entregó los datos:** PowerShell está bloqueado o respondió algo que no se pudo leer.
-- **Esta revisión falló dentro de CruzDiag:** es un error del programa, no del equipo.
+- **Esta revisión falló dentro de CruzDiag:** es un error del programa, no del equipo. Queda guardado en un [informe de fallo](informes-de-fallo.md).
 
 ## Límites comunes
 

@@ -17,14 +17,17 @@ def render(result: ScanResult, texts: dict[str, str], language: str) -> str:
 
 def save(html: str, result: ScanResult, folder: Path) -> Path:
     """Save under a new name; an earlier report is never overwritten."""
+    return save_new(html, folder, f"CruzDiag-report-{result.finished_at:%Y-%m-%d-%H%M%S}", ".html")
+
+
+def save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    stem = f"CruzDiag-report-{result.finished_at:%Y-%m-%d-%H%M%S}"
     number = 1
     while True:
-        path = folder / (f"{stem}.html" if number == 1 else f"{stem}-{number}.html")
+        path = folder / (f"{stem}{suffix}" if number == 1 else f"{stem}-{number}{suffix}")
         try:
             with path.open("x", encoding="utf-8") as file:
-                file.write(html)
+                file.write(text)
             return path
         except FileExistsError:
             number += 1

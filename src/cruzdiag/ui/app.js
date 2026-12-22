@@ -23,8 +23,10 @@ const title = (key) => `<h1 tabindex="-1">${t(key)}</h1>`;
 const back = () => `<button class="back" data-do="back">${icon(ICON.back)}${t("app.back")}</button>`;
 const message = () => `<p class="msg${S.message?.bad ? " bad" : ""}" role="status">${S.message ? esc(S.message.text) : ""}</p>`;
 const sample = (show = S.result.sample) => (show ? `<p class="sample">${t("app.sample")}</p>` : "");
+const scanStopped = () => S.result.problems.some((p) => p.step === "scan");
+const programError = () => (S.result.problems.length ? link("problem", scanStopped() ? "failure.link_scan" : "failure.link") : "");
 const found = ({ to_review: n, skipped }) => t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) + (skipped ? ` ${t("done.skipped", { n: skipped })}` : "");
-const say = (text, bad = false) => { S.message = { text, bad }; draw(false); };
+const say = (text, bad = false) => { S.message = { text, bad }; draw(false); root.querySelector(".msg")?.scrollIntoView({ block: "nearest" }); };
 const plain = (key, values = {}) => boot.texts[boot.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
 const language = () => `<fieldset class="lang"><legend>${t("settings.language")}</legend>${[["en", "English"], ["es", "Español"]].map(([code, name]) =>
@@ -38,6 +40,17 @@ const share = (offline) => {
 };
 const steps = (items) => `<ol class="todo">${items.map((html, n) => `<li><span>${n + 1}</span><div>${html}</div></li>`).join("")}</ol>`;
 const box = (text, action, key) => `<div class="box"><code>${esc(text)}</code>${link(action, key)}</div>`;
+
+const failureView = (heading, lead, problems, home = "") => {
+  const notWritten = problems.find((p) => p.write_error)?.write_error;
+  return `${title(heading)}<p class="lead">${t(lead)}</p><p class="note">${t("failure.note")}</p>${problems.map((p) => `<dl class="data">${[
+    ["failure.what", `<b>${t(`cause.${p.cause}`)}</b> (${esc(p.kind)})<br><span class="muted">${t(`cause.${p.cause}_do`)}</span>`],
+    ["failure.step", t(boot.texts.en[`check.${p.step}`] ? `check.${p.step}` : `where.${p.step}`)],
+    ["failure.code", `<code>${esc(p.code)}</code>`], ["failure.count", p.count],
+  ].map(([key, html]) => `<div><dt>${t(key)}</dt><dd>${html}</dd></div>`).join("")}</dl>`).join("")}
+    <p class="note${notWritten ? " bad" : ""}">${notWritten ? t("failure.not_written", { reason: notWritten }) : t("failure.local")}</p>
+    ${problems.length ? `<div class="acts">${home}${notWritten ? "" : button("crashes", "failure.open")}${button("saveProblem", "failure.save", { icon: ICON.save })}${button("copyProblem", "failure.copy")}</div>` : `<div class="acts">${home}</div>`}${message()}`;
+};
 
 const SCREENS = {
   first: () => ({ aside: language(), main: `${title("first.title")}<p class="lead">${t("first.lead")}</p>
@@ -62,14 +75,14 @@ const SCREENS = {
   done: () => {
     const { offline } = S.result;
     return { step: 3, settings: true, main: `${title("done.title")}<p class="lead">${found(S.result)}</p>
-    <p class="note">${t(offline ? "done.offline" : "done.note")}</p><div class="acts">${share(offline)}</div>${link("preview", "done.preview")}${message()}${sample()}` };
+    <p class="note">${t(offline ? "done.offline" : "done.note")}</p><div class="acts">${share(offline)}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` };
   },
 
   incomplete: () => ({ step: 3, settings: true, main: `${title("incomplete.title")}<p class="lead">${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>
-    <p class="note">${t("incomplete.note")}</p><div class="acts">${button("retry", "incomplete.retry", { icon: ICON.retry, main: true })}${button("email", "done.email", { icon: ICON.mail })}${button("save", "done.save", { icon: ICON.save })}</div>${link("preview", "done.preview")}${message()}${sample()}` }),
+    <p class="note">${t("incomplete.note")}</p><div class="acts">${button("retry", "incomplete.retry", { icon: ICON.retry, main: true })}${button("email", "done.email", { icon: ICON.mail })}${button("save", "done.save", { icon: ICON.save })}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` }),
 
   preview: () => ({ step: 3, settings: true, top: true, main: `${back()}${title("report.title")}<p class="note" style="margin-top:6px">${t("report.lead")}</p>
-    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${S.result.sample ? `<p class="st warn">${t("app.sample")}</p>` : ""}<p>${t("report.hidden")}</p>
+    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${S.result.sample ? `<p class="st warn">${t("app.sample")}</p>` : ""}<p>${t("report.hidden")}</p>${S.result.problems.length ? `<p class="st warn">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
     <table><thead><tr><th>${t("report.check")}</th><th>${t("report.data")}</th><th>${t("report.result")}</th></tr></thead><tbody>${S.result.checks.map((c) =>
       `<tr><td>${t(`check.${c.name}`)}</td><td class="muted">${t(`data.${c.data}`, c.values)}</td><td><span class="st ${STATUS_CLASS[c.status]}">${icon(ICON[c.status])}${t(`status.${c.status}`)}</span></td></tr>`).join("")}</tbody></table></section>
     <div class="acts fixed">${share(S.result.offline)}</div>${S.message ? message() : ""}` }),
@@ -87,9 +100,9 @@ const SCREENS = {
     <section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
       `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>${S.message ? message() : ""}` }),
 
-  failure: () => ({ main: `${title("failure.title")}<p class="lead">${t("failure.lead")}</p><p class="note">${t("failure.note")}</p>
-    <dl class="data"><div><dt>${t("failure.what")}</dt><dd>${t("failure.unexpected")}</dd></div><div><dt>${t("settings.version")}</dt><dd>${esc(boot.version)}</dd></div></dl>
-    <div class="acts">${button("home", "failure.home", { main: true })}</div>` }),
+  /* The whole window stopped (failure) or only one check did (problem). */
+  failure: () => ({ main: failureView("failure.title", "failure.lead", S.failure, button("home", "failure.home", { main: true })) }),
+  problem: () => ({ step: 3, settings: true, top: true, main: back() + (scanStopped() ? failureView("failure.title_scan", "failure.lead", S.result.problems) : failureView("failure.title_check", "failure.lead_check", S.result.problems)) }),
 };
 
 function draw(focusTitle = true) {
@@ -133,10 +146,24 @@ const ACTIONS = {
   preview: () => { S.back = S.screen; go("preview"); },
   settings: () => { S.backSettings = S.screen; go("settings"); },
   fallback: () => go("fallback"),
+  problem: () => { S.back = S.screen; go("problem"); },
+  crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
+  saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
+  copyProblem: async () => { await navigator.clipboard.writeText(await api.problem_text()); say(plain("failure.copied")); },
   back: () => go(S.screen === "settings" ? S.backSettings : S.back),
   home: () => go(boot.accepted ? "choose" : "first"),
 };
-const fail = (error) => { console.error(error); clearTimeout(timer); if (boot) go("failure"); };
+/* Python writes the crash report. If even that fails, show the screen and do not insist. */
+const fail = async (error) => {
+  console.error(error);
+  clearTimeout(timer);
+  S.failure = [];
+  try {
+    const line = /\w+\.js:\d+/.exec(error?.stack)?.[0] || "";
+    S.failure = await api.window_failed(String(error?.name), String(error?.message), line);
+  } catch (second) { console.error(second); }
+  if (boot) go("failure");
+};
 const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };
 
 root.addEventListener("click", guard(async (event) => {

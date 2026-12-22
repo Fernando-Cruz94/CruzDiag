@@ -1,8 +1,13 @@
 """Client window: shows the interface and answers its requests."""
 
 import argparse
+import ctypes
+import functools
+import inspect
 import os
 import subprocess
+from dataclasses import asdict
+from datetime import datetime
 from importlib.resources import files
 from pathlib import Path
 from urllib.parse import quote
@@ -10,13 +15,30 @@ from urllib.parse import quote
 import webview
 from platformdirs import user_documents_path
 
-from cruzdiag import __version__, i18n, report, scan, settings
+from cruzdiag import __version__, crash, i18n, report, scan, settings
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
 
 
 def email_link(subject: str, body: str) -> str:
     return f"mailto:{SUPPORT_EMAIL}?subject={quote(subject)}&body={quote(body)}"
+
+
+def reported(method):
+    """Write a crash report when a method of the window fails; the window still sees the error."""
+
+    @functools.wraps(method)
+    def call(self, *args):
+        try:
+            return method(self, *args)
+        except Exception as error:
+            self._failure = self._crashes.record(error, "window")
+            self._unseen = True
+            raise
+
+    # pywebview reads the parameters from here.
+    call.__signature__ = inspect.signature(method)
+    return call
 
 
 class Api:
@@ -28,7 +50,13 @@ class Api:
         reports_folder: Path,
         language: str | None = None,
         theme: str | None = None,
+        crashes: crash.CrashLog | None = None,
     ) -> None:
+        # Settings, logs and crash reports share the user's folder.
+        self._crashes = crashes or crash.CrashLog(settings_path.parent)
+        self._failure: crash.Problem | None = None  # What stopped the window, if anything.
+        self._unseen = False  # True until the window asks for that failure.
+        self._ready = False
         self._path = settings_path
         self._folder = reports_folder
         self._settings, self._restored = settings.load(settings_path)
@@ -38,8 +66,9 @@ class Api:
         self._session: scan.ScanSession | None = None
         self._saved: Path | None = None
 
+    @reported
     def boot(self) -> dict:
-        return {
+        answer = {
             "version": __version__,
             "language": self._language,
             "theme": self._theme,
@@ -49,7 +78,10 @@ class Api:
             "texts": {code: i18n.load(code) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
         }
+        self._ready = True
+        return answer
 
+    @reported
     def set_language(self, language: str) -> dict:
         if language not in i18n.LANGUAGES:
             return {"ok": False, "reason": "Unknown language"}
@@ -57,29 +89,35 @@ class Api:
         self._settings.language = language
         return self._save_settings()
 
+    @reported
     def accept(self) -> dict:
         self._settings.accepted = True
         return self._save_settings()
 
+    @reported
     def start_scan(self, symptom: str) -> dict:
         if not self._settings.accepted:
             raise PermissionError("Consent is required before a scan")
         if self._session:
             self._session.cancel()
-        self._saved = None
-        self._session = scan.ScanSession(symptom)
+        self._saved = self._failure = None
+        self._session = scan.ScanSession(symptom, record=self._crashes.record)
         return self._session.progress()
 
+    @reported
     def progress(self) -> dict:
         return self._current().progress()
 
+    @reported
     def cancel_scan(self) -> dict:
         self._current().cancel()
         return self.result()
 
+    @reported
     def result(self) -> dict:
         return self._current().result.to_dict()
 
+    @reported
     def save_report(self) -> dict:
         """Save once per scan; later calls return the same file."""
         try:
@@ -91,6 +129,7 @@ class Api:
             return {"ok": False, "reason": error.strerror or str(error)}
         return {"ok": True, "name": self._saved.name, "folder": str(self._saved.parent)}
 
+    @reported
     def open_folder(self) -> dict:
         try:
             if self._saved and self._saved.exists():
@@ -101,6 +140,7 @@ class Api:
             return {"ok": False, "reason": error.strerror or str(error)}
         return {"ok": True}
 
+    @reported
     def send_email(self) -> dict:
         """Save the report and open the mail program. Nothing is sent from here."""
         saved = self.save_report()
@@ -116,6 +156,37 @@ class Api:
         self.open_folder()
         return {**saved, "opened": opened}
 
+    def window_failed(self, name: str, message: str, line: str) -> list[dict]:
+        """The window stopped. Report it, unless the error came from one of these methods."""
+        if not self._unseen:
+            self._failure = self._crashes.add(name[:60], "window", message, line[:60])
+        self._unseen = False
+        if not self._ready:  # The window has no texts yet, so it cannot explain it.
+            show_message(self._failure, self._language)
+        return [asdict(self._failure)]
+
+    def problem_text(self) -> str:
+        return crash.as_text(self._problems(), i18n.load(self._language))
+
+    def save_problem(self) -> dict:
+        """Save a readable copy next to the reports."""
+        stem = f"CruzDiag-problem-{datetime.now():%Y-%m-%d-%H%M%S}"
+        try:
+            path = report.save_new(self.problem_text(), self._folder, stem, ".txt")
+        except OSError as error:
+            return {"ok": False, "reason": error.strerror or str(error)}
+        return {"ok": True, "name": path.name, "folder": str(path.parent)}
+
+    def open_crashes(self) -> dict:
+        try:
+            os.startfile(self._crashes.folder)
+        except OSError as error:
+            return {"ok": False, "reason": error.strerror or str(error)}
+        return {"ok": True}
+
+    def _problems(self) -> list[crash.Problem]:
+        return [self._failure] if self._failure else self._current().result.problems
+
     def _current(self) -> scan.ScanSession:
         if self._session is None:
             raise RuntimeError("No scan has been started")
@@ -127,6 +198,22 @@ class Api:
         except OSError as error:
             return {"ok": False, "reason": error.strerror or str(error)}
         return {"ok": True}
+
+
+def show_message(problem: crash.Problem, language: str) -> None:
+    """Plain Windows message, for when the window itself cannot explain the failure."""
+    texts = i18n.load(language)
+    parts = (
+        texts["failure.lead"],
+        crash.as_text([problem], texts),
+        texts["failure.not_written"].format(reason=problem.write_error)
+        if problem.write_error
+        else "",
+    )
+    error_icon = 0x10
+    ctypes.windll.user32.MessageBoxW(
+        None, "\n\n".join(filter(None, parts)), texts["failure.title"], error_icon
+    )
 
 
 def create_window(api: Api) -> webview.Window:
@@ -143,16 +230,24 @@ def create_window(api: Api) -> webview.Window:
     )
 
 
-def main() -> None:
+def main() -> int:
     parser = argparse.ArgumentParser(prog="cruzdiag")
     parser.add_argument("--lang", choices=i18n.LANGUAGES)
     parser.add_argument("--theme", choices=settings.THEMES)
     options = parser.parse_args()
-    api = Api(
-        settings.default_path(),
-        user_documents_path() / "CruzDiag",
-        options.lang,
-        options.theme,
-    )
-    create_window(api)
-    webview.start()
+    crash.start_log(crash.default_folder())
+    crashes = crash.CrashLog(crash.default_folder())
+    try:
+        api = Api(
+            settings.default_path(),
+            user_documents_path() / "CruzDiag",
+            options.lang,
+            options.theme,
+            crashes,
+        )
+        create_window(api)
+        webview.start()
+    except Exception as error:
+        show_message(crashes.record(error, "start"), options.lang or i18n.DEFAULT_LANGUAGE)
+        return 1
+    return 0
