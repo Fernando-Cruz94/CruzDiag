@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import __version__, disk, network, performance
+from cruzdiag import __version__, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
 from cruzdiag.model import Check, Context, Skipped, Step
 
@@ -34,7 +34,7 @@ SAMPLES = ("apps_closing", "no_audio", "not_sure")
 PLANS: dict[str, Sequence[Step]] = {
     "no_internet": network.STEPS,
     "slow_pc": performance.STEPS,
-    "low_disk": disk.STEPS,
+    "low_disk": (*disk.STEPS, temporary.STEP),
     **dict.fromkeys(SAMPLES, PC_SAMPLE),
 }
 

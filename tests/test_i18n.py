@@ -6,7 +6,16 @@ import pytest
 
 from cruzdiag import i18n, scan
 
-CHECK_FILES = ("network.py", "disk.py", "performance.py", "windows.py", "scan.py", "model.py")
+CHECK_FILES = (
+    "network.py",
+    "disk.py",
+    "performance.py",
+    "startup.py",
+    "temporary.py",
+    "windows.py",
+    "scan.py",
+    "model.py",
+)
 
 
 def test_catalogs_have_the_same_keys_and_placeholders():

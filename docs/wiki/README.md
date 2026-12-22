@@ -23,8 +23,9 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 
 1. [Espacio en disco](espacio-en-disco.md), solo el disco de Windows
 2. [Tipo de disco](tipo-de-disco.md)
-3. [Memoria](memoria.md)
-4. [Procesador](procesador.md)
+3. [Programas de inicio](programas-de-inicio.md)
+4. [Memoria](memoria.md)
+5. [Procesador](procesador.md)
 
 **Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la terminal del Técnico [sí los muestra](programas-que-mas-consumen.md).
 
@@ -36,8 +37,9 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 
 1. [Espacio en disco](espacio-en-disco.md): el disco de Windows y los otros discos internos
 2. [Tipo de disco](tipo-de-disco.md)
+3. [Archivos temporales](archivos-temporales.md)
 
-**Tiempo:** unos 2 segundos. No abre carpetas ni archivos y no usa internet.
+**Tiempo:** unos 4 segundos, o hasta 20 más si hay muchos archivos temporales. No abre ni borra archivos y no usa internet.
 
 ## Estados
 
@@ -63,6 +65,7 @@ Razones de "Omitida":
 ## El programa
 
 - [Escaneo en la terminal](terminal.md)
+- [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)
 - [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)
 - [Programas que más consumen](programas-que-mas-consumen.md) (solo Técnico)
 - [Ajustes](ajustes.md)
