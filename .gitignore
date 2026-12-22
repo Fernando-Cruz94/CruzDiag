@@ -1,0 +1,38 @@
+# Private working documents (kept only on this computer)
+/CLAUDE.md
+/.claude/
+/docs/*
+!/docs/wiki/
+/*.pdf
+
+# Third-party projects used only as reference
+/references/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Packaging
+/build/
+/dist/
+
+# CruzDiag output (normally stored in the user folder)
+/logs/
+/crashes/
+
+# Secrets
+.env
+.env.*
+
+# Editor and operating system
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

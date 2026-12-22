@@ -1,0 +1,151 @@
+"""Scan engine. It knows nothing about the window: a terminal can use it the same way.
+
+"No internet" checks this PC. The other symptoms still give SAMPLE DATA (``SAMPLES``), and
+the window and the report say so.
+"""
+
+import threading
+import time
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
+
+from cruzdiag import network
+from cruzdiag.model import Check, Context, Skipped, Step
+
+
+def _sample(name: str, data: str, status: str, **values: int) -> Step:
+    def run(context: Context) -> Check:
+        context.cancel.wait(1.2)
+        return Check(name, data, status, values)
+
+    return Step(name, run, seconds=1.2, limit=10)
+
+
+PC_SAMPLE = (
+    _sample("processor", "cpu_use", "ok", n=12),
+    _sample("memory", "memory_use", "warning", n=86),
+    _sample("disk", "disk_free", "critical", n=4),
+    _sample("startup", "startup_apps", "ok", n=5),
+    _sample("audio", "audio_running", "ok"),
+)
+SAMPLES = ("slow_pc", "low_disk", "apps_closing", "no_audio", "not_sure")
+PLANS: dict[str, Sequence[Step]] = {
+    "no_internet": network.STEPS,
+    **dict.fromkeys(SAMPLES, PC_SAMPLE),
+}
+
+
+@dataclass
+class ScanResult:
+    """What the scan found."""
+
+    symptom: str
+    total: int
+    checks: list[Check] = field(default_factory=list)
+    finished_at: datetime = field(default_factory=datetime.now)
+
+    @property
+    def complete(self) -> bool:
+        return len(self.checks) == self.total
+
+    @property
+    def sample(self) -> bool:
+        return self.symptom in SAMPLES
+
+    @property
+    def offline(self) -> bool:
+        """True when a network layer failed, so email cannot go out from this PC."""
+        return self.symptom == "no_internet" and self.count("critical") > 0
+
+    def count(self, status: str) -> int:
+        return sum(check.status == status for check in self.checks)
+
+    def to_dict(self) -> dict:
+        return {
+            "symptom": self.symptom,
+            "sample": self.sample,
+            "total": self.total,
+            "completed": len(self.checks),
+            "complete": self.complete,
+            "offline": self.offline,
+            "to_review": self.count("warning") + self.count("critical"),
+            "skipped": self.count("skipped"),
+            "checks": [asdict(check) for check in self.checks],
+        }
+
+
+class ScanSession:
+    """Runs one scan in a thread that ends with the scan."""
+
+    def __init__(self, symptom: str, steps: Sequence[Step] | None = None) -> None:
+        self._steps = PLANS[symptom] if steps is None else steps
+        self._context = Context()
+        self.result = ScanResult(symptom, len(self._steps))
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        checks, blocked = self.result.checks, False
+        for step in self._steps:
+            if blocked:
+                checks.append(Check(step.name, "earlier_failed", "not_tested"))
+                continue
+            check = self._do(step)
+            if check is None:
+                break
+            checks.append(check)
+            if step.after:
+                step.after(checks)
+            blocked = step.layer and check.status == "critical"
+        self.result.finished_at = datetime.now()
+
+    def _do(self, step: Step) -> Check | None:
+        """Result of one step, or None if the scan was cancelled. A failure never stops it."""
+        answer: list[Check] = []
+
+        def work() -> None:
+            try:
+                answer.append(step.run(self._context))
+            except Skipped as skipped:
+                answer.append(Check(step.name, skipped.reason, "skipped"))
+            except Exception:  # One broken check must not end the scan.
+                answer.append(Check(step.name, "check_failed", "skipped"))
+
+        worker = threading.Thread(target=work, daemon=True)
+        worker.start()
+        end = time.monotonic() + step.limit
+        while worker.is_alive() and time.monotonic() < end:
+            if self._context.cancel.is_set():
+                return None
+            worker.join(0.05)
+        if self._context.cancel.is_set():
+            return None
+        return answer[0] if answer else Check(step.name, "too_long", "skipped")
+
+    def progress(self) -> dict:
+        running = self._thread.is_alive()
+        done = len(self.result.checks)
+        return {
+            "running": running,
+            "done": done,
+            "total": self.result.total,
+            "current": self._steps[min(done, self.result.total - 1)].name,
+            "seconds_left": _seconds(self._steps[done:]),
+        }
+
+    def cancel(self) -> None:
+        self._context.cancel.set()
+        self.wait()
+
+    def wait(self, seconds: float = 10) -> None:
+        self._thread.join(timeout=seconds)
+
+
+def _seconds(steps: Sequence[Step]) -> int:
+    return max(1, round(sum(step.seconds for step in steps)))
+
+
+def estimate_seconds(symptom: str) -> int:
+    """Estimated time shown before the scan starts."""
+    return _seconds(PLANS[symptom])

@@ -1,0 +1,46 @@
+import re
+from importlib.resources import files
+from pathlib import Path
+
+import pytest
+
+from cruzdiag import i18n, scan
+
+CHECK_FILES = ("network.py", "scan.py", "model.py")
+
+
+def test_catalogs_have_the_same_keys_and_placeholders():
+    en, es = i18n.load("en"), i18n.load("es")
+    assert en.keys() == es.keys()
+    for key in en:
+        assert en[key].strip() and es[key].strip(), key
+        assert set(re.findall(r"{\w+}", en[key])) == set(re.findall(r"{\w+}", es[key])), key
+
+
+def test_every_key_used_by_the_interface_exists():
+    script = files("cruzdiag").joinpath("ui", "app.js").read_text("utf-8")
+    keys = set(re.findall(r'"([a-z]+\.[a-z_]+)"', script))
+    assert len(keys) > 40
+    assert keys <= i18n.load("en").keys()
+
+
+def test_every_check_has_its_texts():
+    texts = i18n.load("en")
+    for symptom, steps in scan.PLANS.items():
+        assert f"symptom.{symptom}" in texts and f"symptom.{symptom}_text" in texts
+        for step in steps:
+            assert f"check.{step.name}" in texts and f"doing.{step.name}" in texts
+
+
+def test_data_texts_and_code_match():
+    folder = Path(scan.__file__).parent
+    code = "".join((folder / name).read_text("utf-8") for name in CHECK_FILES)
+    keys = {key.removeprefix("data.") for key in i18n.load("en") if key.startswith("data.")}
+    used = set(re.findall(r'(?:Check\([\w".]+, |Skipped\(|_sample\("\w+", )"(\w+)"', code))
+    assert used and used <= keys
+    assert not [key for key in keys if f'"{key}"' not in code]
+
+
+def test_unknown_language_is_rejected():
+    with pytest.raises(ValueError):
+        i18n.load("../en")

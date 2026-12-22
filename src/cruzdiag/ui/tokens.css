@@ -1,0 +1,20 @@
+/* CruzDiag color tokens. Themes change colors only, never structure. */
+[data-theme="dark"] {
+  --bg: #16221C; --card: #1E2D26; --line: #2D4338;
+  --text: #F2EEE9; --muted: #A9B8AF;
+  --accent: #E08A61; --on-accent: #16221C;
+  --ok: #7FD6A4; --warn: #F2C55C; --crit: #FF9C9C;
+  color-scheme: dark; --logo-blend: lighten;
+}
+[data-theme="light"] {
+  --bg: #F5F2EB; --card: #FFFFFF; --line: #D5D3C6;
+  --text: #192E23; --muted: #4F6358;
+  --accent: #A24A21; --on-accent: #FFFFFF;
+  --ok: #1E6B45; --warn: #7A5200; --crit: #B3261E;
+  color-scheme: light; --logo-blend: darken;
+}
+:root {
+  --sans: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+}

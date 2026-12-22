@@ -1,0 +1,98 @@
+import re
+import time
+
+import pytest
+
+from cruzdiag import i18n, report, scan
+from cruzdiag.model import Check, Skipped, Step
+
+
+def step(name, status="ok", data="connected", layer=True, **options):
+    return Step(name, lambda context: Check(name, data, status), 1, 5, layer, **options)
+
+
+OFFLINE = (step("adapter"), step("dns", "critical"), step("web"))
+
+
+def finished(steps=OFFLINE, symptom="no_internet"):
+    session = scan.ScanSession(symptom, steps)
+    session.wait()
+    return session
+
+
+def statuses(session):
+    return [check.status for check in session.result.checks]
+
+
+def test_layers_after_the_failure_are_not_tested():
+    session = finished()
+    assert statuses(session) == ["ok", "critical", "not_tested"]
+    assert session.result.complete and session.result.offline
+    assert session.result.to_dict()["to_review"] == 1
+
+
+def test_independent_checks_continue_after_a_failure():
+    steps = (step("disk", "critical", layer=False), step("audio", layer=False))
+    session = finished(steps, "slow_pc")
+    assert statuses(session) == ["critical", "ok"]
+    assert not session.result.offline
+
+
+def test_a_broken_check_is_skipped_and_the_scan_continues():
+    def broken(context):
+        raise ValueError("bug")
+
+    def no_data(context):
+        raise Skipped("windows_no_answer")
+
+    session = finished((Step("adapter", broken, 1, 5), Step("router", no_data, 1, 5), step("web")))
+    assert statuses(session) == ["skipped", "skipped", "ok"]
+    assert [c.data for c in session.result.checks][:2] == ["check_failed", "windows_no_answer"]
+    assert session.result.complete and session.result.to_dict()["skipped"] == 2
+
+
+def test_a_check_that_takes_too_long_is_skipped():
+    slow = Step("adapter", lambda context: context.cancel.wait(5), 1, limit=0.1)
+    session = finished((slow, step("web")))
+    assert statuses(session) == ["skipped", "ok"]
+    assert session.result.checks[0].data == "too_long"
+
+
+def test_cancel_stops_soon_and_leaves_an_incomplete_result():
+    slow = Step("adapter", lambda context: time.sleep(3), 1, limit=30)
+    session, start = scan.ScanSession("no_internet", (slow,)), time.monotonic()
+    session.cancel()
+    assert time.monotonic() - start < 1
+    assert not session.progress()["running"]
+    assert not session.result.complete
+
+
+def test_only_no_internet_is_real():
+    assert not finished().result.sample
+    assert all(finished(OFFLINE, symptom).result.sample for symptom in scan.SAMPLES)
+    assert set(scan.PLANS) == {"no_internet", *scan.SAMPLES}
+
+
+@pytest.mark.parametrize("language", i18n.LANGUAGES)
+def test_client_report_has_results_and_no_diagnosis(language):
+    texts, result = i18n.load(language), finished().result
+    result.checks[0] = Check("router", "replies", "warning", {"n": 2, "total": 4})
+    html = report.render(result, texts, language)
+    for check in result.checks:
+        assert texts[f"check.{check.name}"] in html
+        assert texts[f"data.{check.data}"].format(**check.values) in html
+    assert texts["app.sample"] not in html
+    assert not re.search(r"root cause|causa raíz|how to fix|cómo arreglar|ipconfig", html, re.I)
+
+
+def test_sample_report_says_so():
+    texts = i18n.load("en")
+    assert texts["app.sample"] in report.render(finished(OFFLINE, "slow_pc").result, texts, "en")
+
+
+def test_saving_twice_never_overwrites(tmp_path):
+    result = finished().result
+    first = report.save("one", result, tmp_path)
+    second = report.save("two", result, tmp_path)
+    assert first != second
+    assert first.read_text("utf-8") == "one"
