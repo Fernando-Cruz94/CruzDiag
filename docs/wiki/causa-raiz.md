@@ -35,13 +35,16 @@ En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen una
 | Router | Se pierden pruebas | `ping -n 20 ADDRESS` (con la dirección del router) |
 | Internet por IP | Se corta antes de internet | `tracert -d 1.1.1.1` |
 | Internet por IP | Se pierden pruebas | `ping -n 20 1.1.1.1` |
-| DNS | No funciona | `nslookup www.microsoft.com 1.1.1.1` |
+| DNS | Falla el de este equipo, y otro servidor sí responde | `ipconfig /all` |
+| DNS | Ningún servidor responde | `nslookup www.microsoft.com` y el primer servidor para comparar |
+| DNS | No funciona, y no se pudo comparar | `nslookup www.microsoft.com 1.1.1.1` |
 | DNS | Responde a veces | `nslookup www.microsoft.com` |
 | Web | La red pide entrar primero | `start http://www.msftconnecttest.com/redirect` |
 | Web | Certificado no aceptado | `timedate.cpl` |
 | Web | No abre ninguna página, o solo una | `curl.exe -I https://www.microsoft.com` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
 | Otros discos internos | Uno se queda sin espacio | `explorer.exe shell:MyComputerFolder` |
+| Sitios propios | Hay internet, pero un sitio no abre | `curl.exe -I` y la dirección del sitio |
 | Memoria | Está casi llena | `taskmgr` |
 | Procesador | Está ocupado todo el tiempo | `taskmgr` |
 

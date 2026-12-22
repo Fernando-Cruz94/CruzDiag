@@ -7,7 +7,7 @@ main problem and the others are also worth a look.
 It only reads the results of a scan. The commands are shown to be copied and never run.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from cruzdiag.model import Check
 from cruzdiag.scan import ScanResult
@@ -26,11 +26,14 @@ COMMANDS = {
     "internet_ip_critical": "tracert -d 1.1.1.1",
     "internet_ip_warning": "ping -n 20 1.1.1.1",
     "dns_critical": "nslookup www.microsoft.com 1.1.1.1",
+    "dns_this_pc": "ipconfig /all",
+    "dns_blocked": "nslookup www.microsoft.com ADDRESS",
     "dns_warning": "nslookup www.microsoft.com",
     "sign_in": "start http://www.msftconnecttest.com/redirect",
     "certificate": "timedate.cpl",
     "web_critical": "curl.exe -I https://www.microsoft.com",
     "web_warning": "curl.exe -I https://www.microsoft.com",
+    "own_site": "curl.exe -I ADDRESS",
     "windows_disk": "start ms-settings:storagesense",
     "other_disks": "explorer.exe shell:MyComputerFolder",
     "memory": "taskmgr",
@@ -72,6 +75,19 @@ def find(result: ScanResult) -> Cause | None:
         tuple(check.name for check in failed[1:]),
         any(check.status == "skipped" for check in earlier),
     )
+
+
+def compare_dns(root: Cause, answers: dict[str, bool]) -> Cause:
+    """Other DNS servers say if only the one of this PC fails, or all of them."""
+    if root.key != "dns_critical" or not answers:
+        return root
+    key = "dns_this_pc" if any(answers.values()) else "dns_blocked"
+    return replace(root, key=key, command=COMMANDS[key].replace("ADDRESS", next(iter(answers))))
+
+
+def own_site(site: str) -> Cause:
+    """Internet works, but a site of the technician does not open."""
+    return Cause("own_site", "web", COMMANDS["own_site"].replace("ADDRESS", site))
 
 
 def _unsettled(check: Check) -> bool:

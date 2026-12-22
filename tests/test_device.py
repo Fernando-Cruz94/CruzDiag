@@ -12,6 +12,7 @@ from cruzdiag.model import Context, Skipped
 
 GB = 1024**3
 RAW = {
+    "complete": True,
     "system": [{"Caption": "Microsoft Windows 11 Pro", "BuildNumber": "1", "OSArchitecture": "x"}],
     "computer": [{"Manufacturer": "Maker", "Model": "Laptop 5", "SystemFamily": "Family"}],
     "board": [{"Manufacturer": "Boards Inc.", "Product": "B-1"}],
@@ -26,6 +27,7 @@ RAW = {
     ],
 }
 PERSONAL = {
+    "complete": True,
     "bios": [{"SerialNumber": "SERIAL-1"}],
     "networks": [
         {"IPAddress": ["192.0.2.9"], "MACAddress": "00-VIRTUAL", "DefaultIPGateway": None},
@@ -157,6 +159,18 @@ def test_windows_without_data_leaves_the_rest(pc, monkeypatch):
     assert fact("device.system", sheet).status == "skipped"
     assert fact("device.screen", sheet).values == {"width": 1920, "height": 1080}
     assert sheet.problems == []
+
+
+def test_an_error_of_windows_is_not_shown_as_missing_hardware(monkeypatch):
+    """The real PowerShell is asked for classes that do not exist."""
+    for name in ("QUERY", "PERSONAL_QUERY"):
+        query = getattr(device, name).replace("Win32_", "NoSuch_").replace("MSFT_", "NoSuch_")
+        monkeypatch.setattr(device, name, query)
+    sheet = device.read(personal=True)
+    assert sheet.problems == []
+    names = ("system", "computer", "network", "ip", "mac", "serial")
+    for found in (fact(f"device.{name}", sheet) for name in names):
+        assert (found.data, found.status) == ("data.windows_no_answer", "skipped")
 
 
 def terminal(tmp_path, *options, language="en"):

@@ -18,7 +18,11 @@
 - **Ficha del equipo en la terminal del Técnico:** `cruzdiag-tech device` muestra sistema, modelo, procesador, memoria, discos, último reinicio, red, batería, pantallas y hora. Los datos personales salen ocultos; `--show-personal` los muestra.
 - **"El equipo va lento" cuenta los programas de inicio.** Los nombres solo salen en la pantalla del Técnico, nunca en el informe.
 - **"Poco espacio en disco" dice cuánto ocupan los archivos temporales.** Solo mide; no borra nada.
+- **Causa del DNS más precisa (Técnico):** si el DNS falla, pregunta a otros servidores y dice si el problema es el de este equipo o si la red lo bloquea. Los servidores se eligen con `--dns-server`.
+- **Sitios de prueba propios (Técnico):** hasta 5, con `--add-site`. Si uno no abre pero hay internet, lo señala sin culpar a la conexión.
+- **Límites de Atención y Crítico configurables (Técnico):** disco, memoria y procesador, con `--limit`. El Cliente usa siempre los predeterminados.
 - **Correcciones:**
+  - Si Windows no entrega los adaptadores, la IP, la MAC o el número de serie, la ficha dice "Omitida" en vez de "No tiene".
   - Si Windows no entrega los datos de red, se le pregunta una sola vez y no tres. Antes la espera podía llegar a un minuto.
   - Las opciones desconocidas ya no borran los ajustes, y un archivo dañado se copia antes de restaurar.
   - Si falla el guardado de un informe, ya no queda un archivo a medias.

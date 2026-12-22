@@ -15,7 +15,7 @@ Se revisa por capas, en este orden. Si una capa falla, las siguientes salen como
 
 **Tiempo:** unos 11 segundos estimados. Si algo falla, tarda más porque hay que esperar las respuestas. Los datos de red se piden a Windows una sola vez por escaneo, aunque no responda (20 segundos como máximo).
 
-**Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
+**Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. La terminal del Técnico contacta también los sitios y servidores DNS que se elijan. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
 
 ## El equipo va lento
 
@@ -68,5 +68,6 @@ Razones de "Omitida":
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)
 - [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)
 - [Programas que más consumen](programas-que-mas-consumen.md) (solo Técnico)
+- [Sitios de prueba propios](sitios-de-prueba.md) (solo Técnico)
 - [Ajustes](ajustes.md)
 - [Informes de fallo](informes-de-fallo.md)

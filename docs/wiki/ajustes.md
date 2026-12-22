@@ -7,6 +7,9 @@
 | --- | --- | --- |
 | Idioma | Sí, en la ventana | Usa el mismo |
 | Carpeta de informes | No: siempre `Documentos\CruzDiag` | Sí, en la terminal |
+| Servidores DNS para comparar | No los usa | Sí, en la terminal |
+| Sitios de prueba propios | No los usa | Sí, en la terminal |
+| Límites de Atención y Crítico | No: siempre los predeterminados | Sí, en la terminal |
 
 ## Comandos del Técnico
 
@@ -15,6 +18,28 @@
 | `cruzdiag-tech settings` | Muestra los ajustes |
 | `cruzdiag-tech settings --reports-folder "D:\Informes"` | Cambia la carpeta de informes |
 | `cruzdiag-tech settings --reset-reports-folder` | Vuelve a la carpeta predeterminada |
+| `cruzdiag-tech settings --dns-server 9.9.9.9` | Cambia los servidores [DNS](dns.md) para comparar. Repítelo para poner hasta 3; reemplazan a los anteriores |
+| `cruzdiag-tech settings --add-site intranet.example.com` | Añade un [sitio de prueba](sitios-de-prueba.md). Hasta 5 |
+| `cruzdiag-tech settings --remove-site intranet.example.com` | Quita ese sitio |
+| `cruzdiag-tech settings --limit memory=80,90` | Cambia dónde empiezan Atención y Crítico |
+| `cruzdiag-tech settings --reset-tests` | Vuelve a los servidores DNS y límites predeterminados, y quita tus sitios |
+
+## Límites de Atención y Crítico
+
+| Nombre | Qué es | Predeterminado |
+| --- | --- | --- |
+| `disk-percent` | Espacio libre, en % | `10,5` |
+| `disk-gb` | Espacio libre, en GB | `50,10` |
+| `memory` | Memoria en uso, en % | `85,95` |
+| `processor` | Procesador en uso, en % | `85,95` |
+
+Se escribe primero Atención y después Crítico. En el disco, Crítico es el menor, porque es espacio libre; en los otros dos, el mayor. El disco avisa solo cuando está por debajo de **los dos**: el % y los GB.
+
+Se usan en `cruzdiag-tech scan` y en `cruzdiag-tech device`. El informe de `--save` lleva el estado, pero no dice que los límites se cambiaron.
+
+Si algo está mal escrito, CruzDiag dice la razón y no cambia nada.
+
+## La carpeta y el archivo
 
 Antes de guardar, CruzDiag crea la carpeta si no existe y comprueba que puede escribir en ella con un archivo vacío que borra al momento. Si no sirve, dice la razón y conserva la anterior.
 

@@ -11,7 +11,7 @@
 | Menos de 10 % **y** menos de 50 GB | Atención |
 | Menos de 5 % **y** menos de 10 GB | Crítico |
 
-Hacen falta las dos condiciones porque en un disco de 2 TB el 5 % son 100 GB, que es espacio de sobra. Los límites son una decisión de CruzDiag, no una norma de Microsoft.
+Hacen falta las dos condiciones porque en un disco de 2 TB el 5 % son 100 GB, que es espacio de sobra. Los límites son una decisión de CruzDiag, no una norma de Microsoft. El Técnico puede cambiarlos en los [ajustes](ajustes.md).
 
 ## Qué se muestra
 

@@ -12,7 +12,7 @@ from datetime import datetime
 
 from cruzdiag import __version__, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag.model import Check, Context, Limits, Skipped, Step
 
 
 def _sample(name: str, data: str, status: str, **values: int) -> Step:
@@ -83,7 +83,8 @@ class ScanResult:
 class ScanSession:
     """Runs one scan in a thread that ends with the scan.
 
-    ``record`` writes the crash report of an error inside CruzDiag.
+    ``record`` writes the crash report of an error inside CruzDiag. ``limits`` are the ones the
+    technician chose; the client edition always uses the default ones.
     """
 
     def __init__(
@@ -91,10 +92,11 @@ class ScanSession:
         symptom: str,
         steps: Sequence[Step] | None = None,
         record: Callable[[Exception, str], Problem] | None = None,
+        limits: Limits | None = None,
     ) -> None:
         self._record = record
         self._steps = PLANS[symptom] if steps is None else steps
-        self._context = Context()
+        self._context = Context(limits)
         self.result = ScanResult(symptom, len(self._steps))
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()

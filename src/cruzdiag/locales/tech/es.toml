@@ -17,6 +17,41 @@ stop = "Pulsa Ctrl+C para detener."
 settings_help = "Muestra o cambia los ajustes."
 folder_help = "Carpeta donde se guardan los informes, con la ruta completa."
 reset_help = "Vuelve a la carpeta de informes predeterminada."
+dns_help = "Servidor DNS para comparar, como dirección IP. Repítelo hasta 3 veces."
+add_site_help = "Sitio que se prueba en \"No hay internet\", por ejemplo intranet.example.com. Hasta 5."
+remove_site_help = "Deja de probar ese sitio."
+limit_help = "Dónde empiezan Atención y Crítico, por ejemplo memory=80,90. Nombres: disk-percent, disk-gb, memory, processor."
+reset_tests_help = "Vuelve a los servidores DNS y límites predeterminados, y quita tus sitios."
+both_tests = "Usa --reset-tests solo, sin otras pruebas ni límites. No se cambió nada."
+bad_server = "{value} no es la dirección IP de un servidor DNS, por ejemplo 9.9.9.9. No se cambió nada."
+many_servers = "Puede haber {n} servidores DNS como máximo. No se cambió nada."
+bad_site = "{value} no es un sitio válido. Escríbelo como intranet.example.com, sin contraseña y sin \"?\". No se cambió nada."
+unknown_site = "{value} no está en la lista. No se cambió nada."
+many_sites = "Puede haber {n} sitios como máximo. Quita uno antes. No se cambió nada."
+unknown_limit = "No hay un límite llamado \"{value}\". Nombres: {names}. No se cambió nada."
+bad_limit = "{value} no sirve. Escribe dos números enteros de 1 a 100, primero Atención y después un Crítico mayor: {name}=80,90. No se cambió nada."
+bad_limit_disk = "{value} no sirve. Es espacio libre, así que escribe primero Atención y después un Crítico menor: {name}=20,8. No se cambió nada."
+tests_saved = "Guardado. El próximo escaneo usará esto."
+dns_servers = "Servidores DNS para comparar"
+test_sites = "Tus sitios de prueba"
+no_sites = "ninguno"
+limit_disk_percent = "Espacio libre en disco, %"
+limit_disk_gb = "Espacio libre en disco, GB"
+limit_memory = "Memoria en uso, %"
+limit_processor = "Procesador en uso, %"
+limit_values = "Atención {warning}, Crítico {critical}"
+opening_sites = "Abriendo tus sitios…"
+sites = "Tus sitios"
+sites_closed = "Tus sitios que no abren: {n}."
+site_open = "Abre"
+site_error = "El sitio responde con un error"
+site_certificate = "Certificado de seguridad no aceptado"
+site_no_name = "Nombre no encontrado"
+site_no_answer = "No responde"
+asking_dns = "Preguntando a otros servidores DNS…"
+dns_title = "Otros servidores DNS"
+dns_yes = "Responde"
+dns_no = "No responde"
 theme = "Tema"
 reports_folder = "Carpeta de informes"
 settings_file = "Archivo de ajustes"
@@ -176,6 +211,35 @@ En la configuración de red de Windows, mira si se puso un servidor DNS a mano. 
 Si ya estaba en automático, reinicia el router.
 Si hay una VPN, desconéctala y revisa otra vez. Revisa también la protección web del antivirus."""
 command = "Para preguntar a otro servidor DNS, ejecuta esto. Si responde, el problema es el que usan este equipo o el router:"
+
+[dns_this_pc]
+title = "Falla el DNS de este equipo"
+why = "Otro servidor DNS sí responde, así que la conexión está bien. El problema es el servidor que usan este equipo o el router."
+steps = """
+En la configuración de red de Windows, mira si se puso un servidor DNS a mano. Ponlo en automático.
+Si ya estaba en automático, reinicia el router y revisa otra vez.
+Si hay una VPN, desconéctala y revisa otra vez. En una empresa, avisa a quien lleva su servidor DNS."""
+command = "Para ver qué servidor DNS usa este equipo, ejecuta:"
+
+[dns_blocked]
+title = "Ningún servidor DNS responde"
+why = "Los servidores de comparación tampoco responden, así que la red, un firewall o el antivirus puede estar bloqueando el DNS."
+steps = """
+Mira si otros equipos de la misma red abren páginas.
+Si ninguno las abre, reinicia el router. Si sigue igual, pregunta al proveedor o a quien lleva la red.
+Si solo falla este equipo, desconecta la VPN y revisa el firewall y el antivirus.
+Algunas empresas solo permiten su propio servidor DNS. Ahí, revisa primero ese servidor."""
+command = "Para repetir la pregunta a otro servidor, ejecuta:"
+
+[own_site]
+title = "Hay internet, pero uno de tus sitios no abre"
+why = "Las páginas de prueba abren, así que el problema está en ese sitio o en el camino hasta él, no en toda la conexión."
+steps = """
+Abre el sitio desde otra red, por ejemplo con los datos del teléfono.
+Si ahí tampoco abre, el sitio está caído o su dirección está mal escrita.
+Si es un sitio de una empresa, mira si necesita una VPN o la red de la empresa.
+Si solo falla este equipo, revisa la protección web del antivirus y el proxy de Windows."""
+command = "Para ver qué responde el sitio, ejecuta:"
 
 [dns_warning]
 title = "El DNS solo responde a veces"
