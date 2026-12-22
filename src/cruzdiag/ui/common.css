@@ -1,0 +1,71 @@
+/* Pieces both editions share. Colors come from tokens.css; each edition adds its own frame. */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); overflow: hidden; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; padding: 0; }
+button, input { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: 600; }
+h1, h2 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
+:focus-visible, label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+img { display: block; mix-blend-mode: var(--logo-blend); }
+.i { font-family: var(--icons); font-weight: 400; font-style: normal; line-height: 1; }
+.muted { color: var(--muted); }
+.link { color: var(--accent); font-weight: 600; }
+
+/* Titles and texts */
+h1 { font-size: 36px; letter-spacing: -.01em; }
+.lead { font-size: 20px; margin-top: 10px; max-width: 48ch; }
+.note { color: var(--muted); max-width: 58ch; margin-top: 12px; }
+.back { align-self: flex-start; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 13px 22px; border: 1px solid var(--muted); border-radius: 7px; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn:disabled { background: none; border: 1px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
+.acts + .link { margin-top: 20px; align-self: flex-start; }
+
+/* Fields */
+input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
+.lang { display: grid; gap: 10px; }
+.lang label { display: flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 17px; cursor: pointer; }
+.lang legend { margin-bottom: 8px; }
+
+/* First run */
+.facts { margin: 24px 0; }
+.facts li { display: grid; grid-template-columns: 26px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.facts li:last-child { border-bottom: 1px solid var(--line); }
+.facts .i { font-size: 22px; margin-top: 3px; color: var(--muted); }
+.facts b { display: block; font-size: 18px; }
+.agree { display: flex; align-items: center; gap: 12px; font-size: 17px; align-self: flex-start; cursor: pointer; }
+
+/* Status of a check. It always has a text too. */
+.st { color: var(--s); font-weight: 600; }
+.st .i { font-size: 12px; margin-right: 7px; }
+.ok { --s: var(--ok); } .warning { --s: var(--warn); } .critical { --s: var(--crit); } .not_tested, .skipped { --s: var(--muted); }
+
+/* File or address boxes */
+.box { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 7px; }
+.box code { font: 15px var(--mono); overflow-wrap: anywhere; }
+.box .link { white-space: nowrap; }
+
+/* Labelled facts */
+.data { margin-top: 24px; }
+.data div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+.data div:last-child { border-bottom: 1px solid var(--line); }
+.data dt { color: var(--muted); }
+.data dd { margin: 0; }
+.group { margin-top: 30px; }
+.group h2, .group legend { font-size: 20px; font-weight: 600; }
+.group .lang { grid-auto-flow: column; justify-content: start; gap: 32px; }
+
+/* Real buttons that look like links, and messages. */
+button.link, .back { padding: 0; text-align: left; }
+.link:hover, .back:hover { text-decoration: underline; }
+h1:focus { outline: none; }
+.msg { margin-top: 16px; overflow-wrap: anywhere; }
+.msg.bad, .note.bad { color: var(--crit); }
+.sample { margin-top: 14px; color: var(--warn); font-size: 14px; font-weight: 600; }

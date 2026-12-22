@@ -43,6 +43,10 @@ LIMITS = {field.name: field.name.replace("_", "-") for field in fields(Limits)}
 COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
 
 
+def columns() -> Table:
+    return Table.grid(padding=(0, 3, 0, 0))
+
+
 def build(path: Path) -> typer.Typer:
     """Commands with their texts in the language of the settings at ``path``."""
     current, restored = settings.load(path)
@@ -217,7 +221,7 @@ def build(path: Path) -> typer.Typer:
             )
         say(texts["device.title"], "bold")
         say(texts["device.taken"].format(date=f"{sheet.taken_at:%Y-%m-%d %H:%M}") + "\n")
-        grid = Table.grid(padding=(0, 3, 0, 0))
+        grid = columns()
         for fact in sheet.facts:
             grid.add_row(
                 Text(texts[fact.name]),
@@ -251,7 +255,7 @@ def build(path: Path) -> typer.Typer:
         console.print(table(session.result, root.consequences if root else ()))
 
     def table(result: scan.ScanResult, consequences: tuple[str, ...] = ()) -> Table:
-        grid = Table.grid(padding=(0, 3, 0, 0))
+        grid = columns()
         for check in list(result.checks):
             data = texts[f"data.{check.data}"].format(**check.values)
             if check.name in consequences:
@@ -275,7 +279,7 @@ def build(path: Path) -> typer.Typer:
         with Console().status(texts["tech.opening_sites"]):
             answers = compare.open_sites(sites)
         say(f"\n{texts['tech.sites']}", "bold")
-        grid = Table.grid(padding=(0, 3, 0, 0))
+        grid = columns()
         for site, answer in answers.items():
             color = "green" if answer == "open" else "yellow"
             grid.add_row(Text(site), Text(texts[f"tech.site_{answer}"], color))
@@ -287,7 +291,7 @@ def build(path: Path) -> typer.Typer:
         with Console().status(texts["tech.asking_dns"]):
             answers = compare.ask_servers(current.dns_servers)
         say(f"\n{texts['tech.dns_title']}", "bold")
-        grid = Table.grid(padding=(0, 3, 0, 0))
+        grid = columns()
         for server, found in answers.items():
             text = Text(texts["tech.dns_yes" if found else "tech.dns_no"])
             text.stylize("green" if found else "yellow")
@@ -297,7 +301,7 @@ def build(path: Path) -> typer.Typer:
 
     def summarize(result: scan.ScanResult, closed: Sequence[str] = ()) -> None:
         if result.complete:
-            found = result.count("warning") + result.count("critical")
+            found = result.to_review
             key = {0: "done.none", 1: "done.one"}.get(found, "done.many")
             if found or not closed:
                 say(texts[key].format(n=found), "yellow" if found else "")
@@ -358,7 +362,7 @@ def build(path: Path) -> typer.Typer:
         memory, processor = usage.top()
         for key, programs in (("tech.top_memory", memory), ("tech.top_processor", processor)):
             say(f"\n{texts[key]}", "bold")
-            grid = Table.grid(padding=(0, 3, 0, 0))
+            grid = columns()
             for name, value in programs:
                 amount = f"{value:.1f} GB" if programs is memory else f"{value:.1f} %"
                 grid.add_row(Text(amount, justify="right"), Text(name))

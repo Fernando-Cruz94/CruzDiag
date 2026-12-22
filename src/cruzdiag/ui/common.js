@@ -1,0 +1,141 @@
+"use strict";
+/* What the windows of both editions share. Every visible text comes from the catalogs (t).
+   Each edition adds its own screens and actions, and starts with launch(). */
+
+const root = document.getElementById("app");
+const S = { screen: "", symptom: "", result: null, progress: null, saved: null, message: null, accepted: false, back: "" };
+let boot, api, timer, edition;
+
+const ICON = { check: "E73E", back: "E72B", eye: "E890", lock: "E72E", mail: "E715", save: "E74E", retry: "E72C", ok: "E73E", warning: "E7BA", critical: "E711", not_tested: "E738", skipped: "E893" };
+
+const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const t = (key, values = {}) => {
+  const text = boot.texts[boot.language][key];
+  if (text === undefined) throw new Error(`Missing text: ${key}`);
+  return esc(text.replace(/\{(\w+)\}/g, (_, name) => values[name]));
+};
+const icon = (code) => `<i class="i" aria-hidden="true">&#x${code};</i>`;
+const button = (action, key, { icon: code, main, disabled } = {}) =>
+  `<button class="btn${main ? " main" : ""}" data-do="${action}"${disabled ? " disabled" : ""}>${code ? icon(code) : ""}${t(key)}</button>`;
+const link = (action, key) => `<button class="link" data-do="${action}">${t(key)}</button>`;
+const title = (key) => `<h1 tabindex="-1">${t(key)}</h1>`;
+const back = () => `<button class="back" data-do="back">${icon(ICON.back)}${t("app.back")}</button>`;
+const message = () => `<p class="msg${S.message?.bad ? " bad" : ""}" role="status">${S.message ? esc(S.message.text) : ""}</p>`;
+const say = (text, bad = false) => { S.message = { text, bad }; draw(false); root.querySelector(".msg")?.scrollIntoView({ block: "nearest" }); };
+const plain = (key, values = {}) => boot.texts[boot.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+
+const language = () => `<fieldset class="lang"><legend>${t("settings.language")}</legend>${Object.entries(boot.languages).map(([code, name]) =>
+  `<label><input type="radio" name="lang" value="${code}"${boot.language === code ? " checked" : ""}>${name}</label>`).join("")}</fieldset>`;
+
+const box = (text, action, key) => `<div class="box"><code>${esc(text)}</code>${link(action, key)}</div>`;
+
+const failureView = (heading, lead, problems, home = "") => {
+  const notWritten = problems.find((p) => p.write_error)?.write_error;
+  return `${title(heading)}<p class="lead">${t(lead)}</p><p class="note">${t("failure.note")}</p>${problems.map((p) => `<dl class="data">${[
+    ["failure.what", `<b>${t(`cause.${p.cause}`)}</b> (${esc(p.kind)})<br><span class="muted">${t(`cause.${p.cause}_do`)}</span>`],
+    ["failure.step", t(boot.texts.en[`check.${p.step}`] ? `check.${p.step}` : `where.${p.step}`)],
+    ["failure.code", `<code>${esc(p.code)}</code>`], ["failure.count", p.count],
+  ].map(([key, html]) => `<div><dt>${t(key)}</dt><dd>${html}</dd></div>`).join("")}</dl>`).join("")}
+    <p class="note${notWritten ? " bad" : ""}">${notWritten ? t("failure.not_written", { reason: notWritten }) : t("failure.local")}</p>
+    ${problems.length ? `<div class="acts">${home}${notWritten ? "" : button("crashes", "failure.open")}${button("saveProblem", "failure.save", { icon: ICON.save })}${button("copyProblem", "failure.copy")}</div>` : `<div class="acts">${home}</div>`}${message()}`;
+};
+
+/* Screens and actions of both editions. */
+const SCREENS = {
+  first: () => ({ aside: language(), main: `${title("first.title")}<p class="lead">${t("first.lead")}</p>
+    <ul class="facts">${[["read", ICON.eye], ["hide", ICON.lock], ["send", ICON.mail]].map(([k, c]) =>
+      `<li>${icon(c)}<div><b>${t(`first.${k}`)}</b><span class="muted">${t(`first.${k}_text`)}</span></div></li>`).join("")}</ul>
+    <label class="agree"><input type="checkbox" name="agree"${S.accepted ? " checked" : ""}>${t("first.agree")}</label>
+    <div class="acts">${button("accept", "first.continue", { main: true, disabled: !S.accepted })}</div>${message()}` }),
+
+  failure: () => ({ main: failureView("failure.title", "failure.lead", S.failure, button("home", "failure.home", { main: true })) }),
+};
+
+function draw(focusTitle = true) {
+  const view = edition.screens[S.screen]();
+  const active = document.activeElement?.dataset?.do || document.activeElement?.value;
+  document.documentElement.lang = boot.language;
+  root.innerHTML = edition.frame(view);
+  if (focusTitle) root.querySelector("h1").focus();
+  else if (active) [...root.querySelectorAll("[data-do], input")].find((e) => (e.dataset.do || e.value) === active)?.focus();
+}
+const go = (screen) => { S.message = null; S.screen = screen; draw(); };
+
+async function watch() {
+  const p = await api.progress();
+  if (S.screen !== "scanning") return;
+  if (!p.running) { S.result = await api.result(); return edition.finished(); }
+  if (p.done !== S.progress.done) { S.progress = p; draw(false); }
+  timer = setTimeout(guard(watch), 250);
+}
+async function start() {
+  S.progress = await api.start_scan(S.symptom);
+  go("scanning");
+  timer = setTimeout(guard(watch), 250);
+}
+const saved = (r) => { if (!r.ok) { say(plain("done.save_error", { reason: r.reason }), true); return false; } S.saved = r; return true; };
+
+/* Windows can refuse the clipboard, for example when another window is in front. */
+const copy = async (text, done) => {
+  try { await navigator.clipboard.writeText(text); } catch { return say(plain("app.copy_error"), true); }
+  say(plain(done));
+};
+
+const ACTIONS = {
+  accept: async () => { const r = await api.accept(); boot.accepted = true; go(edition.home); if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true); },
+  start,
+  save: async () => { const r = await api.save_report(); if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` })); },
+  folder: async () => { const r = await api.open_folder(); if (!r.ok) say(r.reason, true); },
+  crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
+  saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
+  copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
+  home: () => go(boot.accepted ? edition.home : "first"),
+};
+
+/* What a change in a field does, by the name of the field. */
+const CHANGES = {
+  agree: (field) => { S.accepted = field.checked; draw(false); root.querySelector("[name=agree]").focus(); },
+  symptom: (field) => { S.symptom = field.value; draw(false); },
+  lang: async (field) => {
+    boot.language = field.value;
+    const r = await api.set_language(field.value);
+    draw(false);
+    if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true);
+  },
+};
+
+/* Python writes the crash report. If even that fails, show the screen and do not insist. */
+const fail = async (error) => {
+  console.error(error);
+  clearTimeout(timer);
+  S.failure = [];
+  try {
+    const line = /\w+\.js:\d+/.exec(error?.stack)?.[0] || "";
+    S.failure = await api.window_failed(String(error?.name), String(error?.message), line);
+  } catch (second) { console.error(second); }
+  if (boot) go("failure");
+};
+const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };
+
+root.addEventListener("click", guard(async (event) => {
+  const target = event.target.closest("[data-do]");
+  if (!target || target.disabled) return;
+  target.disabled = true; // no double clicks while the answer arrives
+  await edition.actions[target.dataset.do]();
+  target.disabled = false;
+}));
+root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
+
+/* own: home (screen name), frame(view), finished(), screens and actions. */
+function launch(own) {
+  edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
+  const begin = guard(async () => {
+    api = window.pywebview.api;
+    boot = await api.boot();
+    document.documentElement.dataset.theme = boot.theme;
+    go(boot.accepted ? edition.home : "first");
+    if (boot.restored) say(plain("settings.restored"), true);
+  });
+  if (window.pywebview?.api?.boot) begin();
+  else window.addEventListener("pywebviewready", begin);
+}

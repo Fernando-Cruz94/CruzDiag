@@ -200,8 +200,8 @@ def test_python_failure_in_the_window_is_reported_once(api):
 
 def test_script_failure_is_reported_and_can_be_saved(api):
     api.boot()
-    (problem,) = api.window_failed("TypeError", "x is undefined", "app.js:10")
-    assert (problem["kind"], problem["place"]) == ("TypeError", "app.js:10")
+    (problem,) = api.window_failed("TypeError", "x is undefined", "client.js:10")
+    assert (problem["kind"], problem["place"]) == ("TypeError", "client.js:10")
     answer = api.save_problem()
     assert answer["ok"]
     assert problem["code"] in (api._folder / answer["name"]).read_text("utf-8")

@@ -1,0 +1,75 @@
+# Arquitectura
+
+Cómo está organizado CruzDiag por dentro. Es una página para quien toque el código.
+
+## La idea principal
+
+El **motor** revisa el equipo y no sabe quién lo usa. La ventana y la terminal solo le piden un escaneo y muestran el resultado.
+
+```text
+Ventana (Cliente)      Terminal (Técnico)
+        \                  /   \
+         \                /     causa raíz, ficha, comparación de DNS...
+          Motor de escaneo
+                 |
+      Revisiones (red, disco, memoria...)
+                 |
+        Windows (solo lectura)
+```
+
+## Las piezas
+
+Todas están en `src/cruzdiag/`.
+
+| Pieza | Archivos | Edición |
+| --- | --- | --- |
+| Motor | `scan.py` ejecuta las revisiones; `model.py` tiene sus piezas y los límites | Las dos |
+| Revisiones | `network.py`, `disk.py`, `performance.py`, `startup.py`, `temporary.py` | Las dos |
+| Datos de Windows | `windows.py` | Las dos |
+| Informe | `report.py` y `templates/` | Las dos |
+| Ajustes y textos | `settings.py`, `i18n.py` y `locales/` | Las dos |
+| Archivos | `storage.py`: guarda sin dejar nunca un archivo a medias | Las dos |
+| Fallos del programa | `crash.py` | Las dos |
+| Ventana | `app.py` y `ui/` | Cliente |
+| Terminal | `cli.py` y `locales/tech/` | Técnico |
+| Diagnóstico | `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
+
+El Cliente nunca carga las piezas del Técnico, y una prueba lo comprueba.
+
+## Qué pasa en un escaneo
+
+1. La ventana o la terminal crea un `ScanSession` con el síntoma elegido.
+2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden.
+3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón.
+4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
+5. El Técnico pasa el resultado a `cause.py`, que elige la causa.
+
+Un `Check` solo guarda claves de texto, cantidades y letras de unidad. Así el informe no puede llevar un nombre ni una dirección.
+
+## La ventana
+
+Está hecha con HTML y CSS dentro de `ui/`:
+
+| Archivo | Qué contiene |
+| --- | --- |
+| `tokens.css` | Colores de los dos temas y tipografías. Es el único lugar con colores de la ventana |
+| `common.css`, `common.js` | Lo que comparten las ventanas: botones, textos, primer uso, aviso de fallo y seguimiento del escaneo |
+| `client.html`, `client.css`, `client.js` | Las pantallas del Cliente |
+
+`client.js` entrega sus pantallas a `common.js` con `launch()`. La ventana del Técnico hará lo mismo con las suyas.
+
+La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus métodos públicos, y una prueba tiene la lista exacta.
+
+## Cómo agregar una revisión
+
+1. Escribe la función en el archivo de su tema. Debe devolver un `Check`, o lanzar `Skipped` con la razón.
+2. Crea su `Step`, con el tiempo normal y el máximo, y agrégalo a `PLANS`.
+3. Escribe sus textos `check.*`, `doing.*` y `data.*` en `locales/en.toml` y `locales/es.toml`.
+4. Si puede fallar, escribe su causa y sus pasos en `locales/tech/` y su comando en `cause.py`.
+5. Agrega sus pruebas y su página de la wiki.
+
+## Pruebas
+
+- `pytest` ejecuta todas y `ruff check .` revisa el estilo.
+- Las revisiones se prueban con datos inventados, sin tocar la red.
+- `test_window.py` abre la ventana real, oculta, y la recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.

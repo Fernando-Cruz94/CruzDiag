@@ -5,6 +5,7 @@ import ctypes
 import functools
 import inspect
 import os
+import re
 import subprocess
 from dataclasses import asdict
 from datetime import datetime
@@ -14,7 +15,7 @@ from urllib.parse import quote
 
 import webview
 
-from cruzdiag import __version__, crash, i18n, report, scan, settings
+from cruzdiag import __version__, crash, i18n, report, scan, settings, storage
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
 
@@ -74,6 +75,7 @@ class Api:
             "accepted": self._settings.accepted,
             "restored": self._restored,
             "email": SUPPORT_EMAIL,
+            "languages": i18n.LANGUAGES,
             "texts": {code: i18n.load(code) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
             "samples": scan.SAMPLES,
@@ -126,7 +128,7 @@ class Api:
                 html = report.render(result, i18n.load(self._language), self._language)
                 self._saved = report.save(html, result, self._folder)
         except OSError as error:
-            return {"ok": False, "reason": error.strerror or str(error)}
+            return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True, "name": self._saved.name, "folder": str(self._saved.parent)}
 
     @reported
@@ -137,7 +139,7 @@ class Api:
             else:
                 os.startfile(self._folder)
         except OSError as error:
-            return {"ok": False, "reason": error.strerror or str(error)}
+            return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
 
     @reported
@@ -172,16 +174,16 @@ class Api:
         """Save a readable copy next to the reports."""
         stem = f"CruzDiag-problem-{datetime.now():%Y-%m-%d-%H%M%S}"
         try:
-            path = report.save_new(self.problem_text(), self._folder, stem, ".txt")
+            path = storage.save_new(self.problem_text(), self._folder, stem, ".txt")
         except OSError as error:
-            return {"ok": False, "reason": error.strerror or str(error)}
+            return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True, "name": path.name, "folder": str(path.parent)}
 
     def open_crashes(self) -> dict:
         try:
             os.startfile(self._crashes.folder)
         except OSError as error:
-            return {"ok": False, "reason": error.strerror or str(error)}
+            return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
 
     def _problems(self) -> list[crash.Problem]:
@@ -196,7 +198,7 @@ class Api:
         try:
             settings.save(self._settings, self._path)
         except OSError as error:
-            return {"ok": False, "reason": error.strerror or str(error)}
+            return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
 
 
@@ -216,8 +218,14 @@ def show_message(problem: crash.Problem, language: str) -> None:
     )
 
 
+def background(theme: str) -> str:
+    """Color of the window before the page is ready. ``tokens.css`` is the only place with it."""
+    tokens = files("cruzdiag").joinpath("ui", "tokens.css").read_text("utf-8")
+    return re.search(rf'"{theme}"\]\s*{{\s*--bg:\s*(#\w{{6}})', tokens)[1]
+
+
 def create_window(api: Api) -> webview.Window:
-    page = Path(str(files("cruzdiag").joinpath("ui", "index.html")))
+    page = Path(str(files("cruzdiag").joinpath("ui", "client.html")))
     return webview.create_window(
         "CruzDiag",
         page.as_uri(),
@@ -225,7 +233,7 @@ def create_window(api: Api) -> webview.Window:
         width=1060,
         height=730,
         min_size=(900, 600),
-        background_color="#16221C" if api._theme == "dark" else "#F5F2EB",
+        background_color=background(api._theme),
         text_select=True,
     )
 

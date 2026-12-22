@@ -12,6 +12,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from platformdirs import user_config_path, user_documents_path
 
+from cruzdiag import storage
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
 from cruzdiag.model import Limits
 
@@ -131,8 +132,4 @@ def damaged_copy(path: Path) -> Path:
 
 
 def save(settings: Settings, path: Path) -> None:
-    """Write through a temporary file, so a failure never leaves half a file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(asdict(settings), indent=2), encoding="utf-8")
-    os.replace(temporary, path)
+    storage.replace(path, json.dumps(asdict(settings), indent=2))

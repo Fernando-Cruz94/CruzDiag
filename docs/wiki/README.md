@@ -64,6 +64,7 @@ Razones de "Omitida":
 
 ## El programa
 
+- [Arquitectura](arquitectura.md): las piezas del programa y cómo se conectan
 - [Escaneo en la terminal](terminal.md)
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)
 - [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)
