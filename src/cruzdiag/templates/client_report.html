@@ -20,6 +20,7 @@ th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid #D5
 {% if result.sample %}<p class="sample">{{ t["app.sample"] }}</p>{% endif %}
 {% if not result.complete %}<p><b>{{ t["incomplete.title"] }}.</b> {{ t["incomplete.count"].format(done=result.checks|length, total=result.total) }}</p>{% endif %}
 <p>{{ t["report.hidden"] }}</p>
+{% if result.problems %}<p class="sample">{{ t["report.problem"].format(codes=result.problems|map(attribute="code")|join(", ")) }}</p>{% endif %}
 <table>
 <thead><tr><th>{{ t["report.check"] }}</th><th>{{ t["report.data"] }}</th><th>{{ t["report.result"] }}</th></tr></thead>
 <tbody>

@@ -6,11 +6,12 @@ the window and the report say so.
 
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
 from cruzdiag import network
+from cruzdiag.crash import Problem, log
 from cruzdiag.model import Check, Context, Skipped, Step
 
 
@@ -44,6 +45,7 @@ class ScanResult:
     total: int
     checks: list[Check] = field(default_factory=list)
     finished_at: datetime = field(default_factory=datetime.now)
+    problems: list[Problem] = field(default_factory=list)  # Errors of CruzDiag itself.
 
     @property
     def complete(self) -> bool:
@@ -72,13 +74,23 @@ class ScanResult:
             "to_review": self.count("warning") + self.count("critical"),
             "skipped": self.count("skipped"),
             "checks": [asdict(check) for check in self.checks],
+            "problems": [asdict(problem) for problem in self.problems],
         }
 
 
 class ScanSession:
-    """Runs one scan in a thread that ends with the scan."""
+    """Runs one scan in a thread that ends with the scan.
 
-    def __init__(self, symptom: str, steps: Sequence[Step] | None = None) -> None:
+    ``record`` writes the crash report of an error inside CruzDiag.
+    """
+
+    def __init__(
+        self,
+        symptom: str,
+        steps: Sequence[Step] | None = None,
+        record: Callable[[Exception, str], Problem] | None = None,
+    ) -> None:
+        self._record = record
         self._steps = PLANS[symptom] if steps is None else steps
         self._context = Context()
         self.result = ScanResult(symptom, len(self._steps))
@@ -86,6 +98,19 @@ class ScanSession:
         self._thread.start()
 
     def _run(self) -> None:
+        log.info("scan started: %s", self.result.symptom)
+        try:
+            self._run_steps()
+        except Exception as error:  # The result stays incomplete, and says so.
+            self._report(error, "scan")
+        self.result.finished_at = datetime.now()
+        log.info("scan ended: %s of %s checks", len(self.result.checks), self.result.total)
+
+    def _report(self, error: Exception, step: str) -> None:
+        if self._record:
+            self.result.problems.append(self._record(error, step))
+
+    def _run_steps(self) -> None:
         checks, blocked = self.result.checks, False
         for step in self._steps:
             if blocked:
@@ -95,22 +120,22 @@ class ScanSession:
             if check is None:
                 break
             checks.append(check)
+            log.info("check %s: %s (%s)", check.name, check.status, check.data)
             if step.after:
                 step.after(checks)
             blocked = step.layer and check.status == "critical"
-        self.result.finished_at = datetime.now()
 
     def _do(self, step: Step) -> Check | None:
         """Result of one step, or None if the scan was cancelled. A failure never stops it."""
-        answer: list[Check] = []
+        answer: list[Check | Exception] = []
 
         def work() -> None:
             try:
                 answer.append(step.run(self._context))
             except Skipped as skipped:
                 answer.append(Check(step.name, skipped.reason, "skipped"))
-            except Exception:  # One broken check must not end the scan.
-                answer.append(Check(step.name, "check_failed", "skipped"))
+            except Exception as error:  # One broken check must not end the scan.
+                answer.append(error)
 
         worker = threading.Thread(target=work, daemon=True)
         worker.start()
@@ -121,7 +146,12 @@ class ScanSession:
             worker.join(0.05)
         if self._context.cancel.is_set():
             return None
-        return answer[0] if answer else Check(step.name, "too_long", "skipped")
+        if not answer:
+            return Check(step.name, "too_long", "skipped")
+        if isinstance(answer[0], Exception):
+            self._report(answer[0], step.name)
+            return Check(step.name, "check_failed", "skipped")
+        return answer[0]
 
     def progress(self) -> dict:
         running = self._thread.is_alive()

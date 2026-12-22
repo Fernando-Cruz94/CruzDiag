@@ -186,17 +186,24 @@ def resolves(name: str) -> bool:
 
 def check_dns(context: Context) -> Check:
     found: list[bool] = []
+    errors: list[Exception] = []
+
+    def ask(name: str) -> None:
+        try:
+            found.append(resolves(name))
+        except Exception as error:
+            errors.append(error)
+
     # Windows can wait much longer for a server that is not there.
-    threads = [
-        threading.Thread(target=lambda name=name: found.append(resolves(name)), daemon=True)
-        for name in TEST_NAMES
-    ]
+    threads = [threading.Thread(target=ask, args=(name,), daemon=True) for name in TEST_NAMES]
     for thread in threads:
         thread.start()
     end = time.monotonic() + DNS_WAIT
     while any(thread.is_alive() for thread in threads) and time.monotonic() < end:
         if context.cancel.wait(0.05):
             break
+    if errors:  # An error of CruzDiag is not a DNS failure.
+        raise errors[0]
     count, total = sum(found), len(TEST_NAMES)
     status = "ok" if count == total else "warning" if count else "critical"
     return Check("dns", "names_found", status, {"n": count, "total": total})

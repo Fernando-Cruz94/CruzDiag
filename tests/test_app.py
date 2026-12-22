@@ -84,4 +84,8 @@ def test_interface_only_sees_public_methods(api):
         "save_report",
         "open_folder",
         "send_email",
+        "window_failed",
+        "problem_text",
+        "save_problem",
+        "open_crashes",
     }
