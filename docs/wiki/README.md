@@ -26,7 +26,7 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 3. [Memoria](memoria.md)
 4. [Procesador](procesador.md)
 
-**Tiempo:** unos 12 segundos, casi todos para medir el procesador. No mira qué programas están abiertos y no usa internet.
+**Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la terminal del Técnico [sí los muestra](programas-que-mas-consumen.md).
 
 **Consejo:** haz la revisión mientras el equipo va lento. Si ya se recuperó, puede salir todo OK.
 
@@ -63,6 +63,7 @@ Razones de "Omitida":
 ## El programa
 
 - [Escaneo en la terminal](terminal.md)
-- [Causa raíz](causa-raiz.md) (solo Técnico)
+- [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)
+- [Programas que más consumen](programas-que-mas-consumen.md) (solo Técnico)
 - [Ajustes](ajustes.md)
 - [Informes de fallo](informes-de-fallo.md)

@@ -1,16 +1,25 @@
-# Causa raíz
+# Causa raíz y problema principal
 
-- **Qué hace:** de todo lo que falló en "No hay internet", señala un solo problema, dice por qué importa y cómo arreglarlo.
+- **Qué hace:** de todo lo que falló, señala un solo problema, dice por qué importa y cómo arreglarlo.
 - **Por qué importa:** una falla suele provocar otras. Arreglar la primera evita perder tiempo con las demás.
 - **Edición:** solo Técnico. El Cliente no ve la causa ni los pasos.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** ninguno; usa los resultados del escaneo.
 
-## Cómo la elige
+## Cómo la elige en "No hay internet"
 
 1. La primera capa en "Crítico" es la causa.
 2. Si después hay otra en "Crítico", sale como **consecuencia**. Ejemplo: el router no responde y por eso tampoco hay internet.
 3. Si no hay ninguna en "Crítico", la causa es la primera en "Atención".
 4. Si antes de la causa se omitió una revisión, avisa que el problema puede estar ahí.
+
+## Cómo elige el problema principal del equipo
+
+En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen unas de otras. Por eso no se habla de causa y consecuencia:
+
+1. El problema principal es el primero en "Crítico", en este orden: disco, memoria, procesador.
+2. Si no hay ninguno en "Crítico", es el primero en "Atención".
+3. Los demás salen en **"También conviene revisar"**.
+4. En "El equipo va lento", si Windows está en un disco mecánico, lo avisa aparte: no es una falla, pero explica la lentitud.
 
 ## Causas y comandos
 
@@ -31,12 +40,16 @@
 | Web | La red pide entrar primero | `start http://www.msftconnecttest.com/redirect` |
 | Web | Certificado no aceptado | `timedate.cpl` |
 | Web | No abre ninguna página, o solo una | `curl.exe -I https://www.microsoft.com` |
+| Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
+| Otros discos internos | Uno se queda sin espacio | `explorer.exe shell:MyComputerFolder` |
+| Memoria | Está casi llena | `taskmgr` |
+| Procesador | Está ocupado todo el tiempo | `taskmgr` |
 
 **CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento.
 
 ## Límites
 
-- Es la causa más probable según las seis revisiones, no una certeza.
+- Es la causa más probable según las revisiones hechas, no una certeza.
 - Muestra un problema cada vez. Después de arreglarlo, revisa otra vez.
 - Si el escaneo se detuvo, solo da una causa cuando hay algo en "Crítico".
 - Si el router no responde y "Internet por IP" se omitió, no se culpa al router.

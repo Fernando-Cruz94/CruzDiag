@@ -2,8 +2,13 @@
 
 [tech]
 help = "CruzDiag for technicians."
-scan_help = "Check why there is no internet. It changes nothing on this PC."
+scan_help = "Check this PC and show what to fix first. It changes nothing."
 save_help = "Also save the report in the reports folder."
+symptom_help = "What to check."
+top_memory = "Programs that use the most memory"
+top_processor = "Programs that use the most processor"
+top_none = "None stands out."
+top_note = "Approximate. Only shown here: it is not saved in the report."
 stop = "Press Ctrl+C to stop."
 settings_help = "Show or change the settings."
 folder_help = "Folder where reports are saved, as a full path."
@@ -22,11 +27,16 @@ not_saved = "The change could not be saved: {reason}"
 
 [root]
 title = "Root cause"
+main = "Main problem"
+also = "Also worth checking: {names}."
+mechanical = "Windows is on a mechanical disk (HDD). It is not a fault, but it makes the PC slow. Moving Windows to an SSD is usually the biggest improvement."
 why = "Why it matters"
 fix = "How to fix it"
 consequence = "consequence"
 unsure = "An earlier check was skipped, so the problem may be there. Check it first."
-none = "If the problem continues, try another browser, and another device on the same network."
+none_slow_pc = "If the PC is still slow, scan again while it is slow. This scan does not detect overheating or a single slow program."
+none_low_disk = "There is enough space. If Windows still warns, check whether it means an external or a network drive."
+none_no_internet = "If the problem continues, try another browser, and another device on the same network."
 
 [no_adapter]
 title = "Windows does not find a network adapter"
@@ -170,3 +180,39 @@ Scan again. The test site may have failed for a moment.
 Disconnect the VPN and check if a proxy is set in Windows.
 Check the web protection of the antivirus."""
 command = "To test a page without the browser, run:"
+
+[windows_disk]
+title = "The Windows disk is running out of space"
+why = "Without free space, Windows cannot update, programs fail and the PC can become slow."
+steps = """
+Open Storage in Settings and look at what takes the most space.
+Clean temporary files and the Recycle Bin. Check the list first: it can include Downloads.
+Uninstall programs that are not used. Move large files to another disk and check that they open."""
+command = "To open Storage, run:"
+
+[other_disks]
+title = "Another internal disk is running out of space"
+why = "Programs, games or backups that use that disk can fail when they save."
+steps = """
+Open that disk and look for the largest folders.
+Move or delete what is not needed, always with the owner's permission.
+If a backup fills it, change how many copies it keeps."""
+command = "To see the disks, run:"
+
+[memory]
+title = "Memory is almost full"
+why = "Windows then uses the disk as memory, which is much slower."
+steps = """
+Save your work and close the programs and browser tabs that use the most memory.
+Restart the PC and scan again. If it fills up again with the same program, update or reinstall it.
+If it is always full in normal use, the PC needs more memory."""
+command = "To see the memory of each program, open Task Manager with:"
+
+[processor]
+title = "The processor is busy all the time"
+why = "Programs have to wait their turn, so everything responds late."
+steps = """
+Look at which program uses it. Updates, an antivirus scan or a video export are normal: wait for them to end.
+If that program should not be working, save your work, close it and scan again.
+If it comes back after a restart, update or uninstall it. If you do not know it, scan the PC with the antivirus."""
+command = "To see the processor use of each program, open Task Manager with:"

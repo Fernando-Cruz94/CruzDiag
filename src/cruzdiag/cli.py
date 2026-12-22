@@ -2,6 +2,7 @@
 
 import sys
 import time
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -11,10 +12,17 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from cruzdiag import __version__, cause, crash, i18n, report, scan, settings
+from cruzdiag import __version__, cause, crash, i18n, processes, report, scan, settings
 
-# The other symptoms still give sample data, which a technician could take for real.
-SYMPTOM = "no_internet"
+
+class Symptom(StrEnum):
+    """The others still give sample data, which a technician could take for real."""
+
+    NO_INTERNET = "no-internet"
+    SLOW_PC = "slow-pc"
+    LOW_DISK = "low-disk"
+
+
 COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
 
 
@@ -73,18 +81,25 @@ def build(path: Path) -> typer.Typer:
 
     @cli.command("scan", help=texts["tech.scan_help"])
     def run_scan(
+        symptom: Annotated[
+            Symptom, typer.Argument(help=texts["tech.symptom_help"], show_default=True)
+        ] = Symptom.NO_INTERNET,
         save: Annotated[bool, typer.Option("--save", help=texts["tech.save_help"])] = False,
     ) -> None:
-        say(texts[f"symptom.{SYMPTOM}"], "bold")
-        seconds = scan.estimate_seconds(SYMPTOM)
+        name = symptom.replace("-", "_")
+        say(texts[f"symptom.{name}"], "bold")
+        seconds = scan.estimate_seconds(name)
         say(f"{texts['choose.time'].format(seconds=seconds)}. {texts['choose.safe']}")
         say(texts["tech.stop"] + "\n")
-        session = scan.ScanSession(SYMPTOM, record=crash.CrashLog(path.parent).record)
+        usage = processes.Usage() if symptom is Symptom.SLOW_PC else None
+        session = scan.ScanSession(name, record=crash.CrashLog(path.parent).record)
         follow(session)
         result = session.result
         say("")
         summarize(result)
         explain(result)
+        if usage and result.complete:
+            show_programs(usage)
         if save:
             save_report(result)
         if not result.complete:
@@ -142,9 +157,11 @@ def build(path: Path) -> typer.Typer:
         root = cause.find(result)
         if root is None:
             if result.complete and result.count("ok") == result.total:
-                say(texts["root.none"])
+                say(texts[f"root.none_{result.symptom}"])
+            note_mechanical(result)
             return
-        say(f"\n{texts['root.title']}: {texts[f'{root.key}.title']}", "bold")
+        title = texts["root.title" if result.symptom == "no_internet" else "root.main"]
+        say(f"\n{title}: {texts[f'{root.key}.title']}", "bold")
         if root.unsure:
             say(texts["root.unsure"], "yellow")
         say(f"\n{texts['root.why']}", "bold")
@@ -154,6 +171,30 @@ def build(path: Path) -> typer.Typer:
             say(f"{number}. {step}")
         say(f"\n{texts[f'{root.key}.command']}")
         say(f"    {root.command}", "cyan")
+        if root.also:
+            names = ", ".join(texts[f"check.{name}"] for name in root.also)
+            say(f"\n{texts['root.also'].format(names=names)}", "yellow")
+        note_mechanical(result)
+
+    def note_mechanical(result: scan.ScanResult) -> None:
+        """Nothing is wrong with the disk, but it explains a slow PC."""
+        if result.symptom == "slow_pc" and any(c.data == "mechanical_disk" for c in result.checks):
+            say(f"\n{texts['root.mechanical']}", "yellow")
+
+    def show_programs(usage: processes.Usage) -> None:
+        """Only on screen: the names say what the person uses."""
+        memory, processor = usage.top()
+        for key, programs in (("tech.top_memory", memory), ("tech.top_processor", processor)):
+            say(f"\n{texts[key]}", "bold")
+            grid = Table.grid(padding=(0, 3, 0, 0))
+            for name, value in programs:
+                amount = f"{value:.1f} GB" if programs is memory else f"{value:.1f} %"
+                grid.add_row(Text(amount, justify="right"), Text(name))
+            if programs:
+                Console().print(grid)
+            else:
+                say(texts["tech.top_none"])
+        say(texts["tech.top_note"], "dim")
 
     def save_report(result: scan.ScanResult) -> None:
         html = report.render(result, texts, current.language)

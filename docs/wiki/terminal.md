@@ -1,12 +1,14 @@
 # Escaneo en la terminal
 
-- **Qué es:** la revisión "No hay internet" desde la terminal, con las mismas seis capas que la ventana.
+- **Qué es:** las mismas revisiones que la ventana, desde la terminal y con la explicación para el Técnico.
 - **Edición:** solo Técnico.
 - **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
 
 | Comando | Qué hace |
 | --- | --- |
-| `cruzdiag-tech scan` | Revisa y muestra los resultados. No guarda ningún informe |
+| `cruzdiag-tech scan` | Revisa "No hay internet" y muestra los resultados. No guarda ningún informe |
+| `cruzdiag-tech scan slow-pc` | Revisa "El equipo va lento" |
+| `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
 
 ## Qué muestra
@@ -14,7 +16,8 @@
 1. El tiempo estimado antes de empezar.
 2. Cada resultado cuando está listo. Una capa posterior puede corregir una anterior: un router que no responde a la prueba se marca OK si internet funciona.
 3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
-4. La [causa raíz](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
+4. La [causa raíz o el problema principal](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
+5. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md).
 
 El idioma es el de los ajustes. Los datos personales salen ocultos, en pantalla y en el informe.
 
@@ -39,5 +42,5 @@ Para quien lo use en un script:
 
 ## Límites
 
-- Solo revisa "No hay internet". "El equipo va lento" y "Poco espacio en disco" ya funcionan en la ventana y llegarán aquí junto con su causa y sus pasos. Los demás síntomas todavía dan resultados de ejemplo.
+- Los demás síntomas todavía dan resultados de ejemplo en la ventana, y aquí no se ofrecen.
 - El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.
