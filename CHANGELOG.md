@@ -7,6 +7,7 @@
 - Guarda el informe en HTML. El correo solo se prepara; nunca se envía solo.
 - **"No hay internet" ya revisa el equipo de verdad:** adaptador, dirección IP, router, internet, DNS y navegación web. Si una revisión no se puede hacer, sale como "Omitida" con su razón.
 - **"Poco espacio en disco" ya revisa el equipo de verdad:** espacio del disco de Windows, de los otros discos internos y tipo de disco (SSD o mecánico). Avisa por debajo de 10 % y 50 GB libres; es crítico por debajo de 5 % y 10 GB.
+- **"El equipo va lento" ya revisa el equipo de verdad:** disco de Windows, tipo de disco, memoria y procesador (promedio de 10 segundos). Avisa desde el 85 % en uso; es crítico desde el 95 %.
 - **Informes de fallo del programa:** si CruzDiag falla, guarda un informe local con código, sin duplicados y con los datos personales ocultos. Se puede abrir, guardar o copiar. Nada se envía.
 - Si Windows no deja copiar, CruzDiag lo avisa en vez de dejar de funcionar.
 - Un error interno en la revisión de DNS ya no puede confundirse con un fallo de DNS.

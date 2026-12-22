@@ -17,6 +17,19 @@ Se revisa por capas, en este orden. Si una capa falla, las siguientes salen como
 
 **Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
 
+## El equipo va lento
+
+Son revisiones independientes: si una encuentra un problema, las demás se hacen igual.
+
+1. [Espacio en disco](espacio-en-disco.md), solo el disco de Windows
+2. [Tipo de disco](tipo-de-disco.md)
+3. [Memoria](memoria.md)
+4. [Procesador](procesador.md)
+
+**Tiempo:** unos 12 segundos, casi todos para medir el procesador. No mira qué programas están abiertos y no usa internet.
+
+**Consejo:** haz la revisión mientras el equipo va lento. Si ya se recuperó, puede salir todo OK.
+
 ## Poco espacio en disco
 
 Son revisiones independientes: si una encuentra un problema, las demás se hacen igual.

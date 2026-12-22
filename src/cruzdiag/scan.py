@@ -1,7 +1,7 @@
 """Scan engine. It knows nothing about the window: a terminal can use it the same way.
 
-"No internet" and "Low disk space" check this PC. The other symptoms still give SAMPLE DATA
-(``SAMPLES``), and the window and the report say so.
+"No internet", "Slow PC" and "Low disk space" check this PC. The other symptoms still give
+SAMPLE DATA (``SAMPLES``), and the window and the report say so.
 """
 
 import threading
@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import __version__, disk, network
+from cruzdiag import __version__, disk, network, performance
 from cruzdiag.crash import Problem, log, system
 from cruzdiag.model import Check, Context, Skipped, Step
 
@@ -24,15 +24,16 @@ def _sample(name: str, data: str, status: str, **values: int) -> Step:
 
 
 PC_SAMPLE = (
-    _sample("processor", "cpu_use", "ok", n=12),
-    _sample("memory", "memory_use", "warning", n=86),
+    _sample("processor", "cpu_use", "ok", n=12, seconds=10),
+    _sample("memory", "memory_use", "warning", n=86, free=1, size=8),
     _sample("disk", "disk_free", "critical", n=4),
     _sample("startup", "startup_apps", "ok", n=5),
     _sample("audio", "audio_running", "ok"),
 )
-SAMPLES = ("slow_pc", "apps_closing", "no_audio", "not_sure")
+SAMPLES = ("apps_closing", "no_audio", "not_sure")
 PLANS: dict[str, Sequence[Step]] = {
     "no_internet": network.STEPS,
+    "slow_pc": performance.STEPS,
     "low_disk": disk.STEPS,
     **dict.fromkeys(SAMPLES, PC_SAMPLE),
 }
