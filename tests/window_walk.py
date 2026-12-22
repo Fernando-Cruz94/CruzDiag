@@ -21,6 +21,8 @@ from cruzdiag.model import Check, Step
 # Size of the smallest window where every screen must fit (AC-0.5).
 SIZE = {"width": 1040, "height": 680, "hidden": True}
 gate = threading.Event()  # Closed while a screen with a running scan is being read.
+asking = threading.Event()  # Closed while the other DNS servers have not answered.
+SITE = "https://intranet.a-very-long-name-for-a-company.example.com/start"
 
 SNAPSHOT = """(() => {
   const all = [...document.querySelectorAll("#app *")];
@@ -106,7 +108,7 @@ class Walk:
     home = "choose"
 
     def __init__(self, window: webview.Window) -> None:
-        self.window, self.seen, self.facts = window, [], []
+        self.window, self.seen, self.facts, self.results = window, [], [], []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -244,10 +246,41 @@ class TechWalk(Walk):
 
     def scan_full(self) -> None:
         gate.clear()
+        asking.clear()
         self.press("scan", "scan")
         self.click("[value=full]")
         self.click("[data-do=start]")
         self.until(f"S.screen === 'scanning' && S.progress.checks.length === {WAIT_FROM}")
+
+    def explained(self, name: str) -> None:
+        self.until("S.screen === 'results' && Boolean(S.found)")
+        self.see(name, "results")
+
+    def copy_and_open(self) -> None:
+        """Copies the command of the second problem and opens all the hidden parts."""
+        self.js(
+            "Object.defineProperty(navigator, 'clipboard', { configurable: true,"
+            " value: { writeText: async (text) => { window.copied = text; } } })"
+        )
+        self.js("document.querySelectorAll('summary').forEach((e) => e.click())")
+        self.until("S.open.size === document.querySelectorAll('details').length")
+        self.js("document.querySelector('details [data-do=copyCommand]').click()")
+        self.until("Boolean(window.copied)")
+        facts = {
+            "copied": self.js("window.copied"),
+            "button": self.js(
+                "document.querySelector('details [data-do=copyCommand] span').innerText"
+            ),
+            "main": self.js("document.querySelector('tr.now b').textContent"),
+            "titles": self.js(
+                "[...document.querySelectorAll('.cause h2, summary b')].map((e) => e.textContent)"
+            ),
+        }
+        self.js("draw(false)")  # A new drawing keeps them open.
+        facts["open"] = self.js("document.querySelectorAll('details[open]').length")
+        self.js("window.copied = ''")
+        self.see("opened_parts", "results")
+        self.results.append(facts)
 
     def scans(self) -> None:
         self.scan_full()
@@ -255,13 +288,23 @@ class TechWalk(Walk):
         self.press("cancel", "scanning", "confirm")
         self.press("keep", "scanning", "kept")
         self.click("[data-do=cancel]")
-        self.press("stop", "results", "incomplete")
+        self.click("[data-do=stop]")
+        self.explained("incomplete")
         self.scan_full()
         gate.set()
-        self.see("results", "results")
+        self.see("looking", "results")
+        asking.set()
+        self.explained("results")
+        self.copy_and_open()
+        for name, symptom in (("own_site", "no_internet"), ("clean", "low_disk")):
+            self.press("scan", "scan")
+            self.click(f"[value={symptom}]")
+            self.click("[data-do=start]")
+            self.explained(name)
         self.press("scan", "scan")
         self.click("[value=slow_pc]")
-        self.press("start", "results", "check_failed")
+        self.click("[data-do=start]")
+        self.explained("check_failed")
         self.press("problem", "problem")
         self.press("back", "results", "back")
 
@@ -285,7 +328,25 @@ def remember(folder: Path, status: str) -> None:
 
 
 def tech_window(folder: Path) -> webview.Window:
-    from cruzdiag import device, tech
+    from cruzdiag import compare, device, tech
+
+    class Usage:
+        def top(self):
+            names = [(f"a-program-with-a-long-name-{n}.exe", 12.34 - n) for n in range(5)]
+            return names, names
+
+    def ask_servers(servers):
+        asking.wait(20)
+        return {server: n > 0 for n, server in enumerate(servers)}
+
+    tech.processes.Usage = Usage
+    tech.startup.names = lambda: [f"Invented program {n}" for n in range(12)]
+    compare.ask_servers = ask_servers
+    compare.open_sites = lambda sites: dict.fromkeys(sites, "no_name")
+    scan.PLANS |= {
+        "no_internet": (step("web", "pages_opened", "ok", n=2, total=2),),
+        "low_disk": (step("temporary", "temporary_gb", "ok", n=2),),
+    }
 
     facts = [
         device.Fact(
@@ -297,7 +358,9 @@ def tech_window(folder: Path) -> webview.Window:
     ]
     tech.FULL = tuple(invented(step, n) for n, step in enumerate(tech.FULL))
     tech.device.read = lambda **options: device.Sheet(None, facts)
-    return app.create_window(tech.TechApi(folder / "settings.json", folder / "reports"))
+    api = tech.TechApi(folder / "settings.json", folder / "reports")
+    api._settings.test_sites = [SITE]
+    return app.create_window(api)
 
 
 def client_window(folder: Path) -> webview.Window:
@@ -323,6 +386,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
             error.append(f"{type(failure).__name__}: {failure}")
         finally:
             gate.set()
+            asking.set()
             window.destroy()
 
     webview.start(visit)
@@ -332,6 +396,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
         "opened": opened,
         "seen": walk.seen,
         "facts": walk.facts,
+        "results": walk.results,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 

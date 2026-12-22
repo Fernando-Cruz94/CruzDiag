@@ -15,7 +15,7 @@ Se revisa por capas, en este orden. Si una capa falla, las siguientes salen como
 
 **Tiempo:** unos 11 segundos estimados. Si algo falla, tarda más porque hay que esperar las respuestas. Los datos de red se piden a Windows una sola vez por escaneo, aunque no responda (20 segundos como máximo).
 
-**Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. La terminal del Técnico contacta también los sitios y servidores DNS que se elijan. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
+**Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. La edición Técnico contacta también los sitios y servidores DNS que se elijan. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
 
 ## El equipo va lento
 
@@ -27,7 +27,7 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 4. [Memoria](memoria.md)
 5. [Procesador](procesador.md)
 
-**Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la terminal del Técnico [sí los muestra](programas-que-mas-consumen.md).
+**Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la edición Técnico [sí los muestra](programas-que-mas-consumen.md).
 
 **Consejo:** haz la revisión mientras el equipo va lento. Si ya se recuperó, puede salir todo OK.
 

@@ -1,6 +1,6 @@
 # Causa raíz y problema principal
 
-- **Qué hace:** de todo lo que falló, señala un solo problema, dice por qué importa y cómo arreglarlo.
+- **Qué hace:** de todo lo que falló, señala qué arreglar primero, dice por qué importa y cómo arreglarlo.
 - **Por qué importa:** una falla suele provocar otras. Arreglar la primera evita perder tiempo con las demás.
 - **Edición:** solo Técnico. El Cliente no ve la causa ni los pasos.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** ninguno; usa los resultados del escaneo.
@@ -20,6 +20,15 @@ En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen una
 2. Si no hay ninguno en "Crítico", es el primero en "Atención".
 3. Los demás salen en **"También conviene revisar"**.
 4. En "El equipo va lento", si Windows está en un disco mecánico, lo avisa aparte: no es una falla, pero explica la lentitud.
+
+## Diagnóstico completo y revisiones elegidas a mano
+
+Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos reglas a la vez:
+
+1. La red da **una** sola causa, con sus consecuencias.
+2. Cada revisión del equipo que falla es un problema aparte.
+3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. El primero es el principal.
+4. Un sitio propio que no abre es un problema más, pero solo si la red está bien.
 
 ## Causas y comandos
 
@@ -53,7 +62,7 @@ En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen una
 ## Límites
 
 - Es la causa más probable según las revisiones hechas, no una certeza.
-- Muestra un problema cada vez. Después de arreglarlo, revisa otra vez.
+- La terminal explica un problema cada vez y nombra los demás. La ventana explica todos. Después de arreglar uno, revisa otra vez.
 - Si el escaneo se detuvo, solo da una causa cuando hay algo en "Crítico".
-- Si el router no responde y "Internet por IP" se omitió, no se culpa al router.
-- Sale en la terminal, no en el informe que guarda `--save`.
+- Si el router no responde y "Internet por IP" se omitió o no se eligió, no se culpa al router: se avisa que hay que revisar las dos.
+- Sale en pantalla, no en el informe.

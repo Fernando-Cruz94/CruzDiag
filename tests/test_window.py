@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cruzdiag import app
+from cruzdiag import app, i18n
 
 SCREENS = {
     "client": {
@@ -42,7 +42,11 @@ SCREENS = {
         "confirm",
         "kept",
         "incomplete",
+        "looking",
         "results",
+        "opened_parts",
+        "own_site",
+        "clean",
         "check_failed",
         "problem",
         "back",
@@ -80,7 +84,7 @@ def walk(request, tmp_path_factory) -> dict:
         pytest.skip("This PC has no WebView2")
     joined = {
         key: [item for answer in answers for item in answer[key]]
-        for key in ("opened", "seen", "facts")
+        for key in ("opened", "seen", "facts", "results")
     }
     error = "".join(answer["error"] for answer in answers)
     return joined | {"error": error, "edition": request.param}
@@ -108,7 +112,7 @@ def test_no_text_is_left_unfilled(walk):
 
 def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
-    stayed = {"opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
+    stayed = {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -191,6 +195,49 @@ def test_technician_results_count_every_check(walk):
         assert sum(map(int, counts)) == 13, view["text"]
     corrected = [v["text"].count("correct" if v["language"] == "en" else "corregido") for v in seen]
     assert sorted(corrected) == [0] * 4 + [1] * 4  # The internet layer cleared the router.
+
+
+def test_technician_results_explain_each_problem(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician sees the cause")
+    assert len(walk["results"]) == 4
+    for facts in walk["results"]:
+        # The Windows disk is the main problem. The first of the others is the network.
+        assert facts["copied"] == "ipconfig /all" and facts["open"] == 4
+        assert facts["button"] in ("Copied", "Copiado")
+        assert facts["main"].startswith("1. ") and len(facts["titles"]) == 5
+    for view in walk["seen"]:
+        texts = i18n.load(view["language"], technician=True)
+        shown = {
+            key: texts[f"root.{key}"] in view["text"]
+            for key in ("title", "main", "looking", "stopped_early", "none_low_disk", "others")
+        }
+        expected = {
+            "looking": {"looking"},
+            "incomplete": {"main"},
+            "results": {"main", "others"},
+            "own_site": {"main"},
+            "clean": {"none_low_disk"},
+            "check_failed": {"main"},
+        }.get(view["name"])
+        if expected is not None:
+            assert {key for key, found in shown.items() if found} == expected, view["name"]
+
+
+def test_technician_sees_other_servers_sites_and_programs(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician sees them")
+    for view in views(walk, "opened_parts"):
+        for text in (
+            "1.1.1.1",
+            "8.8.8.8",
+            "a-program-with-a-long-name-4.exe",
+            "Invented program 9",
+        ):
+            assert text in view["text"], text
+    for view in views(walk, "own_site"):
+        assert view["text"].count("intranet.") == 2  # The site, and the command to copy.
+    assert not any("intranet." in view["text"] for view in views(walk, "clean", "results"))
 
 
 def test_window_starts_with_the_color_of_its_theme():
