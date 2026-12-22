@@ -29,7 +29,7 @@ cruzdiag-tech = "cruzdiag.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cruzdiag = ["ui/*", "locales/*.toml", "templates/*"]
+cruzdiag = ["ui/*", "locales/*.toml", "locales/tech/*.toml", "templates/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

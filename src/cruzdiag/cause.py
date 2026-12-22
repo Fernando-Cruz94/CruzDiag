@@ -1,0 +1,67 @@
+"""Root cause of "No internet". Technician only: the client edition does not include this module.
+
+It only reads the results of a scan. The commands are shown to be copied and never run.
+"""
+
+from dataclasses import dataclass
+
+from cruzdiag.model import Check
+from cruzdiag.scan import ScanResult
+
+# These give a count, so the check and its status say which cause it is.
+COUNTED = ("replies", "names_found", "pages_opened")
+COMMANDS = {
+    "no_adapter": "devmgmt.msc",
+    "adapter_disabled": "ncpa.cpl",
+    "not_connected": "ncpa.cpl",
+    "automatic_address": "ipconfig /renew",
+    "no_address": "ipconfig /all",
+    "no_router": "ipconfig /all",
+    "router_critical": "ipconfig /all",
+    "router_warning": "ping -n 20 ADDRESS",
+    "internet_ip_critical": "tracert -d 1.1.1.1",
+    "internet_ip_warning": "ping -n 20 1.1.1.1",
+    "dns_critical": "nslookup www.microsoft.com 1.1.1.1",
+    "dns_warning": "nslookup www.microsoft.com",
+    "sign_in": "start http://www.msftconnecttest.com/redirect",
+    "certificate": "timedate.cpl",
+    "web_critical": "curl.exe -I https://www.microsoft.com",
+    "web_warning": "curl.exe -I https://www.microsoft.com",
+}
+
+
+@dataclass(frozen=True)
+class Cause:
+    """``key`` is a section of the technician catalog."""
+
+    key: str
+    check: str
+    command: str
+    consequences: tuple[str, ...] = ()  # Checks that failed because of this one.
+    unsure: bool = False  # An earlier layer was skipped, so the problem may be there.
+
+
+def find(result: ScanResult) -> Cause | None:
+    """The first layer that fails is the cause. A warning counts only when nothing fails."""
+    checks = result.checks
+    failed = [check for check in checks if check.status == "critical"]
+    # Without the later checks, a warning may still be corrected.
+    warned = [check for check in checks if check.status == "warning" and not _unsettled(check)]
+    found = failed or (warned if result.complete else [])
+    if not found:
+        return None
+    root = found[0]
+    key = f"{root.name}_{root.status}" if root.data in COUNTED else root.data
+    earlier = checks[: checks.index(root)]
+    return Cause(
+        key,
+        root.name,
+        COMMANDS[key],
+        tuple(check.name for check in failed[1:]),
+        any(check.status == "skipped" for check in earlier),
+    )
+
+
+def _unsettled(check: Check) -> bool:
+    """A silent router that the internet layer could not confirm or clear."""
+    return check.name == "router" and check.values.get("n") == 0

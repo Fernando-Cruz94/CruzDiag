@@ -1,0 +1,172 @@
+# Technician texts. The client edition does not include this file.
+
+[tech]
+help = "CruzDiag para técnicos."
+scan_help = "Revisa por qué no hay internet. No cambia nada en este equipo."
+save_help = "Guarda también el informe en la carpeta de informes."
+stop = "Pulsa Ctrl+C para detener."
+settings_help = "Muestra o cambia los ajustes."
+folder_help = "Carpeta donde se guardan los informes, con la ruta completa."
+reset_help = "Vuelve a la carpeta de informes predeterminada."
+theme = "Tema"
+reports_folder = "Carpeta de informes"
+settings_file = "Archivo de ajustes"
+default = "predeterminada"
+dark = "Oscuro"
+light = "Claro"
+folder_saved = "Los informes se guardarán en: {folder}"
+not_full = "Escribe la ruta completa, por ejemplo D:\\Informes. No se cambió nada."
+folder_error = "No se puede usar esa carpeta: {reason}. No se cambió nada."
+both = "Elige solo una: una carpeta nueva o la predeterminada. No se cambió nada."
+not_saved = "No se pudo guardar el cambio: {reason}"
+
+[root]
+title = "Causa raíz"
+why = "Por qué importa"
+fix = "Cómo arreglarlo"
+consequence = "consecuencia"
+unsure = "Se omitió una revisión anterior, así que el problema puede estar ahí. Compruébala primero."
+none = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
+
+[no_adapter]
+title = "Windows no encuentra un adaptador de red"
+why = "Sin adaptador, este equipo no puede conectarse por Wi-Fi ni por cable."
+steps = """
+En el Administrador de dispositivos, busca un adaptador de red con una señal de aviso o dentro de Otros dispositivos.
+Si es un adaptador USB, desconéctalo y ponlo en otro puerto.
+Instala el driver desde la página oficial del fabricante del equipo."""
+command = "Para abrir el Administrador de dispositivos, ejecuta:"
+
+[adapter_disabled]
+title = "El adaptador de red está desactivado en Windows"
+why = "Mientras esté desactivado, este equipo no puede conectarse a ninguna red."
+steps = """
+En Conexiones de red, haz clic derecho en el adaptador y elige Habilitar.
+Si se desactiva otra vez, comprueba si hay una regla de la empresa o un programa de ahorro de energía."""
+command = "Para abrir Conexiones de red, ejecuta:"
+
+[not_connected]
+title = "Este equipo no está conectado a ninguna red"
+why = "El adaptador funciona, pero no hay Wi-Fi ni cable por donde salir."
+steps = """
+Desactiva el modo avión y enciende el Wi-Fi. Algunas laptops también tienen una tecla para eso.
+Elige la red Wi-Fi y escribe su contraseña.
+Si usa cable, conecta bien los dos extremos y prueba otro cable u otro puerto."""
+command = "Para ver los adaptadores, ejecuta:"
+
+[automatic_address]
+title = "La red no le dio una dirección a este equipo"
+why = "Windows se puso una dirección temporal que no llega al router."
+steps = """
+Desconéctate de la red y conéctate otra vez.
+Reinicia el router y espera 2 minutos.
+Si otros equipos funcionan, comprueba que el adaptador reciba su dirección automáticamente (DHCP)."""
+command = "Para pedir otra vez una dirección al router, ejecuta esto. La conexión se corta un momento:"
+
+[no_address]
+title = "Este equipo no tiene una dirección que sirva"
+why = "Sin dirección, este equipo no puede hablar con el router."
+steps = """
+Comprueba que el adaptador reciba su dirección automáticamente (DHCP).
+Si la dirección se puso a mano, comprueba que ningún otro equipo use la misma.
+Reinicia el equipo y el router."""
+command = "Para ver la configuración de red, ejecuta:"
+
+[no_router]
+title = "Windows no sabe qué router usar"
+why = "Este equipo tiene dirección, pero no una salida a internet."
+steps = """
+Comprueba que el adaptador reciba su configuración automáticamente (DHCP).
+Si se puso a mano, comprueba que la puerta de enlace esté escrita y sea correcta.
+Si hay una VPN, desconéctala y revisa otra vez."""
+command = "Para ver si la puerta de enlace está vacía, ejecuta:"
+
+[router_critical]
+title = "El router no responde"
+why = "Sin el router, nada en este equipo puede llegar a internet, aunque el Wi-Fi diga que está conectado."
+steps = """
+Reinicia el router y espera 2 minutos.
+Acércate al router o conéctate con un cable de red.
+Si otros equipos funcionan, revisa la configuración de red de este."""
+command = "Para ver la configuración de red, ejecuta:"
+
+[router_warning]
+title = "Se pierden algunas pruebas hacia el router"
+why = "Las páginas pueden abrir despacio y las llamadas pueden cortarse."
+steps = """
+Acércate al router o conéctate con un cable de red.
+Si ya usa cable, prueba con otro.
+Revisa otra vez. Una sola prueba perdida puede ser normal."""
+command = "Para probar más tiempo, ejecuta primero ipconfig y copia la puerta de enlace. Después ejecuta esto con esa dirección:"
+
+[internet_ip_critical]
+title = "La conexión se corta antes de llegar a internet"
+why = "La red local parece estar bien, así que el problema suele estar en el módem, el proveedor o un firewall."
+steps = """
+Comprueba si otros equipos de la misma red tienen internet.
+Si ninguno tiene, reinicia el módem y el router. Después pregunta al proveedor si hay una avería.
+Si solo falla este equipo, desconecta la VPN y revisa el firewall. En una empresa puede hacer falta un proxy."""
+command = "Para ver dónde se corta el camino, ejecuta:"
+
+[internet_ip_warning]
+title = "Se pierden algunas pruebas hacia internet"
+why = "Hay internet, pero puede ir despacio o cortarse."
+steps = """
+Pausa las descargas y videollamadas y revisa otra vez.
+Conéctate con un cable de red para descartar el Wi-Fi.
+Si también pasa en otros equipos, avisa al proveedor."""
+command = "Para probar más tiempo, ejecuta:"
+
+[dns_critical]
+title = "El DNS no funciona"
+why = "Hay internet, pero este equipo no puede encontrar las páginas por su nombre."
+steps = """
+En la configuración de red de Windows, mira si se puso un servidor DNS a mano. Ponlo en automático.
+Si ya estaba en automático, reinicia el router.
+Si hay una VPN, desconéctala y revisa otra vez. Revisa también la protección web del antivirus."""
+command = "Para preguntar a otro servidor DNS, ejecuta esto. Si responde, el problema es el que usan este equipo o el router:"
+
+[dns_warning]
+title = "El DNS solo responde a veces"
+why = "Algunas páginas pueden no abrir o tardar en empezar."
+steps = """
+Revisa otra vez para ver si se repite.
+Mira si se puso un servidor DNS a mano en Windows. Ponlo en automático.
+Reinicia el router."""
+command = "Para ver qué servidor responde, ejecuta:"
+
+[sign_in]
+title = "Esta red pide entrar primero"
+why = "Hoteles, aeropuertos y algunas empresas no dan internet hasta que aceptas su página."
+steps = """
+Abre la página de acceso y acepta las condiciones o escribe los datos de acceso.
+Si la página no abre, desconecta la VPN y conéctate otra vez al Wi-Fi.
+Revisa otra vez."""
+command = "Para abrir la página de acceso, ejecuta:"
+
+[certificate]
+title = "Windows no confía en el certificado de una página segura"
+why = "Los navegadores pueden mostrar avisos de seguridad. No los ignores ni escribas contraseñas ahí."
+steps = """
+Comprueba la fecha, la hora y la zona horaria de este equipo.
+Mira si un antivirus o un programa de la empresa inspecciona las páginas seguras.
+Si la fecha está bien y solo pasa en esta red, no la uses para datos privados."""
+command = "Para abrir la fecha y la hora, ejecuta:"
+
+[web_critical]
+title = "Las páginas web no abren"
+why = "Hay internet y el DNS funciona, así que algo está bloqueando las páginas."
+steps = """
+Mira si hay un proxy puesto en la configuración de red de Windows.
+Desconecta la VPN y revisa otra vez.
+Revisa el firewall y la protección web del antivirus."""
+command = "Para probar una página sin el navegador, ejecuta:"
+
+[web_warning]
+title = "Solo abren algunas páginas web"
+why = "Una de las dos páginas de prueba falló, así que algunos sitios pueden no funcionar."
+steps = """
+Revisa otra vez. El sitio de prueba pudo fallar un momento.
+Desconecta la VPN y mira si hay un proxy puesto en Windows.
+Revisa la protección web del antivirus."""
+command = "Para probar una página sin el navegador, ejecuta:"

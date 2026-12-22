@@ -87,8 +87,9 @@ def test_every_text_of_the_terminal_exists():
     keys = set(
         re.findall(r'"((?:tech|settings|failure|done|incomplete|scanning|choose)\.[a-z_]+)"', code)
     )
-    assert len(keys) > 10 and keys <= i18n.load("en").keys()
-    assert {f"tech.{theme}" for theme in settings.THEMES} <= i18n.load("en").keys()
+    texts = i18n.load("en", technician=True)
+    assert len(keys) > 10 and keys <= texts.keys()
+    assert {f"tech.{theme}" for theme in settings.THEMES} <= texts.keys()
 
 
 def test_an_error_in_the_terminal_is_reported(tmp_path, monkeypatch, capsys):
@@ -111,7 +112,7 @@ def test_client_uses_the_default_folder_and_has_no_terminal():
 import sys
 from pathlib import Path
 from cruzdiag import app, settings
-assert not {"cruzdiag.cli", "typer", "rich"} & set(sys.modules)
+assert not {"cruzdiag.cli", "cruzdiag.cause", "typer", "rich"} & set(sys.modules)
 settings.load = lambda path: (settings.Settings(reports_folder="D:/Technician"), False)
 used = []
 app.create_window = lambda api: used.append(api._folder)
