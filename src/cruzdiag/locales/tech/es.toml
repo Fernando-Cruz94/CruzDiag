@@ -2,8 +2,13 @@
 
 [tech]
 help = "CruzDiag para técnicos."
-scan_help = "Revisa por qué no hay internet. No cambia nada en este equipo."
+scan_help = "Revisa este equipo y dice qué arreglar primero. No cambia nada."
 save_help = "Guarda también el informe en la carpeta de informes."
+symptom_help = "Qué revisar."
+top_memory = "Programas que más memoria usan"
+top_processor = "Programas que más procesador usan"
+top_none = "Ninguno destaca."
+top_note = "Cifras aproximadas. Solo salen aquí: no se guardan en el informe."
 stop = "Pulsa Ctrl+C para detener."
 settings_help = "Muestra o cambia los ajustes."
 folder_help = "Carpeta donde se guardan los informes, con la ruta completa."
@@ -22,11 +27,16 @@ not_saved = "No se pudo guardar el cambio: {reason}"
 
 [root]
 title = "Causa raíz"
+main = "Problema principal"
+also = "También conviene revisar: {names}."
+mechanical = "Windows está en un disco mecánico (HDD). No es una falla, pero hace lento al equipo. Pasar Windows a un SSD suele ser la mejora más grande."
 why = "Por qué importa"
 fix = "Cómo arreglarlo"
 consequence = "consecuencia"
 unsure = "Se omitió una revisión anterior, así que el problema puede estar ahí. Compruébala primero."
-none = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
+none_slow_pc = "Si el equipo sigue lento, revisa otra vez mientras va lento. Esta revisión no detecta el exceso de calor ni un solo programa lento."
+none_low_disk = "Hay espacio suficiente. Si Windows sigue avisando, mira si se refiere a un disco externo o de red."
+none_no_internet = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
 
 [no_adapter]
 title = "Windows no encuentra un adaptador de red"
@@ -170,3 +180,39 @@ Revisa otra vez. El sitio de prueba pudo fallar un momento.
 Desconecta la VPN y mira si hay un proxy puesto en Windows.
 Revisa la protección web del antivirus."""
 command = "Para probar una página sin el navegador, ejecuta:"
+
+[windows_disk]
+title = "El disco de Windows se está quedando sin espacio"
+why = "Sin espacio libre, Windows no puede actualizarse, los programas fallan y el equipo puede ir lento."
+steps = """
+Abre Almacenamiento en Configuración y mira qué ocupa más.
+Limpia los archivos temporales y la Papelera. Revisa antes la lista: puede incluir Descargas.
+Desinstala los programas que no se usen. Pasa los archivos grandes a otro disco y comprueba que abran."""
+command = "Para abrir Almacenamiento, ejecuta:"
+
+[other_disks]
+title = "Otro disco interno se está quedando sin espacio"
+why = "Los programas, juegos o copias de seguridad que usan ese disco pueden fallar al guardar."
+steps = """
+Abre ese disco y busca las carpetas más grandes.
+Mueve o borra lo que no haga falta, siempre con permiso del dueño.
+Si lo llena una copia de seguridad, cambia cuántas copias guarda."""
+command = "Para ver los discos, ejecuta:"
+
+[memory]
+title = "La memoria está casi llena"
+why = "Windows usa entonces el disco como memoria, que es mucho más lento."
+steps = """
+Guarda tu trabajo y cierra los programas y las pestañas del navegador que más memoria usan.
+Reinicia el equipo y revisa otra vez. Si se llena de nuevo con el mismo programa, actualízalo o reinstálalo.
+Si siempre está llena con un uso normal, el equipo necesita más memoria."""
+command = "Para ver la memoria de cada programa, abre el Administrador de tareas con:"
+
+[processor]
+title = "El procesador está ocupado todo el tiempo"
+why = "Los programas tienen que esperar su turno, así que todo responde tarde."
+steps = """
+Mira qué programa lo usa. Una actualización, un análisis del antivirus o exportar un video son normales: espera a que terminen.
+Si ese programa no debería estar trabajando, guarda tu trabajo, ciérralo y revisa otra vez.
+Si vuelve después de reiniciar, actualízalo o desinstálalo. Si no lo conoces, analiza el equipo con el antivirus."""
+command = "Para ver el uso del procesador de cada programa, abre el Administrador de tareas con:"

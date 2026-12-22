@@ -1,5 +1,6 @@
 import re
 import time
+from dataclasses import replace
 
 import pytest
 from typer.testing import CliRunner
@@ -106,6 +107,51 @@ def test_an_error_that_stops_the_scan_says_so(path, monkeypatch):
     assert i18n.load("en")["failure.title_scan"] in answer.output
 
 
-def test_only_the_real_symptom_is_offered(path):
-    assert cli.SYMPTOM not in scan.SAMPLES
-    assert CliRunner().invoke(cli.build(path), ["scan", "slow_pc"]).exit_code == 2
+def test_only_the_real_symptoms_are_offered(path):
+    offered = {symptom.replace("-", "_") for symptom in cli.Symptom}
+    assert offered == scan.PLANS.keys() - set(scan.SAMPLES)
+    assert CliRunner().invoke(cli.build(path), ["scan", "no-audio"]).exit_code == 2
+
+
+class FakeUsage:
+    """Programs with invented names."""
+
+    def top(self):
+        return [("[browser].exe", 3.21)], []
+
+
+def scan_pc(path, monkeypatch, name, steps, *options):
+    monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
+    monkeypatch.setitem(scan.PLANS, name.replace("-", "_"), steps)
+    return CliRunner().invoke(cli.build(path), ["scan", name, *options])
+
+
+def test_slow_pc_shows_one_main_problem_and_the_programs(path, tmp_path, monkeypatch):
+    steps = (
+        step("disk_type", data="mechanical_disk"),
+        step("memory", "critical", "memory_use", n=96, free=0, size=8),
+        step("processor", "warning", "cpu_use", n=90, seconds=10),
+    )
+    # In the PC a failure does not stop the next checks.
+    steps = tuple(replace(item, layer=False) for item in steps)
+    answer = scan_pc(path, monkeypatch, "slow-pc", steps, "--save")
+    texts = i18n.load("en", technician=True)
+    assert answer.exit_code == 0, answer.output
+    assert answer.output.count(texts["root.main"]) == 1
+    assert texts["root.title"] not in answer.output and "consequence" not in answer.output
+    assert texts["memory.title"] in answer.output
+    assert "Also worth checking: Processor." in answer.output
+    assert texts["root.mechanical"] in answer.output
+    assert "3.2 GB   [browser].exe" in answer.output and texts["tech.top_none"] in answer.output
+    (saved,) = (tmp_path / "reports").iterdir()
+    assert "browser" not in saved.read_text("utf-8")
+
+
+def test_low_disk_without_problems_and_without_programs(path, monkeypatch):
+    values = {"drive": "C", "free": 200, "size": 500, "n": 40}
+    steps = (step("windows_disk", data="drive_free", **values),)
+    answer = scan_pc(path, monkeypatch, "low-disk", steps)
+    texts = i18n.load("en", technician=True)
+    assert "C: 200 GB free of 500 GB (40%)" in answer.output
+    assert texts["root.none_low_disk"] in answer.output
+    assert "browser" not in answer.output and texts["root.main"] not in answer.output

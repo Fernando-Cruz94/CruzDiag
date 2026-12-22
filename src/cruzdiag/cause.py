@@ -1,4 +1,8 @@
-"""Root cause of "No internet". Technician only: the client edition does not include this module.
+"""The problem to fix first. Technician only: the client edition does not include this module.
+
+In "No internet" each layer needs the one before, so the first that fails is the root cause and
+the rest are its consequences. The checks of the PC are independent, so the worst one is the
+main problem and the others are also worth a look.
 
 It only reads the results of a scan. The commands are shown to be copied and never run.
 """
@@ -27,6 +31,10 @@ COMMANDS = {
     "certificate": "timedate.cpl",
     "web_critical": "curl.exe -I https://www.microsoft.com",
     "web_warning": "curl.exe -I https://www.microsoft.com",
+    "windows_disk": "start ms-settings:storagesense",
+    "other_disks": "explorer.exe shell:MyComputerFolder",
+    "memory": "taskmgr",
+    "processor": "taskmgr",
 }
 
 
@@ -39,10 +47,11 @@ class Cause:
     command: str
     consequences: tuple[str, ...] = ()  # Checks that failed because of this one.
     unsure: bool = False  # An earlier layer was skipped, so the problem may be there.
+    also: tuple[str, ...] = ()  # Other problems that do not come from this one.
 
 
 def find(result: ScanResult) -> Cause | None:
-    """The first layer that fails is the cause. A warning counts only when nothing fails."""
+    """The first check that fails is the cause. A warning counts only when nothing fails."""
     checks = result.checks
     failed = [check for check in checks if check.status == "critical"]
     # Without the later checks, a warning may still be corrected.
@@ -51,6 +60,9 @@ def find(result: ScanResult) -> Cause | None:
     if not found:
         return None
     root = found[0]
+    if result.symptom != "no_internet":
+        also = tuple(check.name for check in failed + warned if check is not root)
+        return Cause(root.name, root.name, COMMANDS[root.name], also=also)
     key = f"{root.name}_{root.status}" if root.data in COUNTED else root.data
     earlier = checks[: checks.index(root)]
     return Cause(

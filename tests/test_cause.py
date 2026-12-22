@@ -82,6 +82,36 @@ def test_skipped_layer_before_the_cause_is_said():
     assert not cause.find(result(dns=("names_found", "critical", 0), web=skipped)).unsure
 
 
+def pc(total=4, **statuses):
+    """A finished "Slow PC" scan. The checks are independent."""
+    names = ("windows_disk", "disk_type", "memory", "processor")
+    checks = [Check(name, "connected", statuses.get(name, "ok")) for name in names]
+    return scan.ScanResult("slow_pc", total, checks)
+
+
+def test_the_worst_check_of_the_pc_is_the_main_problem():
+    found = cause.find(pc(windows_disk="warning", memory="critical", processor="critical"))
+    assert (found.key, found.also) == ("memory", ("processor", "windows_disk"))
+    assert found.consequences == () and not found.unsure
+
+
+def test_the_pc_without_problems_has_no_main_one():
+    assert cause.find(pc(memory="skipped")) is None
+    assert cause.find(pc(total=5, memory="warning")) is None  # The scan was stopped.
+    assert cause.find(pc(total=5, memory="critical")).key == "memory"
+
+
+def test_every_check_of_the_pc_that_can_fail_has_a_cause():
+    names = {step.name for name in ("slow_pc", "low_disk") for step in scan.PLANS[name]}
+    assert names - {"disk_type"} <= cause.COMMANDS.keys()
+
+
+def test_every_symptom_of_the_terminal_has_its_advice():
+    texts = i18n.load("en", technician=True)
+    for symptom in cli.Symptom:
+        assert f"root.none_{symptom.replace('-', '_')}" in texts
+
+
 def test_no_cause_is_invented():
     assert cause.find(result()) is None
     assert cause.find(result(web=("too_long", "skipped"))) is None
@@ -155,4 +185,4 @@ def test_terminal_shows_one_cause_with_its_steps(tmp_path, monkeypatch, language
 def test_terminal_without_problems_says_what_to_try(tmp_path, monkeypatch):
     output = terminal(tmp_path, monkeypatch, result())
     texts = i18n.load("en", technician=True)
-    assert texts["root.none"] in output and texts["root.title"] not in output
+    assert texts["root.none_no_internet"] in output and texts["root.title"] not in output

@@ -14,6 +14,7 @@
 - **Terminal del Técnico:** `cruzdiag-tech settings` muestra los ajustes y permite cambiar la carpeta de informes. El Cliente no cambia.
 - **Escaneo en la terminal del Técnico:** `cruzdiag-tech scan` revisa "No hay internet" y muestra cada resultado. Con `--save` guarda también el informe en la carpeta elegida.
 - **Causa raíz en la terminal del Técnico:** `cruzdiag-tech scan` señala un solo problema, por qué importa, cómo arreglarlo y un comando para copiar. CruzDiag no lo ejecuta. El Cliente no cambia.
+- **La terminal del Técnico revisa también el equipo:** `cruzdiag-tech scan slow-pc` y `cruzdiag-tech scan low-disk` señalan el problema principal, cómo arreglarlo y qué más conviene revisar. `slow-pc` muestra además los 5 programas que más memoria y procesador usan, solo en pantalla.
 - **Correcciones:**
   - Si Windows no entrega los datos de red, se le pregunta una sola vez y no tres. Antes la espera podía llegar a un minuto.
   - Las opciones desconocidas ya no borran los ajustes, y un archivo dañado se copia antes de restaurar.

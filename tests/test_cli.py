@@ -112,7 +112,8 @@ def test_client_uses_the_default_folder_and_has_no_terminal():
 import sys
 from pathlib import Path
 from cruzdiag import app, settings
-assert not {"cruzdiag.cli", "cruzdiag.cause", "typer", "rich"} & set(sys.modules)
+technician = {"cruzdiag.cli", "cruzdiag.cause", "cruzdiag.processes", "typer", "rich"}
+assert not technician & set(sys.modules)
 settings.load = lambda path: (settings.Settings(reports_folder="D:/Technician"), False)
 used = []
 app.create_window = lambda api: used.append(api._folder)
