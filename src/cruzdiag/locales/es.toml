@@ -204,6 +204,9 @@ not_written = "No se pudo escribir el informe de fallo: {reason}. CruzDiag no lo
 
 [tech]
 help = "CruzDiag para técnicos."
+scan_help = "Revisa por qué no hay internet. No cambia nada en este equipo."
+save_help = "Guarda también el informe en la carpeta de informes."
+stop = "Pulsa Ctrl+C para detener."
 settings_help = "Muestra o cambia los ajustes."
 folder_help = "Carpeta donde se guardan los informes, con la ruta completa."
 reset_help = "Vuelve a la carpeta de informes predeterminada."

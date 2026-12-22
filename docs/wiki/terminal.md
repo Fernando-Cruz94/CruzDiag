@@ -1,0 +1,42 @@
+# Escaneo en la terminal
+
+- **Qué es:** la revisión "No hay internet" desde la terminal, con las mismas seis capas que la ventana.
+- **Edición:** solo Técnico.
+- **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
+
+| Comando | Qué hace |
+| --- | --- |
+| `cruzdiag-tech scan` | Revisa y muestra los resultados. No guarda ningún informe |
+| `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
+
+## Qué muestra
+
+1. El tiempo estimado antes de empezar.
+2. Cada resultado cuando está listo. Una capa posterior puede corregir una anterior: un router que no responde a la prueba se marca OK si internet funciona.
+3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
+
+El idioma es el de los ajustes. Los datos personales salen ocultos, en pantalla y en el informe.
+
+## Detener
+
+`Ctrl+C` detiene el escaneo. Se muestra lo que se alcanzó a revisar y se avisa que está incompleto. Con `--save`, ese informe también se guarda y lo dice.
+
+## Si algo falla
+
+- **No se puede guardar el informe:** dice la razón y los resultados siguen en pantalla.
+- **Falla CruzDiag:** muestra el código y los datos del [informe de fallo](informes-de-fallo.md).
+
+## Código de salida
+
+Para quien lo use en un script:
+
+| Código | Significa |
+| --- | --- |
+| 0 | El escaneo terminó, aunque haya encontrado problemas |
+| 1 | Quedó incompleto, no se guardó el informe o falló el programa |
+| 2 | El comando está mal escrito |
+
+## Límites
+
+- Solo revisa "No hay internet". Los demás síntomas todavía dan resultados de ejemplo y aquí no se ofrecen.
+- Muestra resultados, no la causa ni los pasos para arreglarla.

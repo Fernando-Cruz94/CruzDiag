@@ -84,7 +84,9 @@ def test_damaged_settings_are_announced(path):
 
 def test_every_text_of_the_terminal_exists():
     code = Path(cli.__file__).read_text("utf-8")
-    keys = set(re.findall(r'"((?:tech|settings|failure)\.[a-z_]+)"', code))
+    keys = set(
+        re.findall(r'"((?:tech|settings|failure|done|incomplete|scanning|choose)\.[a-z_]+)"', code)
+    )
     assert len(keys) > 10 and keys <= i18n.load("en").keys()
     assert {f"tech.{theme}" for theme in settings.THEMES} <= i18n.load("en").keys()
 
