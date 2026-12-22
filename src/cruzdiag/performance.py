@@ -6,12 +6,12 @@ from cruzdiag import disk, startup
 from cruzdiag.model import Check, Context, Skipped, Step
 
 GB = 1024**3  # The same "GB" Task Manager shows.
-WARNING, CRITICAL = 85, 95  # Percent in use, for memory and processor.
 SECONDS = 10  # The processor jumps all the time: one reading would say nothing.
 
 
-def level(percent: float) -> str:
-    return "critical" if percent >= CRITICAL else "warning" if percent >= WARNING else "ok"
+def level(percent: float, limits: tuple[int, int]) -> str:
+    warning, critical = limits
+    return "critical" if percent >= critical else "warning" if percent >= warning else "ok"
 
 
 def check_memory(context: Context) -> Check:
@@ -22,7 +22,7 @@ def check_memory(context: Context) -> Check:
     used = 100 * (memory.total - memory.available) / memory.total
     # Rounded down like the free space, so the text and the status always agree.
     values = {"n": int(used), "free": memory.available // GB, "size": round(memory.total / GB)}
-    return Check("memory", "memory_use", level(used), values)
+    return Check("memory", "memory_use", level(used, context.limits.memory), values)
 
 
 def check_processor(context: Context) -> Check:
@@ -33,7 +33,8 @@ def check_processor(context: Context) -> Check:
         used = psutil.cpu_percent()
     except OSError as error:
         raise Skipped("windows_no_answer") from error
-    return Check("processor", "cpu_use", level(used), {"n": int(used), "seconds": SECONDS})
+    values = {"n": int(used), "seconds": SECONDS}
+    return Check("processor", "cpu_use", level(used, context.limits.processor), values)
 
 
 # The processor goes last, when CruzDiag itself is no longer asking Windows for anything.

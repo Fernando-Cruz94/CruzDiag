@@ -7,12 +7,9 @@ import os
 from dataclasses import dataclass
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag.model import Check, Context, Limits, Skipped, Step
 
 GB = 1024**3  # The same "GB" File Explorer shows.
-# A drive is low only below both limits: 10% of a 2 TB disk is still plenty of space.
-WARNING = (0.10, 50 * GB)
-CRITICAL = (0.05, 10 * GB)
 # Makers fill their small recovery drives on purpose. The Windows drive always counts.
 SMALLEST = 32 * GB
 
@@ -45,12 +42,13 @@ class Drive:
     size: int
     free: int
 
-    @property
-    def status(self) -> str:
-        for status, (share, space) in (("critical", CRITICAL), ("warning", WARNING)):
-            if self.free < self.size * share and self.free < space:
-                return status
-        return "ok"
+    def status(self, limits: Limits) -> str:
+        pairs = zip(limits.disk_percent, limits.disk_gb, strict=True)
+        warning, critical = (
+            self.free < self.size * percent / 100 and self.free < space * GB
+            for percent, space in pairs
+        )
+        return "critical" if critical else "warning" if warning else "ok"
 
     @property
     def values(self) -> dict[str, int | str]:
@@ -105,7 +103,7 @@ def check_windows_disk(context: Context) -> Check:
     drive = read_disks(context)["windows"]
     if drive is None:
         raise Skipped("windows_no_answer")
-    return Check("windows_disk", "drive_free", drive.status, drive.values)
+    return Check("windows_disk", "drive_free", drive.status(context.limits), drive.values)
 
 
 def check_other_disks(context: Context) -> Check:
@@ -113,13 +111,13 @@ def check_other_disks(context: Context) -> Check:
     drives = read_disks(context)["others"]
     if not drives:
         return Check("other_disks", "no_other_disks", "ok")
-    order = ("critical", "warning", "ok")
-    worst = min(drives, key=lambda d: (order.index(d.status), d.free / d.size))
+    order, status = ("critical", "warning", "ok"), {d: d.status(context.limits) for d in drives}
+    worst = min(drives, key=lambda d: (order.index(status[d]), d.free / d.size))
     if len(drives) == 1:
-        return Check("other_disks", "drive_free", worst.status, worst.values)
-    low = sum(d.status != "ok" for d in drives)
+        return Check("other_disks", "drive_free", status[worst], worst.values)
+    low = sum(status[d] != "ok" for d in drives)
     values = {**worst.values, "low": low, "total": len(drives)}
-    return Check("other_disks", "drives_free", worst.status, values)
+    return Check("other_disks", "drives_free", status[worst], values)
 
 
 def check_disk_type(context: Context) -> Check:

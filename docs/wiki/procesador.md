@@ -11,7 +11,7 @@
 | De 85 % a menos de 95 % | Atención |
 | 95 % o más | Crítico |
 
-Los límites son una decisión de CruzDiag, no una norma de Microsoft.
+Los límites son una decisión de CruzDiag, no una norma de Microsoft. El Técnico puede cambiarlos en los [ajustes](ajustes.md).
 
 ## Límites
 

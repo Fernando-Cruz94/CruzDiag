@@ -17,6 +17,41 @@ stop = "Press Ctrl+C to stop."
 settings_help = "Show or change the settings."
 folder_help = "Folder where reports are saved, as a full path."
 reset_help = "Go back to the default reports folder."
+dns_help = "DNS server to compare with, as an IP address. Repeat it for up to 3."
+add_site_help = "Site to test in \"No internet\", for example intranet.example.com. Up to 5."
+remove_site_help = "Stop testing that site."
+limit_help = "Where Warning and Critical start, for example memory=80,90. Names: disk-percent, disk-gb, memory, processor."
+reset_tests_help = "Go back to the default DNS servers and limits, and remove your sites."
+both_tests = "Use --reset-tests alone, without other tests or limits. Nothing was changed."
+bad_server = "{value} is not the IP address of a DNS server, for example 9.9.9.9. Nothing was changed."
+many_servers = "There can be {n} DNS servers at most. Nothing was changed."
+bad_site = "{value} is not a valid site. Write it like intranet.example.com, without a password and without \"?\". Nothing was changed."
+unknown_site = "{value} is not in the list. Nothing was changed."
+many_sites = "There can be {n} sites at most. Remove one first. Nothing was changed."
+unknown_limit = "There is no limit called \"{value}\". Names: {names}. Nothing was changed."
+bad_limit = "{value} does not work. Write two whole numbers from 1 to 100, first Warning and then a higher Critical: {name}=80,90. Nothing was changed."
+bad_limit_disk = "{value} does not work. It is free space, so write first Warning and then a lower Critical: {name}=20,8. Nothing was changed."
+tests_saved = "Saved. The next scan will use this."
+dns_servers = "DNS servers to compare"
+test_sites = "Your test sites"
+no_sites = "none"
+limit_disk_percent = "Free disk space, %"
+limit_disk_gb = "Free disk space, GB"
+limit_memory = "Memory in use, %"
+limit_processor = "Processor in use, %"
+limit_values = "Warning {warning}, Critical {critical}"
+opening_sites = "Opening your sites…"
+sites = "Your sites"
+sites_closed = "Your sites that do not open: {n}."
+site_open = "Opens"
+site_error = "The site answers with an error"
+site_certificate = "Security certificate not accepted"
+site_no_name = "Name not found"
+site_no_answer = "Does not answer"
+asking_dns = "Asking other DNS servers…"
+dns_title = "Other DNS servers"
+dns_yes = "Answers"
+dns_no = "Does not answer"
 theme = "Theme"
 reports_folder = "Reports folder"
 settings_file = "Settings file"
@@ -176,6 +211,35 @@ In the network settings of Windows, check if a DNS server was set by hand. Set i
 If it was already automatic, restart the router.
 If there is a VPN, disconnect it and scan again. Also check the web protection of the antivirus."""
 command = "To ask another DNS server, run this. If it answers, the one set on this PC or the router is the problem:"
+
+[dns_this_pc]
+title = "The DNS of this PC does not work"
+why = "Another DNS server does answer, so the connection is fine. The problem is the server this PC or the router uses."
+steps = """
+In the network settings of Windows, check if a DNS server was set by hand. Set it to automatic.
+If it was already automatic, restart the router and scan again.
+If there is a VPN, disconnect it and scan again. In a company, tell whoever manages its DNS server."""
+command = "To see which DNS server this PC uses, run:"
+
+[dns_blocked]
+title = "No DNS server answers"
+why = "The comparison servers do not answer either, so the network, a firewall or the antivirus may be blocking DNS."
+steps = """
+Check if other devices on the same network open pages.
+If none does, restart the router. If it continues, ask the provider or whoever manages the network.
+If only this PC fails, disconnect the VPN and check the firewall and the antivirus.
+Some companies only allow their own DNS server. There, check that server first."""
+command = "To repeat the question to another server, run:"
+
+[own_site]
+title = "Internet works, but one of your sites does not open"
+why = "The test pages open, so the problem is in that site or in the way to it, not in the whole connection."
+steps = """
+Open the site on another network, for example with the phone's mobile data.
+If it does not open there either, the site is down or its address is wrong.
+If it is a company site, check if it needs a VPN or the company network.
+If only this PC fails, check the web protection of the antivirus and the proxy of Windows."""
+command = "To see what the site answers, run:"
 
 [dns_warning]
 title = "DNS answers only sometimes"

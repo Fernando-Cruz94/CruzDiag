@@ -18,7 +18,7 @@ import psutil
 
 from cruzdiag import disk, performance, windows
 from cruzdiag.crash import Problem
-from cruzdiag.model import Check, Context, Skipped
+from cruzdiag.model import Check, Context, Limits, Skipped
 from cruzdiag.network import CABLE, CONNECTED, ENABLED, WIFI
 
 QUERY = (
@@ -33,7 +33,8 @@ $p = Get-CimInstance Win32_Processor |
 $n = @{ Namespace = 'root/StandardCimv2' }
 $a = Get-CimInstance @n MSFT_NetAdapter | Where-Object { $_.ConnectorPresent } |
   Select-Object InterfaceDescription, InterfaceType, MediaConnectState, InterfaceAdminStatus
-@{ system = @($s); computer = @($c); board = @($b); processors = @($p); adapters = @($a) }"""
+@{ system = @($s); computer = @($c); board = @($b); processors = @($p); adapters = @($a)
+  complete = $Error.Count -eq 0 }"""
     + windows.TO_JSON
 )
 # Asked only when the technician wants to see the personal data.
@@ -44,7 +45,7 @@ $ProgressPreference = 'SilentlyContinue'
 $b = Get-CimInstance Win32_BIOS | Select-Object SerialNumber
 $n = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=TRUE' |
   Select-Object IPAddress, MACAddress, DefaultIPGateway
-@{ bios = @($b); networks = @($n) }"""
+@{ bios = @($b); networks = @($n); complete = $Error.Count -eq 0 }"""
     + windows.TO_JSON
 )
 # What makers leave when nobody writes the real name.
@@ -88,9 +89,10 @@ def read(
     personal: bool = False,
     record: Callable[[Exception, str], Problem] | None = None,
     doing: Callable[[str], None] = lambda name: None,
+    limits: Limits | None = None,
 ) -> Sheet:
     """Read the whole sheet. A part that fails says why and never stops the others."""
-    context, sheet = Context(), Sheet(datetime.now())
+    context, sheet = Context(limits), Sheet(datetime.now())
     parts = PARTS + (PERSONAL_PARTS if personal else ())
     for name, run in parts:
         doing(name)
@@ -108,8 +110,16 @@ def read(
 
 
 def _ask(context: Context, part: str) -> list[dict]:
-    keys = ("system", "computer", "board", "processors", "adapters")
-    return windows.read(context, "device", QUERY, lambda raw: {k: raw[k] for k in keys})[part]
+    keys = ("system", "computer", "board", "processors", "adapters", "complete")
+    raw = windows.read(context, "device", QUERY, lambda raw: {k: raw[k] for k in keys})
+    return _rows(raw, part)
+
+
+def _rows(raw: dict, part: str) -> list[dict]:
+    """Nothing because of an error is not the same as nothing in this PC."""
+    if not raw[part] and not raw["complete"]:
+        raise Skipped("windows_no_answer")
+    return raw[part]
 
 
 def _first(rows: list[dict]) -> dict:
@@ -184,9 +194,10 @@ def disk_type(context: Context) -> list[Fact]:
 
 def other_disks(context: Context) -> list[Fact]:
     drives = disk.read_disks(context)["others"]
-    return [Fact("device.other_disk", "data.drive_free", d.values, d.status) for d in drives] or [
-        Fact("device.other_disk", "data.no_other_disks")
-    ]
+    return [
+        Fact("device.other_disk", "data.drive_free", drive.values, drive.status(context.limits))
+        for drive in drives
+    ] or [Fact("device.other_disk", "data.no_other_disks")]
 
 
 def restart(context: Context) -> list[Fact]:
@@ -286,12 +297,13 @@ def _date(moment: datetime) -> str:
 
 
 def _ask_personal(context: Context, part: str) -> list[dict]:
-    keys = ("bios", "networks")
+    keys = ("bios", "networks", "complete")
     raw = windows.read(context, "personal", PERSONAL_QUERY, lambda raw: {k: raw[k] for k in keys})
+    rows = _rows(raw, part)
     if part == "bios":
-        return raw["bios"]
+        return rows
     # Virtual adapters also have addresses; the ones with a way out are the ones in use.
-    return [n for n in raw["networks"] if n["DefaultIPGateway"]] or raw["networks"]
+    return [n for n in rows if n["DefaultIPGateway"]] or rows
 
 
 def _shown(name: str, texts: list[str]) -> list[Fact]:

@@ -37,10 +37,34 @@ class Skipped(Exception):
         self.reason = reason
 
 
+@dataclass(frozen=True)
+class Limits:
+    """Where Warning and Critical start: the only place with these figures.
+
+    For the disk it is free space, and a drive is low only below both: 10% of a 2 TB disk is
+    still plenty of space. Memory and processor are the percent in use.
+    """
+
+    disk_percent: tuple[int, int] = (10, 5)
+    disk_gb: tuple[int, int] = (50, 10)
+    memory: tuple[int, int] = (85, 95)
+    processor: tuple[int, int] = (85, 95)
+
+    def __post_init__(self) -> None:
+        for name, values in vars(self).items():
+            if len(values) != 2 or any(type(value) is not int for value in values):
+                raise ValueError(f"{name} needs two whole numbers")
+            warning, critical = values
+            first, last = (critical, warning) if name.startswith("disk") else values
+            if not 1 <= first < last <= (100_000 if name == "disk_gb" else 100):
+                raise ValueError(f"{name}: {warning}, {critical}")
+
+
 class Context:
     """What the checks of one scan share."""
 
-    def __init__(self) -> None:
+    def __init__(self, limits: Limits | None = None) -> None:
+        self.limits = limits or Limits()
         self.cancel = threading.Event()
         self.facts: dict = {}
 

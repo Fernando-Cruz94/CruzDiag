@@ -1,17 +1,23 @@
 """User settings, stored as JSON in the user's folder."""
 
 import contextlib
+import ipaddress
 import json
 import os
+import re
 import shutil
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
 
 from platformdirs import user_config_path, user_documents_path
 
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
+from cruzdiag.model import Limits
 
 THEMES = ("dark", "light")
+DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
+MAX_SERVERS, MAX_SITES = 3, 5
 
 
 @dataclass
@@ -22,6 +28,10 @@ class Settings:
     theme: str = "dark"
     accepted: bool = False
     reports_folder: str = ""  # Technician only. Empty means the default folder.
+    # Technician only too: the client edition does not use them.
+    dns_servers: list[str] = field(default_factory=lambda: list(DNS_SERVERS))
+    test_sites: list[str] = field(default_factory=list)
+    limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
 
     def is_valid(self) -> bool:
         return (
@@ -29,7 +39,49 @@ class Settings:
             and self.theme in THEMES
             and isinstance(self.accepted, bool)
             and isinstance(self.reports_folder, str)
+            and self._valid_tests()
         )
+
+    def _valid_tests(self) -> bool:
+        try:
+            limits(self)
+            return (
+                isinstance(self.dns_servers, list)
+                and isinstance(self.test_sites, list)
+                and 1 <= len(self.dns_servers) <= MAX_SERVERS
+                and len(self.test_sites) <= MAX_SITES
+                and self.dns_servers == [clean_server(text) for text in self.dns_servers]
+                and self.test_sites == [clean_site(text) for text in self.test_sites]
+            )
+        except (ValueError, TypeError, AttributeError):
+            return False
+
+
+def limits(settings: Settings) -> Limits:
+    """The default limits with the technician's changes. Raises ValueError if they are wrong."""
+    return Limits(**{name: tuple(values) for name, values in settings.limits.items()})
+
+
+def clean_server(text: str) -> str:
+    """The IP address of a DNS server, or ValueError. A name would need the DNS that failed."""
+    address = ipaddress.ip_address(text.strip())
+    if address.is_unspecified or address.is_multicast or "%" in text or address.is_reserved:
+        raise ValueError(text)
+    return str(address)
+
+
+def clean_site(text: str) -> str:
+    """A web address without passwords, or ValueError. Without "http" it is a secure page."""
+    text = text.strip()
+    parts = urlsplit(text if "://" in text else f"https://{text}")
+    if parts.scheme not in ("http", "https") or "@" in parts.netloc or parts.query:
+        raise ValueError(text)
+    host = (parts.hostname or "").encode("idna").decode()
+    if not re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", host):
+        raise ValueError(text)
+    port = f":{parts.port}" if parts.port else ""
+    # The address is also shown inside a command to copy, so odd signs are written as codes.
+    return f"{parts.scheme}://{host}{port}{quote(unquote(parts.path))}"
 
 
 def default_path() -> Path:
