@@ -1,8 +1,10 @@
 """User settings, stored as JSON in the user's folder."""
 
+import contextlib
 import json
 import os
-from dataclasses import asdict, dataclass
+import shutil
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 from platformdirs import user_config_path, user_documents_path
@@ -52,17 +54,28 @@ def prepare_folder(folder: Path) -> None:
 
 
 def load(path: Path) -> tuple[Settings, bool]:
-    """Return the settings and whether a damaged file was replaced by defaults."""
+    """Return the settings and whether a damaged file was replaced by defaults.
+
+    Options this version does not know are ignored. A damaged file is copied first, because the
+    next save replaces it.
+    """
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        settings = Settings(**data)
+        known = {field.name for field in fields(Settings)}
+        settings = Settings(**{key: value for key, value in data.items() if key in known})
         if settings.is_valid():
             return settings, False
     except FileNotFoundError:
         return Settings(), False
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         pass
+    with contextlib.suppress(OSError):  # Without a copy, the program must still open.
+        shutil.copyfile(path, damaged_copy(path))
     return Settings(), True
+
+
+def damaged_copy(path: Path) -> Path:
+    return path.with_name(f"{path.stem}.damaged{path.suffix}")
 
 
 def save(settings: Settings, path: Path) -> None:

@@ -5,6 +5,9 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from cruzdiag.crash import log
 
 
 @dataclass(frozen=True)
@@ -38,7 +41,8 @@ class Context:
 
     def run(self, command: list[str], timeout: float) -> str:
         """Run a read-only system command; it is stopped on cancel or when time runs out."""
-        end = time.monotonic() + timeout
+        # The log gets the program name and its code, never the arguments or the output.
+        name, end = Path(command[0]).name, time.monotonic() + timeout
         try:
             process = subprocess.Popen(
                 command,
@@ -48,15 +52,20 @@ class Context:
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
         except OSError as error:
+            log.warning("command %s did not start: %s", name, type(error).__name__)
             raise Skipped("windows_no_answer") from error
         with process:
             while True:
                 try:
                     output, _ = process.communicate(timeout=0.1)
+                    if process.returncode:  # Normal in ping when nobody answers.
+                        log.info("command %s ended with code %s", name, process.returncode)
                     return output.decode("ascii", "replace")
                 except subprocess.TimeoutExpired:
                     if self.cancel.is_set() or time.monotonic() > end:
                         process.kill()
+                        if not self.cancel.is_set():
+                            log.warning("command %s stopped after %s s", name, timeout)
                         raise Skipped("too_long") from None
 
 

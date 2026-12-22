@@ -13,7 +13,7 @@ Se revisa por capas, en este orden. Si una capa falla, las siguientes salen como
 5. [DNS](dns.md)
 6. [Navegación web](navegacion-web.md)
 
-**Tiempo:** unos 11 segundos estimados. Si algo falla, tarda más porque hay que esperar las respuestas.
+**Tiempo:** unos 11 segundos estimados. Si algo falla, tarda más porque hay que esperar las respuestas. Los datos de red se piden a Windows una sola vez por escaneo, aunque no responda (20 segundos como máximo).
 
 **Privacidad:** las tres últimas capas contactan direcciones públicas de prueba de Cloudflare, Google y Microsoft. No envían datos del equipo, aunque esos servicios ven la dirección pública de la conexión, como al abrir cualquier página. La revisión solo empieza cuando el usuario la inicia.
 

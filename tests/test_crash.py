@@ -111,6 +111,17 @@ def test_only_the_newest_reports_stay(crashes):
     assert f"crash-{oldest}.json" not in names
 
 
+def test_old_report_in_use_does_not_hide_the_new_one(crashes, monkeypatch):
+    def in_use(self, missing_ok):
+        raise PermissionError(13, "Access is denied")
+
+    monkeypatch.setattr(crash, "MAX_REPORTS", 1)
+    monkeypatch.setattr(crash.Path, "unlink", in_use)
+    problems = [crashes.record(ValueError(), step) for step in ("dns", "web", "router")]
+    assert not any(problem.write_error for problem in problems)
+    assert len(files(crashes)) == 3
+
+
 def test_broken_check_is_reported_and_the_others_finish(crashes):
     steps = (good("adapter"), Step("dns", failing(), 1, 5), good("web"))
     session = scan.ScanSession("no_internet", steps, crashes.record)

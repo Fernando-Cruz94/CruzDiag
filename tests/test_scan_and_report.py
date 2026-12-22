@@ -1,5 +1,6 @@
 import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -96,3 +97,15 @@ def test_saving_twice_never_overwrites(tmp_path):
     second = report.save("two", result, tmp_path)
     assert first != second
     assert first.read_text("utf-8") == "one"
+    assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_a_failed_save_leaves_no_file(tmp_path, monkeypatch):
+    def disk_full(self, text, encoding):
+        self.write_bytes(b"half")
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_text", disk_full)
+    with pytest.raises(OSError):
+        report.save("whole report", finished().result, tmp_path)
+    assert list(tmp_path.iterdir()) == []

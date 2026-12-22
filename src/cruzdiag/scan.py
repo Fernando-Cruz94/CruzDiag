@@ -10,8 +10,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import network
-from cruzdiag.crash import Problem, log
+from cruzdiag import __version__, network
+from cruzdiag.crash import Problem, log, system
 from cruzdiag.model import Check, Context, Skipped, Step
 
 
@@ -98,13 +98,17 @@ class ScanSession:
         self._thread.start()
 
     def _run(self) -> None:
-        log.info("scan started: %s", self.result.symptom)
+        start = time.monotonic()
+        log.info("scan started: %s, CruzDiag %s, %s", self.result.symptom, __version__, system())
         try:
             self._run_steps()
         except Exception as error:  # The result stays incomplete, and says so.
             self._report(error, "scan")
         self.result.finished_at = datetime.now()
-        log.info("scan ended: %s of %s checks", len(self.result.checks), self.result.total)
+        done, total = len(self.result.checks), self.result.total
+        cancelled = self._context.cancel.is_set() and not self.result.complete
+        word = "cancelled" if cancelled else "ended"
+        log.info("scan %s: %s of %s checks in %.1f s", word, done, total, time.monotonic() - start)
 
     def _report(self, error: Exception, step: str) -> None:
         if self._record:
@@ -115,14 +119,20 @@ class ScanSession:
         for step in self._steps:
             if blocked:
                 checks.append(Check(step.name, "earlier_failed", "not_tested"))
+                log.info("check %s", _brief(checks[-1]))
                 continue
+            start = time.monotonic()
             check = self._do(step)
             if check is None:
                 break
             checks.append(check)
-            log.info("check %s: %s (%s)", check.name, check.status, check.data)
+            log.info("check %s in %.1f s", _brief(check), time.monotonic() - start)
             if step.after:
+                earlier = list(checks)
                 step.after(checks)
+                for old, new in zip(earlier, checks, strict=True):
+                    if new != old:
+                        log.info("corrected %s", _brief(new))
             blocked = step.layer and check.status == "critical"
 
     def _do(self, step: Step) -> Check | None:
@@ -170,6 +180,11 @@ class ScanSession:
 
     def wait(self, seconds: float = 10) -> None:
         self._thread.join(timeout=seconds)
+
+
+def _brief(check: Check) -> str:
+    """Text for the log. It only has catalog keys, never personal data."""
+    return f"{check.name}: {check.status} ({check.data})"
 
 
 def _seconds(steps: Sequence[Step]) -> int:

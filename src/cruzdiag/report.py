@@ -1,5 +1,6 @@
 """Client report: results and data of each check, with no root cause and no fix steps."""
 
+import os
 from importlib.resources import files
 from pathlib import Path
 
@@ -21,13 +22,18 @@ def save(html: str, result: ScanResult, folder: Path) -> Path:
 
 
 def save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
+    """Write through a temporary file, so a failure never leaves half a file."""
     folder.mkdir(parents=True, exist_ok=True)
-    number = 1
-    while True:
-        path = folder / (f"{stem}{suffix}" if number == 1 else f"{stem}-{number}{suffix}")
-        try:
-            with path.open("x", encoding="utf-8") as file:
-                file.write(text)
-            return path
-        except FileExistsError:
-            number += 1
+    temporary = folder / f".{stem}-{os.getpid()}.tmp"
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        number = 1
+        while True:
+            path = folder / (f"{stem}{suffix}" if number == 1 else f"{stem}-{number}{suffix}")
+            try:
+                temporary.rename(path)  # On Windows this never replaces an existing file.
+                return path
+            except FileExistsError:
+                number += 1
+    finally:
+        temporary.unlink(missing_ok=True)

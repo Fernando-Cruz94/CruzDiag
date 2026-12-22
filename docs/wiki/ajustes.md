@@ -18,10 +18,11 @@
 
 Antes de guardar, CruzDiag crea la carpeta si no existe y comprueba que puede escribir en ella con un archivo vacío que borra al momento. Si no sirve, dice la razón y conserva la anterior.
 
-Si el archivo de ajustes está dañado, lo avisa y usa los valores predeterminados.
+Si el archivo de ajustes está dañado, lo avisa y usa los valores predeterminados. Antes guarda una copia en `settings.damaged.json`, en la misma carpeta. Solo conserva la última.
 
 ## Límites
 
+- Si el archivo trae opciones de una versión más nueva, se ignoran y las demás se conservan. Al guardar un cambio, esas opciones se pierden.
 - La ruta debe ser completa, como `D:\Informes`.
 - Si la carpeta desaparece después (por ejemplo, un USB desconectado), el ajuste no se borra.
 - Si Windows guarda Documentos en OneDrive, los informes de esa carpeta también se sincronizan con OneDrive. Lo hace Windows, no CruzDiag.

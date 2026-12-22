@@ -4,6 +4,7 @@
 here is ever sent.
 """
 
+import contextlib
 import errno
 import hashlib
 import json
@@ -144,7 +145,8 @@ class CrashLog:
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         os.replace(temporary, path)
-        self._rotate(path)
+        with contextlib.suppress(OSError):  # The report is already written.
+            self._rotate(path)
 
     def _rotate(self, newest: Path) -> None:
         """Delete the reports not seen for longest. Other files are never touched."""
@@ -155,7 +157,8 @@ class CrashLog:
         ]
         reports.sort(key=lambda path: path.stat().st_mtime, reverse=True)
         for path in reports[MAX_REPORTS - 1 :]:
-            path.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # One file in use must not keep the others.
+                path.unlink(missing_ok=True)
 
 
 def as_text(problems: list[Problem], texts: dict[str, str]) -> str:
