@@ -1,13 +1,21 @@
 """Technician terminal. The client edition does not include this module."""
 
 import sys
+import time
 from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.console import Console
+from rich.console import Console, Group
+from rich.live import Live
+from rich.table import Table
+from rich.text import Text
 
-from cruzdiag import __version__, crash, i18n, settings
+from cruzdiag import __version__, crash, i18n, report, scan, settings
+
+# The other symptoms still give sample data, which a technician could take for real.
+SYMPTOM = "no_internet"
+COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
 
 
 def build(path: Path) -> typer.Typer:
@@ -62,6 +70,75 @@ def build(path: Path) -> typer.Typer:
         except OSError as error:
             raise stop("tech.not_saved", reason=crash.reason(error)) from None
         say(texts["tech.folder_saved"].format(folder=settings.reports_folder(current)), "green")
+
+    @cli.command("scan", help=texts["tech.scan_help"])
+    def run_scan(
+        save: Annotated[bool, typer.Option("--save", help=texts["tech.save_help"])] = False,
+    ) -> None:
+        say(texts[f"symptom.{SYMPTOM}"], "bold")
+        seconds = scan.estimate_seconds(SYMPTOM)
+        say(f"{texts['choose.time'].format(seconds=seconds)}. {texts['choose.safe']}")
+        say(texts["tech.stop"] + "\n")
+        session = scan.ScanSession(SYMPTOM, record=crash.CrashLog(path.parent).record)
+        follow(session)
+        result = session.result
+        say("")
+        summarize(result)
+        if save:
+            save_report(result)
+        if not result.complete:
+            raise typer.Exit(1)
+
+    def follow(session: scan.ScanSession) -> None:
+        """Show the results as they arrive. Ctrl+C stops the scan and keeps what is done."""
+        # The table is drawn again each time because a later check may correct an earlier one.
+        console = Console()
+        with Live(console=console, auto_refresh=False, transient=True) as live:
+            try:
+                while (progress := session.progress())["running"]:
+                    left = texts["scanning.left"].format(seconds=progress["seconds_left"])
+                    doing = Text(f"{texts['doing.' + progress['current']]} {left}", "dim")
+                    live.update(Group(table(session.result), doing), refresh=True)
+                    time.sleep(0.2)
+            except KeyboardInterrupt:
+                session.cancel()
+        console.print(table(session.result))
+
+    def table(result: scan.ScanResult) -> Table:
+        grid = Table.grid(padding=(0, 3, 0, 0))
+        for check in list(result.checks):
+            # Text keeps "[hidden]" as it is; a plain string would be read as a style.
+            grid.add_row(
+                Text(texts[f"check.{check.name}"]),
+                Text(texts[f"status.{check.status}"], COLORS.get(check.status, "dim")),
+                Text(texts[f"data.{check.data}"].format(**check.values)),
+            )
+        return grid
+
+    def summarize(result: scan.ScanResult) -> None:
+        if result.complete:
+            found = result.count("warning") + result.count("critical")
+            key = {0: "done.none", 1: "done.one"}.get(found, "done.many")
+            say(texts[key].format(n=found), "yellow" if found else "")
+            if skipped := result.count("skipped"):
+                say(texts["done.skipped"].format(n=skipped), "yellow")
+        else:
+            count = texts["incomplete.count"].format(done=len(result.checks), total=result.total)
+            say(f"{texts['incomplete.title']}. {count}", "yellow")
+        if result.problems:
+            stopped = any(problem.step == "scan" for problem in result.problems)
+            say("\n" + texts["failure.title_scan" if stopped else "failure.title_check"], "red")
+            say(crash.as_text(result.problems, texts))
+            for reason in {problem.write_error for problem in result.problems} - {""}:
+                say(texts["failure.not_written"].format(reason=reason), "red")
+
+    def save_report(result: scan.ScanResult) -> None:
+        html = report.render(result, texts, current.language)
+        try:
+            saved = report.save(html, result, settings.reports_folder(current))
+        except OSError as error:
+            raise stop("done.save_error", reason=crash.reason(error)) from None
+        say(texts["done.saved"].format(path=saved), "green")
 
     def show() -> None:
         folder = str(settings.reports_folder(current))

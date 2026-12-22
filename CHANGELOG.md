@@ -10,5 +10,6 @@
 - Si Windows no deja copiar, CruzDiag lo avisa en vez de dejar de funcionar.
 - Un error interno en la revisión de DNS ya no puede confundirse con un fallo de DNS.
 - **Terminal del Técnico:** `cruzdiag-tech settings` muestra los ajustes y permite cambiar la carpeta de informes. El Cliente no cambia.
+- **Escaneo en la terminal del Técnico:** `cruzdiag-tech scan` revisa "No hay internet" y muestra cada resultado. Con `--save` guarda también el informe en la carpeta elegida.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

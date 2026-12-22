@@ -204,6 +204,9 @@ not_written = "The crash report could not be written: {reason}. CruzDiag will no
 
 [tech]
 help = "CruzDiag for technicians."
+scan_help = "Check why there is no internet. It changes nothing on this PC."
+save_help = "Also save the report in the reports folder."
+stop = "Press Ctrl+C to stop."
 settings_help = "Show or change the settings."
 folder_help = "Folder where reports are saved, as a full path."
 reset_help = "Go back to the default reports folder."
