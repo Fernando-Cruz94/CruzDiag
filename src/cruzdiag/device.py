@@ -9,7 +9,7 @@ import os
 import socket
 import time
 import winreg
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from ctypes import wintypes
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -90,11 +90,15 @@ def read(
     record: Callable[[Exception, str], Problem] | None = None,
     doing: Callable[[str], None] = lambda name: None,
     limits: Limits | None = None,
+    parts: Sequence[tuple[str, Callable[[Context], list[Fact]]]] | None = None,
 ) -> Sheet:
-    """Read the whole sheet. A part that fails says why and never stops the others."""
+    """Read the whole sheet, or only some ``parts``.
+
+    A part that fails says why and never stops the others.
+    """
     context, sheet = Context(limits), Sheet(datetime.now())
-    parts = PARTS + (PERSONAL_PARTS if personal else ())
-    for name, run in parts:
+    chosen = (*(PARTS if parts is None else parts), *(PERSONAL_PARTS if personal else ()))
+    for name, run in chosen:
         doing(name)
         try:
             sheet.facts += run(context)

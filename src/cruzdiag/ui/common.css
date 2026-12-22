@@ -15,6 +15,15 @@ img { display: block; mix-blend-mode: var(--logo-blend); }
 .muted { color: var(--muted); }
 .link { color: var(--accent); font-weight: 600; }
 
+/* Frame of the client, and of the first run and the failure notice in both editions. */
+.wide { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+.wide > aside { border-right: 1px solid var(--line); padding: 36px 32px; display: flex; flex-direction: column; min-height: 0; }
+.wide > aside > img { width: 170px; }
+.wide > aside > b { font-size: 21px; margin: 8px 0 36px; }
+.wide > main { min-width: 0; min-height: 0; padding: 36px 56px; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; }
+.wide > main.top { justify-content: flex-start; }
+.wide > main > * { flex: none; }
+
 /* Titles and texts */
 h1 { font-size: 36px; letter-spacing: -.01em; }
 .lead { font-size: 20px; margin-top: 10px; max-width: 48ch; }

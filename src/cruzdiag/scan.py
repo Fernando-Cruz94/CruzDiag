@@ -179,7 +179,7 @@ class ScanSession:
             "done": done,
             "total": self.result.total,
             "current": self._steps[min(done, self.result.total - 1)].name,
-            "seconds_left": _seconds(self._steps[done:]),
+            "seconds_left": seconds(self._steps[done:]),
         }
 
     def cancel(self) -> None:
@@ -195,10 +195,10 @@ def _brief(check: Check) -> str:
     return f"{check.name}: {check.status} ({check.data})"
 
 
-def _seconds(steps: Sequence[Step]) -> int:
+def seconds(steps: Sequence[Step]) -> int:
     return max(1, round(sum(step.seconds for step in steps)))
 
 
 def estimate_seconds(symptom: str) -> int:
     """Estimated time shown before the scan starts."""
-    return _seconds(PLANS[symptom])
+    return seconds(PLANS[symptom])

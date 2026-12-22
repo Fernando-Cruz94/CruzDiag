@@ -1,4 +1,7 @@
-"""Technician terminal. The client edition does not include this module."""
+"""Technician terminal. Without a command it opens the window.
+
+The client edition does not include this module.
+"""
 
 import sys
 import time
@@ -21,11 +24,13 @@ from cruzdiag import (
     crash,
     device,
     i18n,
+    last_report,
     processes,
     report,
     scan,
     settings,
     startup,
+    tech,
 )
 from cruzdiag.model import Limits, Skipped
 
@@ -53,7 +58,6 @@ def build(path: Path) -> typer.Typer:
     texts = i18n.load(current.language, technician=True)
     cli = typer.Typer(
         help=texts["tech.help"],
-        no_args_is_help=True,
         add_completion=False,
         pretty_exceptions_enable=False,
     )
@@ -66,10 +70,12 @@ def build(path: Path) -> typer.Typer:
         say(texts[key].format(**values), "red")
         return typer.Exit(1)
 
-    @cli.callback()
-    def start() -> None:
+    @cli.callback(invoke_without_command=True)
+    def start(context: typer.Context) -> None:
         if restored:
             say(texts["settings.restored"], "yellow")
+        if context.invoked_subcommand is None:
+            raise typer.Exit(tech.open_window(path))
 
     @cli.command("settings", help=texts["tech.settings_help"])
     def show_or_change(
@@ -389,6 +395,7 @@ def build(path: Path) -> typer.Typer:
             saved = report.save(html, result, settings.reports_folder(current))
         except OSError as error:
             raise stop("done.save_error", reason=crash.reason(error)) from None
+        last_report.remember(result, saved, path.parent)
         say(texts["done.saved"].format(path=saved), "green")
 
     def show() -> None:

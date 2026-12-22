@@ -1,4 +1,7 @@
-"""Client window: shows the interface and answers its requests."""
+"""Client window: shows the interface and answers its requests.
+
+The window of the technician (``tech.py``) starts from here and adds its own methods.
+"""
 
 import argparse
 import ctypes
@@ -7,6 +10,7 @@ import inspect
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime
 from importlib.resources import files
@@ -47,6 +51,9 @@ def reported(method):
 class Api:
     """Methods the interface can call. Names starting with ``_`` stay private."""
 
+    _page = "client.html"
+    _technician = False  # True adds the texts of the technician.
+
     def __init__(
         self,
         settings_path: Path,
@@ -79,7 +86,7 @@ class Api:
             "restored": self._restored,
             "email": SUPPORT_EMAIL,
             "languages": i18n.LANGUAGES,
-            "texts": {code: i18n.load(code) for code in i18n.LANGUAGES},
+            "texts": {code: i18n.load(code, self._technician) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
             "samples": scan.SAMPLES,
         }
@@ -234,7 +241,7 @@ def background(theme: str) -> str:
 
 
 def create_window(api: Api) -> webview.Window:
-    page = Path(str(files("cruzdiag").joinpath("ui", "client.html")))
+    page = Path(str(files("cruzdiag").joinpath("ui", api._page)))
     return webview.create_window(
         "CruzDiag",
         page.as_uri(),
@@ -247,21 +254,11 @@ def create_window(api: Api) -> webview.Window:
     )
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="cruzdiag")
-    parser.add_argument("--lang", choices=i18n.LANGUAGES)
-    parser.add_argument("--theme", choices=settings.THEMES)
-    options = parser.parse_args()
-    crash.start_log(crash.default_folder())
+def run(make_api: Callable[[crash.CrashLog], Api], language: str) -> int:
+    """Open the window and wait until it closes. ``language`` is for a failure before that."""
     crashes = crash.CrashLog(crash.default_folder())
     try:
-        api = Api(
-            settings.default_path(),
-            settings.default_reports_folder(),
-            options.lang,
-            options.theme,
-            crashes,
-        )
+        api = make_api(crashes)
         if not has_webview2():
             crash.log.warning("WebView2 is missing")
             texts = i18n.load(api._language)
@@ -271,6 +268,24 @@ def main() -> int:
         create_window(api)
         webview.start()
     except Exception as error:
-        show_message(crashes.record(error, "start"), options.lang or i18n.DEFAULT_LANGUAGE)
+        show_message(crashes.record(error, "start"), language)
         return 1
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="cruzdiag")
+    parser.add_argument("--lang", choices=i18n.LANGUAGES)
+    parser.add_argument("--theme", choices=settings.THEMES)
+    options = parser.parse_args()
+    crash.start_log(crash.default_folder())
+    return run(
+        lambda crashes: Api(
+            settings.default_path(),
+            settings.default_reports_folder(),
+            options.lang,
+            options.theme,
+            crashes,
+        ),
+        options.lang or i18n.DEFAULT_LANGUAGE,
+    )

@@ -1,21 +1,14 @@
 /* Window of the client edition (design A2): one task per screen. */
 
-/* Frame: brand and steps on the left, one task on the right. */
-.client { height: 100%; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-aside { border-right: 1px solid var(--line); padding: 36px 32px; display: flex; flex-direction: column; min-height: 0; }
-aside img { width: 170px; }
-aside > b { font-size: 21px; margin: 8px 0 36px; }
+/* Steps and Settings, under the brand */
 .steps li { display: flex; align-items: center; gap: 14px; font-size: 17px; padding: 10px 0; color: var(--muted); }
 .steps span { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
 .steps .i { color: var(--ok); }
 .steps [aria-current] { color: var(--text); font-weight: 600; }
 .steps [aria-current] span { background: var(--text); border-color: var(--text); color: var(--bg); }
 aside .foot { margin-top: auto; color: var(--muted); font-size: 15px; }
-main { min-width: 0; min-height: 0; padding: 36px 56px; display: flex; flex-direction: column; justify-content: safe center; overflow-y: auto; }
-main.top { justify-content: flex-start; }
 .foot button { padding: 0; text-align: left; }
 .foot button:hover { text-decoration: underline; }
-main > * { flex: none; }
 main > .sheet { flex: 1 1 0; min-height: 160px; }
 .bar i { overflow: hidden; }
 main > .link + .link { margin-top: 12px; align-self: flex-start; }

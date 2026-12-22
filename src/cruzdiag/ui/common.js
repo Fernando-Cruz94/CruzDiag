@@ -24,8 +24,15 @@ const message = () => `<p class="msg${S.message?.bad ? " bad" : ""}" role="statu
 const say = (text, bad = false) => { S.message = { text, bad }; draw(false); root.querySelector(".msg")?.scrollIntoView({ block: "nearest" }); };
 const plain = (key, values = {}) => boot.texts[boot.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
 
-const language = () => `<fieldset class="lang"><legend>${t("settings.language")}</legend>${Object.entries(boot.languages).map(([code, name]) =>
-  `<label><input type="radio" name="lang" value="${code}"${boot.language === code ? " checked" : ""}>${name}</label>`).join("")}</fieldset>`;
+const radios = (name, key, options, chosen) => `<fieldset class="lang"><legend>${t(key)}</legend>${Object.entries(options).map(([value, text]) =>
+  `<label><input type="radio" name="${name}" value="${value}"${value === chosen ? " checked" : ""}>${text}</label>`).join("")}</fieldset>`;
+const language = () => radios("lang", "settings.language", boot.languages, boot.language);
+const about = () => `<section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
+  `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>`;
+
+/* Frame with the brand on the left and one task on the right. */
+const brand = () => `<img src="mark-${boot.theme}.png" alt="Cruz Tech Support"><b>CruzDiag</b>`;
+const wide = (view) => `<aside>${brand()}${view.aside || ""}</aside><main class="${view.top ? "top" : ""}">${view.main}</main>`;
 
 const box = (text, action, key) => `<div class="box"><code>${esc(text)}</code>${link(action, key)}</div>`;
 
@@ -82,14 +89,14 @@ const copy = async (text, done) => {
 };
 
 const ACTIONS = {
-  accept: async () => { const r = await api.accept(); boot.accepted = true; go(edition.home); if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true); },
+  accept: async () => { const r = await api.accept(); boot.accepted = true; await edition.home(); if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true); },
   start,
   save: async () => { const r = await api.save_report(); if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` })); },
   folder: async () => { const r = await api.open_folder(); if (!r.ok) say(r.reason, true); },
   crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
   saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
   copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
-  home: () => go(boot.accepted ? edition.home : "first"),
+  home: () => (boot.accepted ? edition.home() : go("first")),
 };
 
 /* What a change in a field does, by the name of the field. */
@@ -121,19 +128,19 @@ root.addEventListener("click", guard(async (event) => {
   const target = event.target.closest("[data-do]");
   if (!target || target.disabled) return;
   target.disabled = true; // no double clicks while the answer arrives
-  await edition.actions[target.dataset.do]();
+  await edition.actions[target.dataset.do](target);
   target.disabled = false;
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 
-/* own: home (screen name), frame(view), finished(), screens and actions. */
+/* own: home() opens its main screen, frame(view), finished(), screens and actions. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
   const begin = guard(async () => {
     api = window.pywebview.api;
     boot = await api.boot();
     document.documentElement.dataset.theme = boot.theme;
-    go(boot.accepted ? edition.home : "first");
+    await edition.actions.home();
     if (boot.restored) say(plain("settings.restored"), true);
   });
   if (window.pywebview?.api?.boot) begin();
