@@ -32,5 +32,7 @@
 - **Pruebas automáticas en GitHub:** cada PR y cada cambio en `main` se revisa en un Windows limpio.
 - **Pruebas de la ventana:** se abre la ventana real, oculta, y se recorren todas sus pantallas en inglés y español.
 - La interfaz quedó dividida en una parte común y otra del Cliente, lista para la ventana del Técnico. El Cliente se ve igual. Hay una página de arquitectura en la wiki.
+- **Primer .exe del Cliente:** un solo archivo que no lleva nada del Técnico, y una prueba lo comprueba. Es solo para pruebas; todavía no se reparte.
+- Si el equipo no tiene WebView2, un mensaje de Windows lo explica y dice dónde conseguirlo.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

@@ -92,7 +92,8 @@ def place_of(error: Exception) -> str:
     frames = traceback.extract_tb(error.__traceback__)
     if not frames:
         return ""
-    package = Path(__file__).parent
+    # Not __file__: inside the .exe, the paths of the errors have no folder before "cruzdiag".
+    package = Path(place_of.__code__.co_filename).parent
     own = [frame for frame in frames if Path(frame.filename).parent == package]
     frame = (own or frames)[-1]
     return f"{Path(frame.filename).name}:{frame.lineno}"

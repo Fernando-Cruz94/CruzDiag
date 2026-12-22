@@ -193,6 +193,10 @@ made_by = "Hecho por"
 restored = "El archivo de ajustes estaba dañado. Se restauraron los ajustes predeterminados."
 not_saved = "Tu elección funciona ahora, pero no se pudo guardar: {reason}"
 
+[start]
+no_webview2_title = "CruzDiag no puede abrir su ventana"
+no_webview2 = "Este equipo no tiene Microsoft Edge WebView2, un componente gratuito de Microsoft que CruzDiag necesita.\n\nInstálalo desde esta página de Microsoft, o pídeselo a tu técnico, y abre CruzDiag otra vez:\n{page}\n\nNo se revisó ni se cambió nada en este equipo."
+
 [failure]
 title = "CruzDiag dejó de funcionar"
 lead = "El problema es de este programa, no de tu equipo."

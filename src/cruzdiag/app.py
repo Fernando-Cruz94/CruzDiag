@@ -14,10 +14,13 @@ from pathlib import Path
 from urllib.parse import quote
 
 import webview
+from webview.guilib import initialize
 
 from cruzdiag import __version__, crash, i18n, report, scan, settings, storage
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
+WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2"
+WARNING_ICON, ERROR_ICON = 0x30, 0x10  # Values of MessageBoxW.
 
 
 def email_link(subject: str, body: str) -> str:
@@ -212,10 +215,16 @@ def show_message(problem: crash.Problem, language: str) -> None:
         if problem.write_error
         else "",
     )
-    error_icon = 0x10
-    ctypes.windll.user32.MessageBoxW(
-        None, "\n\n".join(filter(None, parts)), texts["failure.title"], error_icon
-    )
+    message_box(texts["failure.title"], "\n\n".join(filter(None, parts)), ERROR_ICON)
+
+
+def message_box(title: str, text: str, icon: int) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, title, icon)
+
+
+def has_webview2() -> bool:
+    """Without WebView2, pywebview would use Internet Explorer, which cannot show the pages."""
+    return initialize().renderer == "edgechromium"
 
 
 def background(theme: str) -> str:
@@ -253,6 +262,12 @@ def main() -> int:
             options.theme,
             crashes,
         )
+        if not has_webview2():
+            crash.log.warning("WebView2 is missing")
+            texts = i18n.load(api._language)
+            text = texts["start.no_webview2"].format(page=WEBVIEW2_PAGE)
+            message_box(texts["start.no_webview2_title"], text, WARNING_ICON)
+            return 1
         create_window(api)
         webview.start()
     except Exception as error:

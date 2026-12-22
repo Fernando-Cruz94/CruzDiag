@@ -228,3 +228,14 @@ def test_log_is_written_and_a_blocked_folder_is_ignored(tmp_path):
             crash.log.removeHandler(handler)
         crash.log.setLevel(logging.NOTSET)
         crash.log.propagate = True
+
+
+def test_place_is_found_inside_the_exe(monkeypatch):
+    # In the .exe, __file__ is a full path but the errors only say "cruzdiag\\name.py".
+    code = crash.place_of.__code__.replace(co_filename="cruzdiag\\crash.py")
+    monkeypatch.setattr(crash.place_of, "__code__", code)
+    space = {}
+    exec(compile("def own(call): call()", "cruzdiag\\app.py", "exec"), space)
+    with pytest.raises(ValueError) as caught:
+        space["own"](lambda: int("x"))
+    assert crash.place_of(caught.value) == "app.py:1"
