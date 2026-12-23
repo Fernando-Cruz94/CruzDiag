@@ -1,0 +1,32 @@
+# Nivel Avanzado
+
+- **Qué es:** añade al escaneo revisiones que miran más a fondo. Algunas necesitan permiso de administrador.
+- **Edición:** solo Técnico. El Cliente usa siempre Básico y su .exe no lleva estas revisiones.
+- **No cambia nada en el equipo.** El permiso solo sirve para leer datos que Windows no da a los demás.
+
+## Cómo se elige
+
+- **En la ventana:** en Nuevo escaneo, junto al buscador. Se recuerda para la próxima vez y sale al pie del menú.
+- **En la terminal:** `cruzdiag-tech scan slow-pc --level advanced`. La opción vale solo para ese escaneo.
+
+## Qué añade
+
+| Revisión | Dónde | Necesita administrador |
+| --- | --- | --- |
+| [Salud de los discos](salud-de-los-discos.md) | "El equipo va lento", diagnóstico completo y a mano | Sí |
+
+Los demás síntomas hacen lo mismo en los dos niveles.
+
+## El permiso de administrador
+
+Si CruzDiag no lo tiene, Nuevo escaneo lo avisa y hay dos caminos:
+
+1. **Reiniciar como administrador.** Windows pregunta si lo permites. Si dices que sí, se abre otra ventana de CruzDiag y esta se cierra. Si dices que no, todo sigue igual.
+2. **Seguir así.** Se pulsa Empezar, y las revisiones que lo necesitan salen como "Omitida", con su razón.
+
+Con el permiso, al pie del menú dice **Administrador**. En la terminal hay que abrirla como administrador antes de escribir el comando.
+
+## Límites
+
+- Al reiniciar se pierden los resultados que no se hayan guardado.
+- Si se entra con la contraseña de **otro** usuario, CruzDiag usa los ajustes y la carpeta de informes de ese usuario, y vuelve a mostrar el primer uso.

@@ -16,7 +16,7 @@
 
 En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen unas de otras. Por eso no se habla de causa y consecuencia:
 
-1. El problema principal es el primero en "Crítico", en este orden: disco, memoria, procesador.
+1. El problema principal es el primero en "Crítico", en este orden: salud de los discos (solo Avanzado), espacio en disco, memoria, procesador.
 2. Si no hay ninguno en "Crítico", es el primero en "Atención".
 3. Los demás salen en **"También conviene revisar"**.
 4. En "El equipo va lento", si Windows está en un disco mecánico, lo avisa aparte: no es una falla, pero explica la lentitud.
@@ -51,6 +51,7 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Web | La red pide entrar primero | `start http://www.msftconnecttest.com/redirect` |
 | Web | Certificado no aceptado | `timedate.cpl` |
 | Web | No abre ninguna página, o solo una | `curl.exe -I https://www.microsoft.com` |
+| Salud de los discos | Un disco puede fallar pronto | `powershell -Command "Get-PhysicalDisk"` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
 | Otros discos internos | Uno se queda sin espacio | `explorer.exe shell:MyComputerFolder` |
 | Sitios propios | Hay internet, pero un sitio no abre | `curl.exe -I` y la dirección del sitio |

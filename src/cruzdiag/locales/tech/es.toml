@@ -4,6 +4,7 @@
 help = "CruzDiag para técnicos."
 scan_help = "Revisa este equipo y dice qué arreglar primero. No cambia nada."
 save_help = "Guarda también el informe en la carpeta de informes."
+level_help = "Básico (basic), o Avanzado (advanced) para añadir las revisiones que piden más permiso. Sin esta opción se usa el de los ajustes."
 symptom_help = "Qué revisar."
 top_memory = "Programas que más memoria usan"
 top_processor = "Programas que más procesador usan"
@@ -78,6 +79,8 @@ checks = "Revisiones"
 time = "Tiempo"
 level = "Nivel"
 basic = "Básico"
+advanced = "Avanzado"
+admin = "Administrador"
 seconds = "{n} s"
 no_internet = "Adaptador, dirección IP, router, DNS y web, en orden."
 slow_pc = "Procesador, memoria, disco y programas de inicio."
@@ -132,6 +135,24 @@ stop = "Detener escaneo"
 keep = "Seguir escaneando"
 percent = "{n} %"
 stopped = "Detuviste el escaneo. Las revisiones que faltan dicen \"No probada\"."
+needs_admin = "Algunas revisiones avanzadas necesitan permiso de administrador. Puedes empezar igual: esas saldrán como \"Omitida\"."
+restart_admin = "Reiniciar como administrador"
+admin_declined = "Windows no abrió CruzDiag como administrador. Nada ha cambiado y puedes escanear igual."
+
+# Checks of the Advanced level.
+[check]
+disk_health = "Salud de los discos"
+
+[doing]
+disk_health = "Mirando la salud de los discos…"
+
+[data]
+disk_failing = "Discos que avisan de que van a fallar: {n}"
+disk_degraded = "Discos con un aviso de salud: {n}"
+disk_worn = "El disco más usado va por el {n} % de su vida prevista"
+disks_healthy = "Sin avisos. Discos revisados: {n}"
+health_unknown = "Los discos no informan de su salud"
+needs_admin = "Necesita abrir CruzDiag como administrador"
 
 [device]
 title = "Ficha del equipo"
@@ -397,6 +418,16 @@ Revisa otra vez. El sitio de prueba pudo fallar un momento.
 Desconecta la VPN y mira si hay un proxy puesto en Windows.
 Revisa la protección web del antivirus."""
 command = "Para probar una página sin el navegador, ejecuta:"
+
+[disk_health]
+title = "Un disco puede fallar pronto"
+why = "Un disco que avisa puede dejar de funcionar de golpe, y se puede perder lo que guarda."
+steps = """
+Copia ya los archivos importantes a otro disco, antes que nada.
+No repares ni desfragmentes el disco: el esfuerzo puede terminar de dañarlo.
+Confírmalo con la herramienta oficial del fabricante del disco.
+Cambia el disco. Si tiene garantía, pregunta al fabricante."""
+command = "Para ver la salud que Windows da a cada disco, ejecuta:"
 
 [windows_disk]
 title = "El disco de Windows se está quedando sin espacio"

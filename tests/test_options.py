@@ -130,7 +130,7 @@ def test_the_scan_of_the_terminal_uses_the_limits(path, monkeypatch):
 
     class Stop(Exception): ...
 
-    def session(name, record, limits):
+    def session(name, steps, record, limits):
         used.append(limits)
         raise Stop
 

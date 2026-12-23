@@ -29,6 +29,8 @@ def test_only_the_technician_has_these_methods():
     public = {name for name in vars(tech.TechApi) if not name.startswith("_")}
     assert public == {
         "set_theme",
+        "set_level",
+        "restart_as_admin",
         "home",
         "open_last",
         "this_pc",
@@ -92,14 +94,14 @@ def test_choosing_a_network_check_also_brings_the_ones_before_it():
 
 def test_each_check_can_be_chosen_alone(api):
     for module in api.home()["modules"]:
-        chosen = names("manual", [module["name"]])
+        chosen = names("manual", [module["name"]], module["level"])
         assert chosen[-1] == module["name"] and (len(chosen) == 1 or module["layer"])
         assert module["cost"] in ("fast", "medium", "slow")
 
 
 def test_a_symptom_runs_the_same_checks_as_the_terminal():
     for symptom in ("no_internet", "slow_pc", "low_disk"):
-        assert tech.plan(symptom) is scan.PLANS[symptom]
+        assert tech.plan(symptom) == scan.PLANS[symptom]
 
 
 @pytest.mark.parametrize("choice", (("manual", []), ("manual", ["x"]), ("no_audio", []), ("x", [])))

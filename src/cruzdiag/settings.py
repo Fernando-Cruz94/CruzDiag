@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import threading
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -17,8 +18,10 @@ from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
 from cruzdiag.model import Limits
 
 THEMES = ("dark", "light")
+LEVELS = ("basic", "advanced")
 DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MAX_SERVERS, MAX_SITES = 3, 5
+SAVING = threading.Lock()
 
 
 @dataclass
@@ -30,6 +33,7 @@ class Settings:
     accepted: bool = False
     reports_folder: str = ""  # Technician only. Empty means the default folder.
     # Technician only too: the client edition does not use them.
+    level: str = "basic"
     dns_servers: list[str] = field(default_factory=lambda: list(DNS_SERVERS))
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
@@ -38,6 +42,7 @@ class Settings:
         return (
             self.language in LANGUAGES
             and self.theme in THEMES
+            and self.level in LEVELS
             and isinstance(self.accepted, bool)
             and isinstance(self.reports_folder, str)
             and self._valid_tests()
@@ -137,4 +142,6 @@ def damaged_copy(path: Path) -> Path:
 
 
 def save(settings: Settings, path: Path) -> None:
-    storage.replace(path, json.dumps(asdict(settings), indent=2))
+    """One at a time: the window may ask for the next one before this one ends."""
+    with SAVING:
+        storage.replace(path, json.dumps(asdict(settings), indent=2))

@@ -38,6 +38,8 @@ SCREENS = {
         "full",
         "by_hand",
         "no_match",
+        "advanced",
+        "declined",
         "scanning",
         "confirm",
         "kept",
@@ -97,7 +99,7 @@ def walk(request, tmp_path_factory) -> dict:
         pytest.skip("This PC has no WebView2")
     joined = {
         key: [item for answer in answers for item in answer[key]]
-        for key in ("opened", "seen", "facts", "results", "pages", "saved")
+        for key in ("opened", "seen", "facts", "results", "pages", "saved", "levels")
     }
     error = "".join(answer["error"] for answer in answers)
     return joined | {"error": error, "edition": request.param}
@@ -127,6 +129,7 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
+    stayed |= {"advanced", "declined"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -182,9 +185,23 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "found": ["memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 13,
+            "cleared": 14,  # The advanced one is in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
+
+
+def test_technician_chooses_the_level(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client never sees the levels")
+    assert len(walk["levels"]) == 4
+    for facts in walk["levels"]:
+        everything = facts["advanced"]
+        assert everything[0] == "disk_health" and len(everything) == 14 and facts["off"]
+        assert facts["basic"] == [n for n in everything if n not in ("disk_health", "memory")]
+    for view in views(walk, "advanced", "declined", "scan"):
+        texts = i18n.load(view["language"], technician=True)
+        assert (texts["scan.needs_admin"] in view["text"]) == (view["name"] != "scan")
+        assert (texts["scan.admin_declined"] in view["text"]) == (view["name"] == "declined")
 
 
 def test_technician_sees_each_check_while_it_scans(walk):

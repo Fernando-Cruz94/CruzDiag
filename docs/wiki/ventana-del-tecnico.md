@@ -2,9 +2,9 @@
 
 - **Qué es:** la ventana de la edición Técnico, con menú lateral. Se abre con `cruzdiag-tech`, sin nada más. Los [comandos de la terminal](terminal.md) siguen funcionando igual.
 - **Edición:** solo Técnico. El [.exe del Cliente](exe-del-cliente.md) no la lleva.
-- **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
+- **Nivel y permisos:** Básico, sin administrador, o [Avanzado](nivel-avanzado.md). No cambia nada en el equipo.
 
-**Estado:** todas sus pantallas funcionan. El nivel Avanzado y los formatos Markdown y JSON llegarán en otras versiones.
+**Estado:** todas sus pantallas funcionan. Los formatos Markdown y JSON llegarán en otra versión.
 
 ## Primer uso
 
@@ -31,6 +31,8 @@ Hay dos formas de elegir qué se revisa:
 - **A mano:** se marcan o desmarcan revisiones sueltas. El síntoma deja de estar elegido.
 
 Las revisiones de **red** van en orden, porque cada una necesita las anteriores. Al elegir "DNS" se eligen también adaptador, dirección IP, router e internet. Al quitar "Router" se quitan las que van después. Sin esa regla, el escaneo podría culpar a la parte equivocada.
+
+Junto al buscador se elige el **nivel**, Básico o [Avanzado](nivel-avanzado.md). En Básico, las revisiones avanzadas salen en la lista pero no se pueden marcar.
 
 Cada revisión muestra su nivel y su costo:
 

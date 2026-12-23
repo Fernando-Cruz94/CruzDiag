@@ -144,7 +144,11 @@ def test_technician_catalogs_match_and_repeat_nothing():
         holes = [set(re.findall(r"{\w+}", texts[key])) for texts in (english, spanish)]
         assert holes[0] == holes[1], key
     sections = {key.split(".")[0] for key in english.keys() - common}
-    assert not sections & {key.split(".")[0] for key in common}
+    # The checks of the Advanced level are named like the others.
+    assert sections & {key.split(".")[0] for key in common} <= {"check", "doing", "data"}
+    for language in i18n.LANGUAGES:
+        own = i18n._read("tech", f"{language}.toml").keys()
+        assert not own & i18n.load(language).keys()
 
 
 def test_client_texts_have_no_cause_and_no_steps():

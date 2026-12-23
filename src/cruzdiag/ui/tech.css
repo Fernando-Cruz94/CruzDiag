@@ -55,6 +55,7 @@ tbody tr { position: relative; }
 .pick:focus-visible::after, .pick:has(:focus-visible)::after { outline: 2px solid var(--accent); outline-offset: -2px; }
 tbody tr:has(button.pick, label.pick):hover td, tbody tr:has(:checked) td, tr.now td { background: var(--card); }
 tr.off td, tr.off b { color: var(--muted); }
+tr.off label.pick { cursor: default; }
 
 /* Summaries on the right */
 .info { padding: 14px 18px; }
@@ -69,7 +70,14 @@ tr.off td, tr.off b { color: var(--muted); }
 .badge.testing { --s: var(--accent); }
 
 /* New scan: search, symptoms and checks */
-.find { display: flex; align-items: center; gap: 10px; flex: none; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.tools { display: flex; flex: none; border-bottom: 1px solid var(--line); }
+.find { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 0 20px; }
+.level { display: flex; align-items: center; gap: 14px; margin: 0; padding: 0 20px; border: 0; border-left: 1px solid var(--line); white-space: nowrap; }
+.level legend { float: left; padding: 0; color: var(--muted); }
+.level label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.admin { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex: none; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--warn); }
+.admin .btn { flex: none; }
+.admin ~ .msg, .tools ~ .msg { margin: 0; padding: 10px 20px; border-bottom: 1px solid var(--line); }
 .find .i { color: var(--muted); }
 .find input { flex: 1; min-width: 0; padding: 10px 0; background: none; border: 0; }
 .find:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }

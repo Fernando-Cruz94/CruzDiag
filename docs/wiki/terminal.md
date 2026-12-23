@@ -2,7 +2,7 @@
 
 - **Qué es:** las mismas revisiones que la ventana, desde la terminal y con la explicación para el Técnico.
 - **Edición:** solo Técnico.
-- **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
+- **Nivel y permisos:** Básico, sin administrador, o [Avanzado](nivel-avanzado.md). No cambia nada en el equipo.
 
 | Comando | Qué hace |
 | --- | --- |
@@ -11,6 +11,7 @@
 | `cruzdiag-tech scan slow-pc` | Revisa "El equipo va lento" |
 | `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
+| `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
 | `cruzdiag-tech device` | Muestra la [ficha del equipo](ficha-del-equipo.md) |
 
 ## Qué muestra
