@@ -79,17 +79,30 @@ function draw(focusTitle = true) {
 const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input")].find((e) => (e.dataset.do || e.value) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 
-async function watch() {
+let generation = 0;
+const schedule = (id) => setTimeout(guard(() => watch(id)), 250);
+async function watch(id) {
   const p = await api.progress();
-  if (S.screen !== "scanning") return;
-  if (!p.running) { S.result = await api.result(); return edition.finished(); }
+  if (id !== generation || S.screen !== "scanning") return;
+  if (!p.running) {
+    const result = await api.result();
+    if (id !== generation) return;
+    S.result = result;
+    return edition.finished();
+  }
   if (p.done !== S.progress.done) { S.progress = p; draw(false); }
-  timer = setTimeout(guard(watch), 250);
+  timer = schedule(id);
+}
+async function stopScan() {
+  generation++;
+  clearTimeout(timer);
+  S.result = await api.cancel_scan();
+  await edition.finished();
 }
 async function follow(progress) {
   S.progress = progress;
   go("scanning");
-  timer = setTimeout(guard(watch), 250);
+  timer = schedule(++generation);
 }
 const start = async () => follow(await api.start_scan(S.symptom));
 const saved = (r) => { if (!r.ok) { say(plain("done.save_error", { reason: r.reason }), true); return false; } S.saved = r; return true; };
@@ -126,13 +139,13 @@ const CHANGES = {
 
 /* Python writes the crash report. If even that fails, show the screen and do not insist. */
 const fail = async (error) => {
-  console.error(error);
+  generation++;
   clearTimeout(timer);
   S.failure = [];
   try {
     const line = /\w+\.js:\d+/.exec(error?.stack)?.[0] || "";
     S.failure = await api.window_failed(String(error?.name), String(error?.message), line);
-  } catch (second) { console.error(second); }
+  } catch { /* The failure screen can still offer a way back. */ }
   if (boot) go("failure");
 };
 const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };

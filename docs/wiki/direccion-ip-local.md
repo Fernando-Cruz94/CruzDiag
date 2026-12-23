@@ -1,7 +1,7 @@
 # Dirección IP local
 
 - **Qué mide:** si la red le dio una dirección al equipo.
-- **Cómo lo mide:** lee las direcciones de los adaptadores conectados con `Get-CimInstance MSFT_NetIPAddress`.
+- **Cómo lo mide:** lee las direcciones con `Get-CimInstance MSFT_NetIPAddress`. Si hay una ruta de salida, solo cuenta el adaptador que la usa; si no, todos los conectados.
 - **Por qué importa:** sin dirección, el equipo no puede hablar con el router.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida. **Ediciones:** Cliente y Técnico.
 

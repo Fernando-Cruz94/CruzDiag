@@ -122,7 +122,7 @@ class FakeUsage:
 
 def scan_pc(path, monkeypatch, name, steps, *options):
     monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
-    monkeypatch.setattr(cli.startup, "names", lambda: ["[music] player"])
+    monkeypatch.setattr(cli.startup, "programs", lambda facts: ["[music] player"])
     monkeypatch.setitem(scan.PLANS, name.replace("-", "_"), steps)
     return CliRunner().invoke(cli.build(path), ["scan", name, *options])
 

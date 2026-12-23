@@ -4,9 +4,8 @@ import contextlib
 import os
 import time
 
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag.model import GB, MB, Check, Context, Skipped, Step
 
-MB, GB = 1024**2, 1024**3
 SECONDS = 20  # Longest count. What was added up until then is still true.
 
 
@@ -14,7 +13,7 @@ def folders() -> list[str]:
     """The temporary folders of this user and of Windows."""
     windows = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "Temp")
     found = (os.environ.get("TEMP", ""), windows)
-    return list({os.path.normcase(path): path for path in found if path}.values())
+    return list({os.path.normcase(os.path.normpath(path)): path for path in found if path}.values())
 
 
 def check_temporary(context: Context) -> Check:
@@ -25,7 +24,10 @@ def check_temporary(context: Context) -> Check:
         try:
             with os.scandir(pending.pop()) as entries:
                 read = True
-                for entry in entries:
+                for index, entry in enumerate(entries):
+                    if index % 128 == 127 and (context.cancel.is_set() or time.monotonic() >= end):
+                        pending.clear()
+                        break
                     with contextlib.suppress(OSError):  # Deleted meanwhile.
                         # A link could lead to personal folders or go round in circles.
                         if entry.is_symlink() or entry.is_junction():

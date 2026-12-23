@@ -7,6 +7,7 @@ others check this PC.
 import threading
 import time
 from collections.abc import Callable, Sequence
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
@@ -56,7 +57,7 @@ class ScanResult:
 
     @property
     def complete(self) -> bool:
-        return len(self.checks) == self.total
+        return len(self.checks) == self.total and not any(p.step == "scan" for p in self.problems)
 
     @property
     def sample(self) -> bool:
@@ -135,12 +136,18 @@ class ScanSession:
 
     def _report(self, error: Exception, step: str) -> None:
         if self._record:
-            self.result.problems.append(self._record(error, step))
+            try:
+                self.result.problems.append(self._record(error, step))
+            except Exception as failure:
+                # A broken reporter must not trigger a second report or stop the scan.
+                log.error("report failed for %s: %s", step, type(failure).__name__)
 
     def _run_steps(self) -> None:
         checks, blocked = self.result.checks, False
         for step in self.steps:
-            if blocked:
+            if self._context.cancel.is_set():
+                break
+            if blocked and step.layer:
                 checks.append(Check(step.name, "earlier_failed", "not_tested"))
                 self.events.append(Event(datetime.now(), checks[-1]))
                 log.info("check %s", _brief(checks[-1]))
@@ -148,45 +155,57 @@ class ScanSession:
             start = time.monotonic()
             check = self._do(step)
             if check is None:
+                log.info("check %s: cancelled in %.1f s", step.name, time.monotonic() - start)
                 break
             checks.append(check)
             self.events.append(Event(datetime.now(), check))
             log.info("check %s in %.1f s", _brief(check), time.monotonic() - start)
             if step.after:
-                earlier = list(checks)
-                step.after(checks)
-                for old, new in zip(earlier, checks, strict=True):
+                corrected = list(checks)
+                step.after(corrected)
+                for old, new in zip(checks, corrected, strict=True):
                     if new != old:
                         self.events.append(Event(datetime.now(), new, corrected=True))
                         log.info("corrected %s", _brief(new))
-            blocked = step.layer and check.status == "critical"
+                checks[:] = corrected
+            blocked |= step.layer and check.status == "critical"
 
     def _do(self, step: Step) -> Check | None:
         """Result of one step, or None if the scan was cancelled. A failure never stops it."""
         answer: list[Check | Exception] = []
+        # A late worker may still be inside Windows. Only publish a finished step's cache.
+        context = Context(self._context.limits)
+        context.facts = deepcopy(self._context.facts)
 
         def work() -> None:
             try:
-                answer.append(step.run(self._context))
+                result = step.run(context)
+                if not isinstance(result, Check) or result.name != step.name:
+                    raise ValueError("Invalid check result")
+                answer.append(result)
             except Skipped as skipped:
                 answer.append(Check(step.name, skipped.reason, "skipped"))
             except Exception as error:  # One broken check must not end the scan.
                 answer.append(error)
 
         worker = threading.Thread(target=work, daemon=True)
-        worker.start()
         end = time.monotonic() + step.limit
-        while worker.is_alive() and time.monotonic() < end:
-            if self._context.cancel.is_set():
-                return None
-            worker.join(0.05)
+        worker.start()
+        while worker.is_alive() and not self._context.cancel.is_set():
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                break
+            worker.join(min(0.05, remaining))
         if self._context.cancel.is_set():
+            context.cancel.set()
             return None
-        if not answer:
+        if worker.is_alive() or not answer:
+            context.cancel.set()
             return Check(step.name, "too_long", "skipped")
         if isinstance(answer[0], Exception):
             self._report(answer[0], step.name)
             return Check(step.name, "check_failed", "skipped")
+        self._context.facts = context.facts
         return answer[0]
 
     @property
@@ -201,8 +220,10 @@ class ScanSession:
             "running": running,
             "done": done,
             "total": self.result.total,
-            "current": self.steps[min(done, self.result.total - 1)].name,
-            "seconds_left": seconds(self.steps[done:]),
+            "current": self.steps[min(done, self.result.total - 1)].name if self.steps else "",
+            "seconds_left": seconds(self.steps[done:])
+            if running and done < self.result.total
+            else 0,
         }
 
     def cancel(self) -> None:

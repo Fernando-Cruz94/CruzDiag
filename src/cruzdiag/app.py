@@ -10,6 +10,7 @@ import inspect
 import os
 import re
 import subprocess
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import datetime
@@ -76,6 +77,7 @@ class Api:
         self._theme = theme or self._settings.theme
         self._session: scan.ScanSession | None = None
         self._saved: Path | None = None
+        self._report_lock = threading.Lock()
 
     @reported
     def boot(self) -> dict:
@@ -110,6 +112,8 @@ class Api:
 
     @reported
     def start_scan(self, symptom: str) -> dict:
+        if symptom not in scan.PLANS:
+            raise ValueError("Unknown symptom")
         return self._start(symptom)
 
     def _start(
@@ -118,9 +122,10 @@ class Api:
         self._need_consent()
         if self._session:
             self._session.cancel()
-        self._saved = self._failure = None
-        self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits)
-        return self._state()
+        with self._report_lock:
+            self._saved = self._failure = None
+            self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits)
+            return self._state()
 
     def _need_consent(self) -> None:
         if not self._settings.accepted:
@@ -146,8 +151,14 @@ class Api:
     @reported
     def save_report(self) -> dict:
         """Save once per scan; later calls return the same file."""
+        with self._report_lock:
+            return self._save_report()
+
+    def _save_report(self) -> dict:
         try:
             if self._saved is None or not self._saved.exists():
+                if self._current().progress()["running"]:
+                    return {"ok": False, "reason": i18n.load(self._language)["scanning.title"]}
                 result = self._current().result
                 self._saved = report.save(self._report(result), result, self._folder)
                 self._was_saved(result)
@@ -192,7 +203,22 @@ class Api:
     def window_failed(self, name: str, message: str, line: str) -> list[dict]:
         """The window stopped. Report it, unless the error came from one of these methods."""
         if not self._unseen:
-            self._failure = self._crashes.add(name[:60], "window", message, line[:60])
+            kind = (
+                name
+                if name
+                in {
+                    "Error",
+                    "TypeError",
+                    "ReferenceError",
+                    "RangeError",
+                    "SyntaxError",
+                    "URIError",
+                    "EvalError",
+                }
+                else "Error"
+            )
+            place = line if re.fullmatch(r"(?:common|client|tech)\.js:\d+", line) else ""
+            self._failure = self._crashes.add(kind, "window", message, place)
         self._unseen = False
         if not self._ready:  # The window has no texts yet, so it cannot explain it.
             show_message(self._failure, self._language)

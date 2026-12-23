@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -239,3 +240,50 @@ def test_place_is_found_inside_the_exe(monkeypatch):
     with pytest.raises(ValueError) as caught:
         space["own"](lambda: int("x"))
     assert crash.place_of(caught.value) == "app.py:1"
+
+
+def test_parallel_recorders_do_not_lose_counts(tmp_path):
+    def record(_):
+        return crash.CrashLog(tmp_path).record(ValueError("x"), "dns").count
+
+    with ThreadPoolExecutor(5) as pool:
+        assert sorted(pool.map(record, range(15))) == list(range(1, 16))
+
+
+def test_window_error_fields_cannot_put_urls_or_credentials_in_logs(api, caplog):
+    api.boot()
+    api.window_failed("private\nfake", "https://intranet.test/x token=private", "private.js:12")
+    content = api.problem_text() + caplog.text
+    content += next(api._crashes.folder.glob("*.json")).read_text("utf-8")
+    assert "private" not in content and "intranet" not in content
+
+
+def test_log_rotates_and_stops_on_write_error(tmp_path, monkeypatch):
+    previous = crash.log.level, crash.log.propagate
+    before = list(crash.log.handlers)
+    try:
+        crash.start_log(tmp_path)
+        crash.start_log(tmp_path)
+        (handler,) = set(crash.log.handlers) - set(before)
+        handler.maxBytes = 120
+        for n in range(12):
+            crash.log.info("event %d %s", n, "x" * 50)
+        assert {p.name for p in (tmp_path / "logs").iterdir()} == {
+            "cruzdiag.log",
+            "cruzdiag.log.1",
+            "cruzdiag.log.2",
+        }
+        assert "event 11" in (tmp_path / "logs" / "cruzdiag.log").read_text()
+
+        def fail():
+            raise PermissionError("in use")
+
+        monkeypatch.setattr(handler, "_open", fail)
+        crash.log.error("write failure")
+        assert handler not in crash.log.handlers
+    finally:
+        for handler in set(crash.log.handlers) - set(before):
+            crash.log.removeHandler(handler)
+            handler.close()
+        crash.log.setLevel(previous[0])
+        crash.log.propagate = previous[1]

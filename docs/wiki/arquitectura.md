@@ -28,7 +28,7 @@ Todas están en `src/cruzdiag/`.
 | Datos de Windows | `windows.py` | Las dos |
 | Informe | `report.py` y `templates/` | Las dos |
 | Ajustes y textos | `settings.py`, `i18n.py` y `locales/` | Las dos |
-| Archivos | `storage.py`: guarda sin dejar nunca un archivo a medias | Las dos |
+| Archivos | `storage.py`: guarda sin dejar nunca un archivo a medias y da turno si dos programas escriben a la vez | Las dos |
 | Fallos del programa | `crash.py` | Las dos |
 | Ventana, parte común | `app.py`, `ui/common.*` y `ui/tokens.css` | Las dos |
 | Ventana del Cliente | `ui/client.*` | Cliente |
@@ -44,7 +44,7 @@ El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) n
 
 1. La ventana o la terminal crea un `ScanSession` con el síntoma elegido.
 2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En la ventana del Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico completo, las revisiones elegidas a mano y las del nivel Avanzado. La terminal del Técnico usa la misma función.
-3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón.
+3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón. Trabaja con una copia de los datos: si agota su tiempo, lo que escriba después no llega a las siguientes.
 4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
 5. El Técnico pasa el resultado a `explain.py`. Elige las causas con `cause.py` y, si hace falta, pregunta a otros DNS o abre los sitios propios con `compare.py`. La ventana y la terminal usan la misma función, así que dan la misma causa.
 

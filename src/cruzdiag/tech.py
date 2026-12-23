@@ -28,7 +28,7 @@ from cruzdiag import (
     startup,
 )
 from cruzdiag import temporary as temp
-from cruzdiag.model import Limits, Skipped, Step
+from cruzdiag.model import Limits, Step
 
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 # Every real check once. The network goes last: when one of its layers fails, the rest is
@@ -60,6 +60,8 @@ def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Seque
     Each network layer needs the ones before it. Without them, the scan could blame the wrong
     one, so choosing a layer also brings the earlier ones.
     """
+    if level not in settings.LEVELS:
+        raise ValueError("Unknown level")
     advanced = ADVANCED if level == "advanced" else ()
     every = (*advanced, *FULL)
     if symptom == "full":
@@ -67,6 +69,8 @@ def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Seque
     if symptom != "manual":
         if symptom in scan.SAMPLES:
             return ()
+        if symptom not in scan.PLANS:
+            raise ValueError("Unknown symptom")
         added = tuple(step for step in advanced if step.name in ADDED.get(symptom, ()))
         return (*added, *scan.PLANS[symptom])
     if unknown := set(names) - {step.name for step in every}:
@@ -154,6 +158,7 @@ class TechApi(app.Api):
     @app.reported
     def start_checks(self, symptom: str, names: list[str]) -> dict:
         """``names`` only counts when the checks are chosen by hand."""
+        self._need_consent()
         steps = plan(symptom, names, self._settings.level)
         if not steps:
             raise ValueError("There is nothing to check")
@@ -164,7 +169,8 @@ class TechApi(app.Api):
     @app.reported
     def explain(self) -> dict:
         """The causes and what goes with them. The names are only shown on screen."""
-        result, usage = self._current().result, self._usage
+        session, usage = self._current(), self._usage
+        result = session.result
         done = {check.name for check in result.checks if check.status != "skipped"}
         top = {}
         if usage and result.complete:
@@ -180,15 +186,11 @@ class TechApi(app.Api):
             "mechanical": found.mechanical,
             "clean": found.clean,
             "programs": top,
-            "closings": closings.programs(self._current().facts),
-            "startup": self._startup() if result.complete and "startup" in done else None,
+            "closings": closings.programs(session.facts),
+            "startup": startup.programs(session.facts)
+            if result.complete and "startup" in done
+            else None,
         }
-
-    def _startup(self) -> list[str] | None:
-        try:
-            return startup.names()
-        except Skipped:  # The result of the check already says so.
-            return None
 
     def _state(self) -> dict:
         session = self._current()
@@ -307,6 +309,8 @@ class TechApi(app.Api):
         if name not in {field.name for field in fields(Limits)}:
             raise ValueError("Unknown limit")
         try:
+            if not isinstance(texts, list) or not all(isinstance(t, str) for t in texts):
+                return {"ok": False, "wrong": 0}
             values = [int(text) for text in texts]
             Limits(**{name: tuple(values)})
         except ValueError:
@@ -326,11 +330,13 @@ class TechApi(app.Api):
         self, name: str, texts: list[str], clean: Callable[[str], str], most: int
     ) -> dict:
         """Save the lines that are not empty. ``wrong`` is the first one that does not work."""
+        if not isinstance(texts, list) or len(texts) > most:
+            return {"ok": False, "wrong": 0}
         cleaned = []
         for number, text in enumerate(texts[:most]):
             try:
                 cleaned.append(clean(text) if text.strip() else "")
-            except ValueError:
+            except (ValueError, AttributeError, TypeError):
                 return {"ok": False, "wrong": number}
         values = list(dict.fromkeys(filter(None, cleaned)))
         if name == "dns_servers" and not values:

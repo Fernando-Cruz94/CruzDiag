@@ -100,6 +100,23 @@ def test_router_of_the_real_adapter_wins_over_a_vpn():
     assert ready.facts["network"]["router"] == ROUTER
 
 
+def test_an_unrelated_adapter_cannot_supply_the_ip_or_router():
+    ready = context(
+        [adapter(), adapter(30)],
+        [address(index=30)],
+        [route("0.0.0.0"), route(index=30, metric=100)],
+    )
+    assert network.check_local_ip(ready).data == "no_address"
+    assert network.check_router(ready).data == "direct_connection"
+
+
+def test_invalid_router_response_is_skipped_before_ping(monkeypatch):
+    raw = {"adapters": [adapter()], "addresses": [address()], "routes": [route("invalid")]}
+    monkeypatch.setattr(Context, "run", lambda *a, **k: json.dumps(raw))
+    with pytest.raises(Skipped):
+        network.read_network(Context())
+
+
 @pytest.mark.parametrize(
     ("routes", "expected"),
     [

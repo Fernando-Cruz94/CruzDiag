@@ -4,7 +4,10 @@
 const SYMPTOMS = [["no_internet", "E774"], ["slow_pc", "EC4A"], ["low_disk", "EDA2"], ["apps_closing", "E71D"], ["no_audio", "E74F"], ["not_sure", "E897"]];
 
 const sample = (show = S.result.sample) => (show ? `<p class="sample">${t("app.sample")}</p>` : "");
-const found = ({ to_review: n, skipped }) => t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) + (skipped ? ` ${t("done.skipped", { n: skipped })}` : "");
+const found = ({ to_review: n, skipped }) => [
+  n || !skipped ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
+  skipped ? t("done.skipped", { n: skipped }) : "",
+].filter(Boolean).join(" ");
 
 /* On an offline PC, saving comes first because email cannot go out. */
 const share = (offline) => {
@@ -37,7 +40,7 @@ const CLIENT_SCREENS = {
     <p class="note">${t("incomplete.note")}</p><div class="acts">${button("retry", "incomplete.retry", { icon: ICON.retry, main: true })}${button("email", "done.email", { icon: ICON.mail })}${button("save", "done.save", { icon: ICON.save })}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` }),
 
   preview: () => ({ step: 3, settings: true, top: true, main: `${back()}${title("report.title")}<p class="note" style="margin-top:6px">${t("report.lead")}</p>
-    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${S.result.sample ? `<p class="st warning">${t("app.sample")}</p>` : ""}<p>${t("report.hidden")}</p>${S.result.problems.length ? `<p class="st warning">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
+    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${!S.result.complete ? `<p class="st warning">${t("incomplete.title")}. ${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>` : ""}${S.result.sample ? `<p class="st warning">${t("app.sample")}</p>` : ""}<p>${t("report.hidden")}</p>${S.result.problems.length ? `<p class="st warning">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
     <table><thead><tr><th>${t("report.check")}</th><th>${t("report.data")}</th><th>${t("report.result")}</th></tr></thead><tbody>${S.result.checks.map((c) =>
       `<tr><td>${t(`check.${c.name}`)}</td><td class="muted">${t(`data.${c.data}`, c.values)}</td><td><span class="st ${c.status}">${icon(ICON[c.status])}${t(`status.${c.status}`)}</span></td></tr>`).join("")}</tbody></table></section>
     <div class="acts fixed">${share(S.result.offline)}</div>${S.message ? message() : ""}` }),
@@ -59,7 +62,7 @@ const CLIENT_SCREENS = {
 
 const CLIENT_ACTIONS = {
   retry: start,
-  cancel: async () => { clearTimeout(timer); S.result = await api.cancel_scan(); edition.finished(); },
+  cancel: stopScan,
   email: async () => { const r = await api.send_email(); if (saved(r)) go(r.opened ? "email" : "fallback"); },
   copy: () => copy(boot.email, "fallback.copied"),
   preview: () => { S.back = S.screen; go("preview"); },

@@ -104,6 +104,15 @@ def test_a_locked_drive_is_left_out():
         disk.check_windows_disk(context(answer(("D", 500, 200, SATA))))
 
 
+@pytest.mark.parametrize(("size", "free"), [(0, 0), (10, 11), (10, -1), ("10", 1)])
+def test_one_odd_drive_does_not_hide_the_others(size, free):
+    raw = answer(("C", 500, 200, SATA), ("D", 500, 9, SATA))
+    raw["drives"].append({"DeviceID": "E:", "Size": size, "FreeSpace": free})
+    assert check(disk.check_windows_disk, raw).status == "ok"
+    found = check(disk.check_other_disks, raw)
+    assert (found.status, found.values["drive"]) == ("critical", "D")
+
+
 @pytest.mark.parametrize(
     ("media", "bus", "data"),
     [(3, SATA, "mechanical_disk"), (4, SATA, "solid_disk"), (0, NVME, "solid_disk")],

@@ -149,7 +149,7 @@ class Usage:
 
 def explained(api, monkeypatch, *checks, symptom="full", missing=0):
     """What the window shows after a finished scan with these results."""
-    monkeypatch.setattr(tech.startup, "names", lambda: ["Chat"])
+    monkeypatch.setattr(tech.startup, "programs", lambda facts: ["Chat"])
     api._session = scan.ScanSession(symptom, ())
     api._session.wait()
     api._session.result.checks, api._session.result.total = list(checks), len(checks) + missing

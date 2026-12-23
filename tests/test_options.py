@@ -45,6 +45,19 @@ def test_sites_are_added_and_removed(path):
 
 
 @pytest.mark.parametrize(
+    ("site", "shown"),
+    [
+        ("ftp://a.test", "ftp://a.test"),
+        ("https://user:secret@a.test", "[hidden]"),
+        ("https://a.test/?key=secret", "[hidden]"),
+    ],
+)
+def test_a_wrong_site_is_named_unless_it_can_have_a_password(path, site, shown):
+    answer = run(path, "--add-site", site)
+    assert answer.exit_code == 1 and shown in answer.output and "secret" not in answer.output
+
+
+@pytest.mark.parametrize(
     "options",
     [
         ("--dns-server", "dns.example.com"),

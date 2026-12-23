@@ -60,6 +60,7 @@ def test_windows_without_data_is_skipped(load, monkeypatch, name):
 
 
 def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
+    monkeypatch.setattr(performance.startup, "names", lambda: [])
     raw = {
         "drives": [{"DeviceID": "C:", "Size": 500 * GB, "FreeSpace": GB}],
         "partitions": [{"DiskNumber": 0, "Letter": "C"}],

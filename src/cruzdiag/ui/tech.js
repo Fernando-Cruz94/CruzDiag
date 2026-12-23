@@ -131,7 +131,7 @@ const counts = () => {
 };
 const summary = ({ complete, completed: done, total, to_review: n, skipped }) => [
   complete ? "" : `<b>${t("incomplete.title")}.</b> ${t("incomplete.count", { done, total })}`,
-  n || (complete && !S.found?.closed) ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
+  n || (complete && !skipped && !S.found?.closed) ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
   S.found?.closed ? t("tech.sites_closed", { n: S.found.closed }) : "",
   skipped ? t("done.skipped", { n: skipped }) : "",
   complete || S.result.problems.length ? "" : t("scan.stopped"),
@@ -287,8 +287,9 @@ const readSheet = guard(async () => {
 });
 /* The results are shown at once. Asking other DNS servers or opening the own sites takes longer. */
 const finished = async () => {
-  S.progress = await api.progress();
-  const result = S.result;
+  const id = generation, result = S.result, progress = await api.progress();
+  if (id !== generation || S.result !== result || S.screen !== "scanning") return;
+  S.progress = progress;
   S.found = null;
   S.open = new Set();
   go("results");
@@ -303,16 +304,17 @@ const newScan = (name) => { S.query = ""; choose(name); go("scan"); };
 const TECH_ACTIONS = {
   scan: () => newScan(""),
   results: show("results"),
-  device: () => { S.personal = null; go("device"); if (!S.sheet) readSheet(); },
-  refresh: () => { S.personal = null; readSheet(); },
+  device: () => { S.personalRequest = S.personal = null; go("device"); if (!S.sheet) readSheet(); },
+  refresh: () => { S.personalRequest = S.personal = null; readSheet(); },
   showPersonal: async () => {
+    const request = S.personalRequest = {};
     const facts = await api.personal_data();
-    if (S.screen !== "device") return;
+    if (S.screen !== "device" || S.personalRequest !== request) return;
     S.personal = facts;
     draw(false);
     focusOn("hidePersonal");
   },
-  hidePersonal: () => { S.personal = null; draw(false); focusOn("showPersonal"); },
+  hidePersonal: () => { S.personalRequest = S.personal = null; draw(false); focusOn("showPersonal"); },
   reports: async () => { S.blocked = false; S.preview = S.result ? await api.preview() : ""; go("reports"); },
   save: async () => {
     const r = await api.save_report();
@@ -340,7 +342,7 @@ const TECH_ACTIONS = {
   start: async () => { S.asking = false; S.result = null; await follow(await api.start_checks(S.symptom, [...S.picks])); },
   cancel: () => { S.asking = true; draw(false); focusOn("keep"); },
   keep: () => { S.asking = false; draw(false); focusOn("cancel"); },
-  stop: async () => { clearTimeout(timer); S.result = await api.cancel_scan(); await edition.finished(); },
+  stop: stopScan,
   back: () => go(S.back),
   copyCommand: async (target) => {
     try { await navigator.clipboard.writeText(target.previousElementSibling.textContent); } catch { return say(plain("app.copy_error"), true); }

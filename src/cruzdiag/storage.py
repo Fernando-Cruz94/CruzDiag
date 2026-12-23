@@ -4,13 +4,37 @@ A failure is written in the log with the name of the file, never its folder, whi
 of the user.
 """
 
+import _winapi
 import contextlib
+import ctypes
+import hashlib
 import logging
 import os
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
 log = logging.getLogger("cruzdiag")  # The same one as in ``crash``, which uses this module.
+
+
+LOCK_WAIT_MS = 5_000
+
+
+@contextlib.contextmanager
+def locked(path: Path, group: str) -> Iterator[None]:
+    """Share one Windows mutex per file, including across processes."""
+    key = hashlib.sha256(os.fsencode(os.path.normcase(path.absolute()))).hexdigest()
+    handle = _winapi.CreateMutexW(0, False, rf"Global\CruzDiag-{group}-{key}")
+    try:
+        # An abandoned mutex also gives us ownership. Replacement is atomic.
+        if _winapi.WaitForSingleObject(handle, LOCK_WAIT_MS) == _winapi.WAIT_TIMEOUT:
+            raise ctypes.WinError(1460)  # ERROR_TIMEOUT, in the user's language.
+        try:
+            yield
+        finally:
+            _winapi.ReleaseMutex(handle)
+    finally:
+        _winapi.CloseHandle(handle)
 
 
 def kind(error: Exception) -> str:
@@ -27,32 +51,36 @@ def _noted(name: str) -> Iterator[None]:
         raise
 
 
+@contextlib.contextmanager
+def _temporary(folder: Path, text: str) -> Iterator[Path]:
+    """Reserve a separate file for each writer, on the destination volume."""
+    folder.mkdir(parents=True, exist_ok=True)
+    # Not ``tempfile``: on Windows it retries almost forever if the folder denies writing.
+    temporary = folder / f".cruzdiag-{os.urandom(8).hex()}.tmp"
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        yield temporary
+    finally:
+        with contextlib.suppress(OSError):
+            temporary.unlink(missing_ok=True)
+
+
 def replace(path: Path, text: str) -> None:
-    """Write ``path``, or replace it if it exists."""
-    # With its own number, two open programs never write the same temporary.
-    temporary = path.with_name(f".{path.stem}-{os.getpid()}.tmp")
-    with _noted(path.name):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            temporary.write_text(text, encoding="utf-8")
-            os.replace(temporary, path)
-        except OSError:
-            with contextlib.suppress(OSError):  # The first error is the one that matters.
-                temporary.unlink(missing_ok=True)
-            raise
+    """Write atomically. A reader may briefly hold the destination open on Windows."""
+    with _noted(path.name), _temporary(path.parent, text) as temporary:
+        for attempt in range(3):
+            try:
+                os.replace(temporary, path)
+                return
+            except PermissionError as error:
+                if getattr(error, "winerror", None) != 32 or attempt == 2:
+                    raise
+                time.sleep(0.05)
 
 
 def save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
     """Write under a new name: an earlier file is never overwritten."""
-    with _noted(f"{stem}{suffix}"):
-        return _save_new(text, folder, stem, suffix)
-
-
-def _save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    temporary = folder / f".{stem}-{os.getpid()}.tmp"
-    try:
-        temporary.write_text(text, encoding="utf-8")
+    with _noted(f"{stem}{suffix}"), _temporary(folder, text) as temporary:
         number = 1
         while True:
             path = folder / (f"{stem}{suffix}" if number == 1 else f"{stem}-{number}{suffix}")
@@ -61,5 +89,3 @@ def _save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
                 return path
             except FileExistsError:
                 number += 1
-    finally:
-        temporary.unlink(missing_ok=True)

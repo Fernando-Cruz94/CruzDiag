@@ -24,6 +24,6 @@ La letra del disco se muestra. El nombre que le puso el usuario no se lee.
 
 - No cuenta los discos externos (USB, FireWire), las tarjetas SD ni los discos de red. El de Windows cuenta siempre.
 - No cuenta otros discos de menos de 32 GB: suelen ser de recuperación y el fabricante los deja casi llenos.
-- Un disco bloqueado con BitLocker no da su tamaño, así que no sale.
+- Un disco bloqueado con BitLocker no da su tamaño, así que no sale. Tampoco sale un disco con cifras imposibles, como tamaño 0 o más espacio libre que tamaño. Los demás se revisan igual; si es el de Windows, su revisión sale como "Omitida".
 - Si Windows no dice cómo está conectado un disco, se cuenta como interno.
 - No dice qué ocupa el espacio.

@@ -1,16 +1,12 @@
 """User settings, stored as JSON in the user's folder."""
 
-import _winapi
 import contextlib
-import ctypes
-import hashlib
 import ipaddress
 import json
 import os
 import re
 import shutil
 import threading
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -20,16 +16,16 @@ from platformdirs import user_config_path, user_documents_path
 from cruzdiag import storage
 from cruzdiag.crash import log
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
-from cruzdiag.model import Limits
+from cruzdiag.model import PUBLIC_IPS, Limits
 
 THEMES = ("dark", "light")
 LEVELS = ("basic", "advanced")
-DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
+DNS_SERVERS = PUBLIC_IPS
 MAX_SERVERS, MAX_SITES = 3, 5
 SAVING = threading.Lock()
-LOCK_WAIT_MS = 5_000
 TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
-UNREADABLE = (OSError, ValueError, TypeError, AttributeError)  # Missing or damaged.
+INVALID = (ValueError, TypeError, AttributeError, RecursionError)
+UNREADABLE = (OSError, *INVALID)  # Missing or damaged.
 
 
 @dataclass
@@ -56,6 +52,8 @@ class Settings:
             and self.level in LEVELS
             and isinstance(self.accepted, bool)
             and isinstance(self.reports_folder, str)
+            and "\0" not in self.reports_folder
+            and (not self.reports_folder or Path(self.reports_folder).is_absolute())
             and self._valid_tests()
         )
 
@@ -70,7 +68,7 @@ class Settings:
                 and self.dns_servers == [clean_server(text) for text in self.dns_servers]
                 and self.test_sites == [clean_site(text) for text in self.test_sites]
             )
-        except (ValueError, TypeError, AttributeError):
+        except INVALID:
             return False
 
 
@@ -98,12 +96,23 @@ def clean_server(text: str) -> str:
 def clean_site(text: str) -> str:
     """A web address without passwords, or ValueError. Without "http" it is a secure page."""
     text = text.strip()
+    if any(ord(char) < 32 for char in text):
+        raise ValueError("Invalid web address")
     parts = urlsplit(text if "://" in text else f"https://{text}")
     if parts.scheme not in ("http", "https") or "@" in parts.netloc or parts.query:
         raise ValueError(text)
     host = (parts.hostname or "").encode("idna").decode()
     if not re.fullmatch(r"[a-z0-9]([a-z0-9.-]*[a-z0-9])?", host):
         raise ValueError(text)
+    if (
+        parts.port == 0
+        or parts.netloc.endswith(":")
+        or len(host) > 253
+        or any(
+            not label or label.startswith("-") or label.endswith("-") for label in host.split(".")
+        )
+    ):
+        raise ValueError("Invalid web address")
     port = f":{parts.port}" if parts.port else ""
     # The address is also shown inside a command to copy, so odd signs are written as codes.
     return f"{parts.scheme}://{host}{port}{quote(unquote(parts.path))}"
@@ -125,26 +134,9 @@ def reports_folder(settings: Settings) -> Path:
 def prepare_folder(folder: Path) -> None:
     """Create the folder and check that files can be written there, or raise OSError."""
     folder.mkdir(parents=True, exist_ok=True)
-    trial = folder / f".cruzdiag-{os.getpid()}.tmp"
+    trial = folder / f".cruzdiag-{os.getpid()}-{threading.get_ident()}.tmp"
     trial.touch(exist_ok=False)
     trial.unlink()
-
-
-@contextlib.contextmanager
-def _locked(path: Path) -> Iterator[None]:
-    """Share one Windows mutex per settings file, including across processes."""
-    key = hashlib.sha256(os.fsencode(os.path.normcase(path.absolute()))).hexdigest()
-    handle = _winapi.CreateMutexW(0, False, rf"Global\CruzDiag-settings-{key}")
-    try:
-        # An abandoned mutex also gives us ownership. Replacement is atomic.
-        if _winapi.WaitForSingleObject(handle, LOCK_WAIT_MS) == _winapi.WAIT_TIMEOUT:
-            raise ctypes.WinError(1460)  # ERROR_TIMEOUT, in the user's language.
-        try:
-            yield
-        finally:
-            _winapi.ReleaseMutex(handle)
-    finally:
-        _winapi.CloseHandle(handle)
 
 
 def load(path: Path) -> tuple[Settings, bool]:
@@ -156,10 +148,10 @@ def load(path: Path) -> tuple[Settings, bool]:
     settings, damaged = Settings(), False
     try:
         # Windows can refuse a replacement while a reader has the file open.
-        with _locked(path):
+        with storage.locked(path, "settings"):
             try:
                 settings = _read(path)
-            except (ValueError, TypeError, AttributeError):
+            except INVALID:
                 with contextlib.suppress(OSError):  # The program must still open.
                     shutil.copyfile(path, damaged_copy(path))
                 raise
@@ -190,7 +182,7 @@ def save(settings: Settings, path: Path) -> None:
 
     One at a time: the window may ask for the next one before this one ends.
     """
-    with SAVING, _locked(path):
+    with SAVING, storage.locked(path, "settings"):
         own = asdict(settings)
         data = _merge(settings, own, path)
         storage.replace(path, json.dumps(data, indent=2))
@@ -205,7 +197,7 @@ def _merge(settings: Settings, own: dict, path: Path) -> dict:
         return own
     try:
         saved = asdict(_read(path))
-    except (FileNotFoundError, ValueError, TypeError, AttributeError):
+    except (FileNotFoundError, *INVALID):
         return own
     except OSError as error:
         log.warning("%s not read: %s", path.name, storage.kind(error))

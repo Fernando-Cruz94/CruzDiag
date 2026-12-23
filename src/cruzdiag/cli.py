@@ -36,7 +36,7 @@ from cruzdiag import (
     startup,
     tech,
 )
-from cruzdiag.model import Limits, Skipped
+from cruzdiag.model import Limits
 
 
 class Symptom(StrEnum):
@@ -166,7 +166,9 @@ def build(path: Path) -> typer.Typer:
             try:
                 site = settings.clean_site(text)
             except ValueError:
-                raise stop("tech.bad_site", value=text) from None
+                # These signs can come with a password or a key, so the text is not repeated.
+                shown = crash.HIDDEN if set(text) & set("@?#=") else text
+                raise stop("tech.bad_site", value=shown) from None
             if text in add:
                 sites[site] = None
             elif site in sites:
@@ -227,7 +229,7 @@ def build(path: Path) -> typer.Typer:
         show_closings(closings.programs(session.facts))
         if usage and result.complete:
             show_programs(usage)
-            show_startup()
+            show_startup(session.facts)
         if save:
             save_report(result)
         if not result.complete:
@@ -319,7 +321,7 @@ def build(path: Path) -> typer.Typer:
         if result.complete:
             found = result.to_review
             key = {0: "done.none", 1: "done.one"}.get(found, "done.many")
-            if found or not closed:
+            if found or (not closed and not result.count("skipped")):
                 say(texts[key].format(n=found), "yellow" if found else "")
             if closed:
                 say(texts["tech.sites_closed"].format(n=len(closed)), "yellow")
@@ -395,11 +397,10 @@ def build(path: Path) -> typer.Typer:
         Console().print(grid)
         say(texts["tech.closings_note"], "dim")
 
-    def show_startup() -> None:
+    def show_startup(facts: dict) -> None:
         """Only on screen, like the programs above."""
-        try:
-            names = startup.names()
-        except Skipped:  # The result of the check already says so.
+        names = startup.programs(facts)
+        if names is None:
             return
         say(f"\n{texts['tech.startup']}", "bold")
         for name in names or [texts["device.not_present"]]:

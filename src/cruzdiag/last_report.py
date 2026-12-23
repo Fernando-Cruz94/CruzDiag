@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from cruzdiag import storage
-from cruzdiag.scan import ScanResult
+from cruzdiag.scan import PLANS, ScanResult
 
 COUNTED = ("critical", "warning", "skipped")
 
@@ -36,14 +36,19 @@ def read(folder: Path) -> dict | None:
     try:
         data = json.loads(_file(folder).read_text("utf-8"))
         path = Path(data["path"])
-        if path.suffix != ".html" or not path.is_file():
+        if not path.is_absolute() or path.suffix != ".html" or not path.is_file():
+            return None
+        if data["symptom"] not in (*PLANS, "manual", "full") or type(data["complete"]) is not bool:
+            return None
+        counts = {status: data["counts"][status] for status in COUNTED}
+        if any(type(n) is not int or n < 0 for n in counts.values()):
             return None
         return {
-            "symptom": str(data["symptom"]),
+            "symptom": data["symptom"],
             "date": datetime.fromisoformat(data["date"]).isoformat(),
-            "complete": bool(data["complete"]),
-            "counts": {status: int(data["counts"][status]) for status in COUNTED},
+            "complete": data["complete"],
+            "counts": counts,
             "path": str(path),
         }
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         return None

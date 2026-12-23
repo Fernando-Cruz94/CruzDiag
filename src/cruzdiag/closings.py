@@ -34,7 +34,14 @@ $p = $e | Group-Object { $_.Properties[0].Value } -NoElement | Select-Object Nam
 
 
 def summarize(raw: dict) -> dict:
-    found = [(str(p["Name"]).strip(), int(p["Count"])) for p in raw["programs"]]
+    found = []
+    for row in windows.rows(raw, "programs"):
+        count = row["Count"]
+        if type(count) is not int or count < 1 or not isinstance(row["Name"], str):
+            raise ValueError("Invalid event group")
+        found.append((row["Name"].strip(), count))
+    if type(raw["days"]) not in (int, float) or raw["days"] < 0:
+        raise ValueError("Invalid event period")
     return {
         "days": max(1, min(DAYS, int(raw["days"]))),
         "programs": sorted(found, key=lambda program: (-program[1], program[0].casefold())),
