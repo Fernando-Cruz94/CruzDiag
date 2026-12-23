@@ -2,7 +2,7 @@
 
 import psutil
 
-from cruzdiag import disk, startup
+from cruzdiag import disk, restart, startup
 from cruzdiag.model import GB, Check, Context, Skipped, Step
 
 SECONDS = 10  # The processor jumps all the time: one reading would say nothing.
@@ -44,6 +44,7 @@ def check_processor(context: Context) -> Check:
 STEPS = (
     *(step for step in disk.STEPS if step.name in ("windows_disk", "disk_type")),
     startup.STEP,
+    restart.STEP,
     Step("memory", check_memory, seconds=0.1, limit=10),
     Step("processor", check_processor, seconds=SECONDS, limit=SECONDS + 10, cost="medium"),
 )

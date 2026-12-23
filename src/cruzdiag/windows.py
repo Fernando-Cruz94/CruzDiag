@@ -18,11 +18,17 @@ TO_JSON = r""" |
 """
 
 
-def read(context: Context, name: str, query: str, summarize: Callable[[dict], dict]) -> dict:
+def read(
+    context: Context,
+    name: str,
+    query: str,
+    summarize: Callable[[dict], dict],
+    timeout: float = 20,
+) -> dict:
     """Answer of ``query``. Windows is asked once per scan and ``name``, even if it fails."""
     if name not in context.facts:
         try:
-            context.facts[name] = _ask(context, name, query, summarize)
+            context.facts[name] = _ask(context, name, query, summarize, timeout)
         except Skipped as skipped:
             context.facts[name] = Skipped(skipped.reason)
     answer = context.facts[name]
@@ -31,10 +37,16 @@ def read(context: Context, name: str, query: str, summarize: Callable[[dict], di
     return answer
 
 
-def _ask(context: Context, name: str, query: str, summarize: Callable[[dict], dict]) -> dict:
+def _ask(
+    context: Context,
+    name: str,
+    query: str,
+    summarize: Callable[[dict], dict],
+    timeout: float,
+) -> dict:
     powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     output = context.run(
-        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", query], timeout=20
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", query], timeout=timeout
     )
     try:
         raw = json.loads(output)
@@ -60,6 +72,23 @@ def rows(raw: dict, key: str) -> list[dict]:
     if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
         raise TypeError("Expected a list of objects")
     return items
+
+
+def known(facts: dict, name: str, key: str) -> list:
+    """List inside an answer that a scan already has. Empty if Windows did not give it."""
+    answer = facts.get(name)
+    return [] if answer is None or isinstance(answer, Skipped) else answer[key]
+
+
+def exists(root: int, path: str) -> bool:
+    """Whether a registry key is there."""
+    try:
+        winreg.CloseKey(winreg.OpenKey(root, path))
+    except FileNotFoundError:
+        return False
+    except OSError as error:
+        raise Skipped("windows_no_answer") from error
+    return True
 
 
 def values(root: int, path: str) -> dict:

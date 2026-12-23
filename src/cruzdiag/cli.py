@@ -26,6 +26,8 @@ from cruzdiag import (
     closings,
     crash,
     device,
+    devices,
+    events,
     explain,
     i18n,
     identity,
@@ -33,6 +35,7 @@ from cruzdiag import (
     processes,
     report,
     scan,
+    services,
     settings,
     startup,
     tech,
@@ -233,7 +236,9 @@ def build(path: Path) -> typer.Typer:
         if found.servers:
             show_servers(found.servers)
         show_cause(result, found)
-        show_closings(closings.programs(session.facts))
+        failed = [(str(count), name) for name, count in closings.programs(session.facts)]
+        show_list("tech.closings", failed, "tech.closings_note")
+        show_windows(session.facts)
         if usage and result.complete:
             show_programs(usage)
             show_startup(session.facts)
@@ -370,7 +375,8 @@ def build(path: Path) -> typer.Typer:
         say(f"\n{texts[f'{root.key}.command']}")
         say(f"    {root.command}", "cyan")
         if others:
-            names = ", ".join(texts[f"check.{other.check}"] for other in others)
+            checks = dict.fromkeys(texts[f"check.{other.check}"] for other in others)
+            names = ", ".join(checks)
             say(f"\n{texts['root.also'].format(names=names)}", "yellow")
         note_mechanical(found)
 
@@ -393,16 +399,29 @@ def build(path: Path) -> typer.Typer:
                 say(texts["tech.top_none"])
         say(texts["tech.top_note"], "dim")
 
-    def show_closings(programs: list[tuple[str, int]]) -> None:
+    def show_list(title: str, rows: list[tuple[str, ...]], note: str = "") -> None:
         """Only on screen, like the programs above."""
-        if not programs:
+        if not rows:
             return
-        say(f"\n{texts['tech.closings']}", "bold")
+        say(f"\n{texts[title]}", "bold")
         grid = columns()
-        for name, count in programs:
-            grid.add_row(Text(str(count), justify="right"), Text(name))
+        for first, *others in rows:
+            grid.add_row(Text(first, justify="right"), *map(Text, others))
         Console().print(grid)
-        say(texts["tech.closings_note"], "dim")
+        if note:
+            say(texts[note], "dim")
+
+    def show_windows(facts: dict) -> None:
+        """Services, devices and errors that the Advanced level found."""
+        stopped = [(texts[f"tech.service_{s}"], name) for name, s in services.problems(facts)]
+        show_list("tech.services", stopped)
+        broken = [
+            (texts["tech.device_code"].format(n=n), name or texts["tech.device_unknown"], model)
+            for name, n, model in devices.problems(facts)
+        ]
+        show_list("tech.devices", broken, "tech.devices_note")
+        others = [(str(count), name) for name, count in events.unclassified(facts)]
+        show_list("tech.events", others, "tech.events_note")
 
     def show_startup(facts: dict) -> None:
         """Only on screen, like the programs above."""

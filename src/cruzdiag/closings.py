@@ -5,7 +5,7 @@ the technician edition shows them, on screen, and they never reach the report or
 """
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag.model import Check, Context, Step
 
 DAYS = 7
 REPEATED = 3  # Failures of the same program. One alone can happen on any PC.
@@ -60,8 +60,7 @@ def check_closings(context: Context) -> Check:
 
 def programs(facts: dict) -> list[tuple[str, int]]:
     """(name, failures) that a scan already read, the most first. It does not ask Windows."""
-    found = facts.get("closings")
-    return [] if found is None or isinstance(found, Skipped) else found["programs"][:TOP]
+    return windows.known(facts, "closings", "programs")[:TOP]
 
 
 STEP = Step("closings", check_closings, seconds=1, limit=25)

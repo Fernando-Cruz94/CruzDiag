@@ -12,6 +12,15 @@ top_none = "Ninguno destaca."
 top_note = "Cifras aproximadas. Solo salen aquí: no se guardan en el informe."
 closings = "Programas que fallaron"
 closings_note = "Cuántas veces falló o dejó de responder cada uno. Esta lista no se guarda en el informe."
+services = "Servicios con un problema"
+service_stopped = "Detenido"
+service_disabled = "Desactivado"
+devices = "Dispositivos con error"
+devices_note = "El código es el que muestra el Administrador de dispositivos; 28 significa que falta el driver. VEN y DEV, o VID y PID, son el fabricante y el modelo. ROOT es un dispositivo creado por un programa. Esta lista no se guarda en el informe."
+device_unknown = "Dispositivo sin nombre"
+device_code = "Código {n}"
+events = "Errores de Windows sin clasificar"
+events_note = "Origen, número y cuántas veces. CruzDiag no sabe si importan; un equipo sano tiene muchos. Esta lista no se guarda en el informe."
 device_help = "Muestra cómo es este equipo: sistema, modelo, memoria, discos, red. No cambia nada."
 personal_help = "Muestra también la dirección IP, la MAC y el número de serie."
 hide_names_help = "Oculta los nombres del equipo y del usuario, en pantalla y en el informe."
@@ -144,9 +153,17 @@ admin_declined = "Windows no abrió CruzDiag como administrador. Nada ha cambiad
 # Checks of the Advanced level.
 [check]
 disk_health = "Salud de los discos"
+events = "Errores importantes de Windows"
+services = "Servicios esenciales"
+devices = "Dispositivos con error"
+updates = "Actualizaciones pendientes"
 
 [doing]
 disk_health = "Mirando la salud de los discos…"
+events = "Buscando errores importantes en el registro de Windows…"
+services = "Mirando los servicios que Windows necesita…"
+devices = "Buscando dispositivos con error…"
+updates = "Buscando actualizaciones pendientes, sin conectarse…"
 
 [data]
 disk_failing = "Discos que avisan de que van a fallar: {n}"
@@ -154,6 +171,14 @@ disk_degraded = "Discos con un aviso de salud: {n}"
 disk_worn = "El disco más usado va por el {n} % de su vida prevista"
 disks_healthy = "Sin avisos. Discos revisados: {n}"
 health_unknown = "Los discos no informan de su salud"
+events_none = "Ninguno importante. Sin clasificar: {other}. Días revisados: {days}"
+events_found = "Disco: {disk}. Hardware: {hardware}. Pantallas azules: {blue}. Disco lento o cortado: {slow}. Apagados inesperados: {off}. Sin clasificar: {other}. Días revisados: {days}"
+services_fine = "Todos bien. Servicios revisados: {n}"
+services_wrong = "Detenidos: {stopped}. Desactivados: {off}"
+devices_fine = "Ninguno. Desactivados por alguien: {off}"
+devices_wrong = "Con error: {n} (sin driver: {driver}). Desactivados por alguien: {off}"
+updates_known = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. Días desde la última búsqueda: {days}"
+updates_no_date = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. No se sabe la fecha de la última búsqueda"
 needs_admin = "Necesita abrir CruzDiag como administrador"
 
 [device]
@@ -432,6 +457,95 @@ No repares ni desfragmentes el disco: el esfuerzo puede terminar de dañarlo.
 Confírmalo con la herramienta oficial del fabricante del disco.
 Cambia el disco. Si tiene garantía, pregunta al fabricante."""
 command = "Para ver la salud que Windows da a cada disco, ejecuta:"
+
+[events_disk]
+title = "Windows encontró errores en un disco"
+why = "El disco o sus archivos pueden estar dañados, y se puede perder lo que guarda."
+steps = """
+Copia ya los archivos importantes a otro disco, antes que nada.
+En el Visor de eventos, mira qué disco es. Si es externo, prueba otro cable y otro puerto.
+Mira la salud de los discos con CruzDiag abierto como administrador, y con la herramienta oficial del fabricante del disco.
+Si se repite en un disco interno, cámbialo."""
+command = "Para ver la salud que Windows da a cada disco, ejecuta:"
+
+[events_hardware]
+title = "Una pieza del equipo avisó de errores"
+why = "El procesador, la memoria o la placa avisan de un fallo. Puede causar pantallas azules y reinicios."
+steps = """
+Copia los archivos importantes.
+Quita cualquier overclocking, y comprueba que los ventiladores giran y que no hay polvo.
+Prueba la memoria con Diagnóstico de memoria de Windows. Esa prueba reinicia el equipo.
+Instala la última BIOS desde la página del fabricante. Si se repite, la pieza necesita una revisión técnica."""
+command = "Para ver cada error, con origen WHEA-Logger, abre el Visor de eventos con:"
+
+[events_blue]
+title = "Windows se detuvo con una pantalla azul"
+why = "Es un fallo grave de un driver, la memoria o el disco, y se pierde el trabajo sin guardar."
+steps = """
+En el Monitor de confiabilidad, mira la fecha y el código de cada una, y qué se instaló justo antes.
+Instala las actualizaciones pendientes de Windows, y los drivers desde la página del fabricante.
+Desconecta los dispositivos nuevos y prueba sin ellos.
+Si sigue igual, prueba la memoria con Diagnóstico de memoria de Windows. Esa prueba reinicia el equipo."""
+command = "Para ver cada fallo con su fecha, abre el Monitor de confiabilidad con:"
+
+[events_slow]
+title = "Un disco tarda demasiado o se corta"
+why = "Windows tuvo que esperar o intentarlo otra vez. El equipo puede congelarse un momento, y puede ser el principio de un fallo del disco."
+steps = """
+Copia los archivos importantes.
+En el Visor de eventos, mira qué disco es. Si es externo, prueba otro cable y otro puerto.
+En un equipo de escritorio, apágalo y revisa el cable del disco.
+Instala el driver de disco o almacenamiento desde la página del fabricante. Si se repite, revisa la salud del disco."""
+command = "Para ver cada aviso, abre el Visor de eventos con:"
+
+[events_off]
+title = "El equipo se apagó sin cerrar Windows"
+why = "Pasa con un corte de luz, la batería agotada, el calor o el botón pulsado mucho tiempo. Puede dañar los archivos abiertos."
+steps = """
+Pregunta si hubo un corte de luz o si alguien mantuvo pulsado el botón de encendido.
+Revisa el cargador, la batería y el cable de corriente. Prueba otro enchufe.
+Comprueba que los ventiladores giran y que el equipo no se calienta demasiado.
+Si vuelve a pasar sin motivo, revisa la fuente de alimentación."""
+command = "Para ver cada apagado con su fecha, abre el Monitor de confiabilidad con:"
+
+[services]
+title = "Un servicio que Windows necesita no funciona"
+why = "Sin él pueden fallar las actualizaciones, la red o los programas."
+steps = """
+Mira abajo qué servicios son.
+En Servicios, abre cada uno. Si está detenido, elige Automático y pulsa Iniciar. Si está desactivado, elige Manual.
+Si lo desactivó un programa o una regla de la empresa, pregunta antes de cambiarlo.
+Reinicia el equipo y revisa otra vez. Si se detiene de nuevo, analiza el equipo con el antivirus."""
+command = "Para ver los servicios, abre Servicios con:"
+
+[devices]
+title = "Un dispositivo no funciona bien"
+why = "Windows no puede usarlo, o solo usa una parte."
+steps = """
+Mira abajo qué dispositivo es. En el Administrador de dispositivos tiene una marca amarilla.
+Desconéctalo y conéctalo otra vez, si se puede, y reinicia el equipo.
+Instala su driver desde Windows Update o desde la página del fabricante. No uses páginas ni programas que ofrecen todos los drivers.
+Si quedó de un programa que ya no está, no hace daño."""
+command = "Para ver los dispositivos, abre el Administrador de dispositivos con:"
+
+[updates]
+title = "Windows no está al día"
+why = "Las actualizaciones corrigen fallos y problemas de seguridad."
+steps = """
+Copia los archivos importantes y conecta el cargador.
+En Windows Update, pulsa Buscar actualizaciones e instala lo que haya.
+Reinicia el equipo, aunque Windows no lo pida, y revisa otra vez.
+Si una falla, apunta su código de error."""
+command = "Para abrir Windows Update, ejecuta:"
+
+[pending_restart]
+title = "El equipo necesita un reinicio"
+why = "Hasta entonces hay una actualización a medias. Mientras tanto, el equipo puede ir lento o fallar."
+steps = """
+Guarda tu trabajo y cierra los programas.
+En el menú Inicio, elige Reiniciar. Apagar y encender no siempre es lo mismo.
+Espera a que termine, sin apagarlo, y revisa otra vez."""
+command = "Para ver qué está pendiente, abre Windows Update con:"
 
 [closings]
 title = "El mismo programa falla una y otra vez"

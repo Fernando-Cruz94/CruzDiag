@@ -68,6 +68,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
         "disks": [{"Number": 0, "BusType": 11}],
         "physical": [{"DeviceId": "0", "MediaType": 3, "BusType": 11}],
     }
+    monkeypatch.setattr(performance.restart.windows, "exists", lambda root, path: False)
     monkeypatch.setenv("SYSTEMDRIVE", "C:")
     monkeypatch.setattr(Context, "run", lambda *a, **k: json.dumps(raw))
     load(memory=90, processor=97)
@@ -78,6 +79,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
         ("windows_disk", "critical"),
         ("disk_type", "ok"),
         ("startup", "ok"),
+        ("pending_restart", "ok"),
         ("memory", "warning"),
         ("processor", "critical"),
     ]

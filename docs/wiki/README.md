@@ -24,10 +24,11 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 1. [Espacio en disco](espacio-en-disco.md), solo el disco de Windows
 2. [Tipo de disco](tipo-de-disco.md)
 3. [Programas de inicio](programas-de-inicio.md)
-4. [Memoria](memoria.md)
-5. [Procesador](procesador.md)
+4. [Reinicio pendiente](reinicio-pendiente.md)
+5. [Memoria](memoria.md)
+6. [Procesador](procesador.md)
 
-En el [nivel Avanzado](nivel-avanzado.md) se añade antes la [salud de los discos](salud-de-los-discos.md), solo en la edición Técnico.
+En el [nivel Avanzado](nivel-avanzado.md) se añaden antes la [salud de los discos](salud-de-los-discos.md) y los [errores de Windows](errores-de-windows.md), solo en la edición Técnico.
 
 **Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la edición Técnico [sí los muestra](programas-que-mas-consumen.md).
 
@@ -67,9 +68,19 @@ Se revisa en este orden. Si falla el servicio, las otras dos salen como **"No pr
 
 ## No lo sé
 
-Solo en la edición Cliente. Hace **todas** las revisiones de esta página una vez: 17 en total. Las de red van al final, para que un fallo de red no impida las demás. Si la red falla, avisa de que el correo podría no salir.
+Solo en la edición Cliente. Hace **todas** las revisiones de esta página una vez: 18 en total. Las de red van al final, para que un fallo de red no impida las demás. Si la red falla, avisa de que el correo podría no salir.
 
 **Tiempo:** unos 27 segundos. En el Técnico, su equivalente es el **diagnóstico completo** de la [ventana](ventana-del-tecnico.md).
+
+## Solo en el nivel Avanzado
+
+Solo en la edición Técnico. El [nivel Avanzado](nivel-avanzado.md) dice en qué síntoma va cada una:
+
+1. [Salud de los discos](salud-de-los-discos.md)
+2. [Errores importantes de Windows](errores-de-windows.md)
+3. [Servicios esenciales](servicios-esenciales.md)
+4. [Dispositivos con error](dispositivos-con-error.md)
+5. [Actualizaciones pendientes](actualizaciones-pendientes.md)
 
 ## Estados
 

@@ -23,6 +23,7 @@ MODULES = {
     "network",
     "performance",
     "report",
+    "restart",
     "scan",
     "settings",
     "startup",

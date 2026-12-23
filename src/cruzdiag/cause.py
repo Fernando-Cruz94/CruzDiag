@@ -9,6 +9,7 @@ It only reads the results of a scan. The commands are shown to be copied and nev
 
 from dataclasses import dataclass, replace
 
+from cruzdiag import events
 from cruzdiag.model import Check
 from cruzdiag.network import STEPS
 from cruzdiag.scan import ScanResult
@@ -37,6 +38,15 @@ COMMANDS = {
     "web_warning": "curl.exe -I https://www.microsoft.com",
     "own_site": "curl.exe -I ADDRESS",
     "disk_health": 'powershell -Command "Get-PhysicalDisk"',
+    "events_disk": 'powershell -Command "Get-PhysicalDisk"',
+    "events_hardware": "eventvwr.msc /c:System",
+    "events_blue": "perfmon /rel",
+    "events_slow": "eventvwr.msc /c:System",
+    "events_off": "perfmon /rel",
+    "services": "services.msc",
+    "devices": "devmgmt.msc",
+    "updates": "start ms-settings:windowsupdate",
+    "pending_restart": "start ms-settings:windowsupdate",
     "closings": "perfmon /rel",
     "windows_disk": "start ms-settings:storagesense",
     "other_disks": "explorer.exe shell:MyComputerFolder",
@@ -67,16 +77,24 @@ def find(result: ScanResult) -> Cause | None:
 
 
 def causes(result: ScanResult) -> list[Cause]:
-    """One cause per problem: each check of the PC, and only one for the whole network.
+    """One cause per problem of the PC, and only one for the whole network.
 
     The critical ones go first, in the order of the scan.
     """
     pc = [
-        Cause(check.name, check.name, COMMANDS[check.name], check.status)
+        Cause(key, check.name, COMMANDS[key], status)
         for check in _failed(result, [c for c in result.checks if c.name not in LAYERS])
+        for key, status in _problems(check)
     ]
     network = _network(result, [c for c in result.checks if c.name in LAYERS])
     return sorted([*pc, *network], key=lambda cause: cause.status != "critical")
+
+
+def _problems(check: Check) -> list[tuple[str, str]]:
+    """Cause and status. The log of Windows may have several problems, and each has its own fix."""
+    if check.name != "events":
+        return [(check.name, check.status)]
+    return [(f"events_{kind}", st) for kind, st in events.KINDS.items() if check.values[kind]]
 
 
 def _failed(result: ScanResult, checks: list[Check]) -> list[Check]:

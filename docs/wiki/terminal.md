@@ -24,7 +24,7 @@
 3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
 4. La [causa raíz o el problema principal](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
 5. Si falla el DNS, qué responden [otros servidores](dns.md). Si elegiste [sitios propios](sitios-de-prueba.md), cuáles abren.
-6. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing`, los [programas que fallaron](fallos-de-programas.md).
+6. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing`, los [programas que fallaron](fallos-de-programas.md). En el nivel Avanzado, los servicios y dispositivos con un problema y los errores sin clasificar.
 
 El idioma es el de los ajustes. Las direcciones de red salen ocultas, en pantalla y en el informe.
 

@@ -26,7 +26,7 @@ En "El equipo va lento", "Poco espacio en disco", "Programas que se cierran" y "
 Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos reglas a la vez:
 
 1. La red da **una** sola causa, con sus consecuencias.
-2. Cada revisión del equipo que falla es un problema aparte.
+2. Cada revisión del equipo que falla es un problema aparte. Los [errores de Windows](errores-de-windows.md) dan uno por cada tipo que aparece.
 3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. El primero es el principal.
 4. Un sitio propio que no abre es un problema más, pero solo si la red está bien.
 
@@ -52,6 +52,13 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Web | Certificado no aceptado | `timedate.cpl` |
 | Web | No abre ninguna página, o solo una | `curl.exe -I https://www.microsoft.com` |
 | Salud de los discos | Un disco puede fallar pronto | `powershell -Command "Get-PhysicalDisk"` |
+| Errores de Windows | Hay errores en un disco | `powershell -Command "Get-PhysicalDisk"` |
+| Errores de Windows | Una pieza avisó de errores, o un disco se corta | `eventvwr.msc /c:System` |
+| Errores de Windows | Hubo una pantalla azul o un apagado inesperado | `perfmon /rel` |
+| Servicios esenciales | Uno está detenido o desactivado | `services.msc` |
+| Dispositivos con error | Uno no funciona bien | `devmgmt.msc` |
+| Actualizaciones | Windows no está al día | `start ms-settings:windowsupdate` |
+| Reinicio pendiente | Windows espera un reinicio | `start ms-settings:windowsupdate` |
 | Fallos de programas | El mismo programa falla 3 veces o más | `perfmon /rel` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
 | Otros discos internos | Uno se queda sin espacio | `explorer.exe shell:MyComputerFolder` |

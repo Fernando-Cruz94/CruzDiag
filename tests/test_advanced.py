@@ -94,10 +94,17 @@ def names(*args):
 
 
 def test_the_level_decides_which_checks_there_are():
-    for symptom in ("full", "slow_pc"):
-        assert names(symptom, (), "advanced") == ["disk_health", *names(symptom)]
-    for symptom in ("no_internet", "low_disk", "apps_closing"):
-        assert names(symptom, (), "advanced") == names(symptom)
+    every = ["disk_health", "events", "services", "devices", "updates"]
+    added = {
+        "full": every,
+        "slow_pc": ["disk_health", "events"],
+        "apps_closing": ["events", "services"],
+        "no_internet": ["devices"],
+        "no_audio": ["devices"],
+        "low_disk": [],
+    }
+    for symptom, extra in added.items():
+        assert names(symptom, (), "advanced") == [*extra, *names(symptom)]
     assert names("manual", ["disk_health"], "advanced") == ["disk_health"]
     with pytest.raises(ValueError):
         tech.plan("manual", ["disk_health"])
@@ -109,7 +116,7 @@ def test_every_advanced_check_has_its_texts_and_its_cause():
         for step in tech.ADVANCED:
             for key in (f"check.{step.name}", f"doing.{step.name}"):
                 assert key in texts and key not in client
-            assert step.name in cause.COMMANDS
+            assert any(key.split("_")[0] == step.name.split("_")[0] for key in cause.COMMANDS)
     assert {name for added in tech.ADDED.values() for name in added} <= {
         step.name for step in tech.ADVANCED
     }
@@ -180,6 +187,7 @@ def test_the_terminal_option_wins_over_the_settings(tmp_path, monkeypatch):
     def shown(*options):
         # One quick check is enough besides the advanced one.
         monkeypatch.setitem(scan.PLANS, "slow_pc", (temporary.STEP,))
+        monkeypatch.setitem(tech.ADDED, "slow_pc", ("disk_health",))
         done = CliRunner().invoke(cli.build(path), ["scan", "slow-pc", *options])
         assert done.exit_code == 0, done.output
         return "Needs CruzDiag open as administrator" in done.output
