@@ -55,7 +55,8 @@ Si el archivo de ajustes está dañado, lo avisa y usa los valores predeterminad
 
 ## Límites
 
-- Si la ventana y la terminal están abiertas a la vez, se conservan los cambios de las dos. Si ambas cambian el mismo ajuste, vale el último que se guarda. La ventana muestra lo que cambió la terminal al abrirla de nuevo.
+- Si la ventana y la terminal guardan a la vez, Windows da turno a cada una. Se conservan los cambios de ambas. Cada límite se guarda por separado, así que cambiar el de memoria conserva el del procesador. Si ambas cambian el mismo ajuste, vale el último que se guarda.
+- La ventana muestra los cambios de la terminal al volver a abrirla. Si confirmas **Volver a los valores predeterminados**, también se restablecen los límites, servidores DNS y sitios que la terminal haya guardado desde que abriste la ventana.
 - Si el archivo trae opciones de una versión más nueva, se ignoran y las demás se conservan. Al guardar un cambio, esas opciones se pierden.
 - La ruta debe ser completa, como `D:\Informes`.
 - Si la carpeta desaparece después (por ejemplo, un USB desconectado), el ajuste no se borra.

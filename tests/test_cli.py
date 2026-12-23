@@ -1,3 +1,4 @@
+import errno
 import json
 import re
 import subprocess
@@ -153,6 +154,32 @@ cli.main()
         assert errors.read() == b""
     assert program.wait(timeout=60) == 1
     assert (tmp_path / "logs").is_dir() and not (tmp_path / "crashes").exists()
+
+
+def test_full_output_file_reports_the_error_on_stderr(tmp_path, monkeypatch, capsys):
+    class FullFile:
+        def reconfigure(self, **options):
+            pass
+
+        def write(self, text):
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        def fileno(self):
+            return 1
+
+    monkeypatch.setattr(crash, "start_log", lambda folder: None)
+    monkeypatch.setattr(crash, "default_folder", lambda: tmp_path)
+    monkeypatch.setattr(settings, "default_path", lambda: tmp_path / "settings.json")
+    monkeypatch.setattr(cli, "build", lambda path: lambda: print("output"))
+    monkeypatch.setattr(cli.os, "dup2", lambda source, target: None)
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", FullFile())
+        with pytest.raises(SystemExit) as stopped:
+            cli.main()
+    assert stopped.value.code == 1
+    (report,) = (tmp_path / "crashes").glob("*.json")
+    problem = json.loads(report.read_text("utf-8"))
+    assert problem["cause"] == "disk_full" and problem["code"] in capsys.readouterr().err
 
 
 def test_the_version_is_written_in_one_place():

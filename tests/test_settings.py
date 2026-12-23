@@ -1,4 +1,5 @@
 import json
+import multiprocessing
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -74,6 +75,60 @@ def test_two_open_programs_keep_the_changes_of_both(tmp_path):
     saved, _ = settings.load(path)
     assert (saved.dns_servers, saved.limits) == (["9.9.9.9"], {"memory": [70, 80]})
     assert (saved.theme, saved.language) == ("light", "es")
+
+
+def _save_theme(path, ready, start, finished):
+    window, _ = settings.load(path)
+    window.theme = "light"
+    ready.set()
+    assert start.wait(15)
+    settings.save(window, path)
+    finished.set()
+
+
+def test_simultaneous_saves_in_two_processes(tmp_path, monkeypatch):
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings(), path)
+    terminal, _ = settings.load(path)
+    terminal.dns_servers = ["9.9.9.9"]
+    ready, start, finished = (multiprocessing.Event() for _ in range(3))
+    window = multiprocessing.Process(target=_save_theme, args=(path, ready, start, finished))
+    replace = storage.replace
+
+    def pause_before_write(path, text):
+        # Let the other process try to save after our read but before our replacement.
+        start.set()
+        finished.wait(0.5)
+        replace(path, text)
+
+    monkeypatch.setattr(storage, "replace", pause_before_write)
+    window.start()
+    try:
+        assert ready.wait(15)
+        settings.save(terminal, path)
+        window.join(15)
+        assert window.exitcode == 0
+    finally:
+        if window.is_alive():
+            window.terminate()
+            window.join(5)
+    saved, _ = settings.load(path)
+    assert (saved.theme, saved.dns_servers) == ("light", ["9.9.9.9"])
+
+
+def test_limits_are_merged_individually_even_after_a_reset(tmp_path):
+    path = tmp_path / "settings.json"
+    (window, _), (terminal, _) = settings.load(path), settings.load(path)
+    terminal.limits["memory"] = [70, 80]
+    settings.save(terminal, path)
+    window.limits["processor"] = [65, 75]
+    settings.save(window, path)
+    assert settings.load(path)[0].limits == {"memory": [70, 80], "processor": [65, 75]}
+    settings.reset_tests(terminal)
+    settings.save(terminal, path)
+    window.limits["disk_gb"] = [30, 10]
+    settings.save(window, path)
+    assert settings.load(path)[0].limits == {"disk_gb": [30, 10]}
 
 
 def test_the_last_program_wins_when_both_change_the_same(tmp_path):
