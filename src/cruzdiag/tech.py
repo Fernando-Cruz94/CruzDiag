@@ -11,6 +11,7 @@ import webview
 from cruzdiag import (
     admin,
     app,
+    closings,
     crash,
     device,
     disk,
@@ -34,7 +35,14 @@ SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 # not tested, and that must not reach the checks of the PC.
 FULL = tuple(
     {
-        step.name: step for step in (*performance.STEPS, *disk.STEPS, temp.STEP, *network.STEPS)
+        step.name: step
+        for step in (
+            *performance.STEPS,
+            closings.STEP,
+            *disk.STEPS,
+            temp.STEP,
+            *network.STEPS,
+        )
     }.values()
 )
 # Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
@@ -172,6 +180,7 @@ class TechApi(app.Api):
             "mechanical": found.mechanical,
             "clean": found.clean,
             "programs": top,
+            "closings": closings.programs(self._current().facts),
             "startup": self._startup() if result.complete and "startup" in done else None,
         }
 

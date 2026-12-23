@@ -37,6 +37,7 @@ COMMANDS = {
     "web_warning": "curl.exe -I https://www.microsoft.com",
     "own_site": "curl.exe -I ADDRESS",
     "disk_health": 'powershell -Command "Get-PhysicalDisk"',
+    "closings": "perfmon /rel",
     "windows_disk": "start ms-settings:storagesense",
     "other_disks": "explorer.exe shell:MyComputerFolder",
     "memory": "taskmgr",

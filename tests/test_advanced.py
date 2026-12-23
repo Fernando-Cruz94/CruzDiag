@@ -95,7 +95,7 @@ def names(*args):
 def test_the_level_decides_which_checks_there_are():
     for symptom in ("full", "slow_pc"):
         assert names(symptom, (), "advanced") == ["disk_health", *names(symptom)]
-    for symptom in ("no_internet", "low_disk"):
+    for symptom in ("no_internet", "low_disk", "apps_closing"):
         assert names(symptom, (), "advanced") == names(symptom)
     assert names("manual", ["disk_health"], "advanced") == ["disk_health"]
     with pytest.raises(ValueError):

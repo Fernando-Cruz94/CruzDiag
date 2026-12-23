@@ -20,6 +20,7 @@ from rich.text import Text
 from cruzdiag import (
     __version__,
     cause,
+    closings,
     crash,
     device,
     explain,
@@ -41,6 +42,7 @@ class Symptom(StrEnum):
     NO_INTERNET = "no-internet"
     SLOW_PC = "slow-pc"
     LOW_DISK = "low-disk"
+    APPS_CLOSING = "apps-closing"
 
 
 class Level(StrEnum):
@@ -219,6 +221,7 @@ def build(path: Path) -> typer.Typer:
         if found.servers:
             show_servers(found.servers)
         show_cause(result, found)
+        show_closings(closings.programs(session.facts))
         if usage and result.complete:
             show_programs(usage)
             show_startup()
@@ -377,6 +380,17 @@ def build(path: Path) -> typer.Typer:
             else:
                 say(texts["tech.top_none"])
         say(texts["tech.top_note"], "dim")
+
+    def show_closings(programs: list[tuple[str, int]]) -> None:
+        """Only on screen, like the programs above."""
+        if not programs:
+            return
+        say(f"\n{texts['tech.closings']}", "bold")
+        grid = columns()
+        for name, count in programs:
+            grid.add_row(Text(str(count), justify="right"), Text(name))
+        Console().print(grid)
+        say(texts["tech.closings_note"], "dim")
 
     def show_startup() -> None:
         """Only on screen, like the programs above."""

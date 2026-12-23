@@ -10,6 +10,7 @@
 | `cruzdiag-tech scan` | Revisa "No hay internet" y muestra los resultados. No guarda ningún informe |
 | `cruzdiag-tech scan slow-pc` | Revisa "El equipo va lento" |
 | `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
+| `cruzdiag-tech scan apps-closing` | Revisa "Programas que se cierran" |
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
 | `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
 | `cruzdiag-tech device` | Muestra la [ficha del equipo](ficha-del-equipo.md) |
@@ -21,7 +22,7 @@
 3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
 4. La [causa raíz o el problema principal](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
 5. Si falla el DNS, qué responden [otros servidores](dns.md). Si elegiste [sitios propios](sitios-de-prueba.md), cuáles abren.
-6. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md).
+6. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing`, los [programas que fallaron](fallos-de-programas.md).
 
 El idioma es el de los ajustes. Los datos personales salen ocultos, en pantalla y en el informe.
 
@@ -46,5 +47,5 @@ Para quien lo use en un script:
 
 ## Límites
 
-- Los demás síntomas todavía dan resultados de ejemplo en la ventana, y aquí no se ofrecen.
+- "No hay sonido" todavía no revisa el equipo de verdad, y aquí no se ofrece.
 - El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.

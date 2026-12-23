@@ -10,6 +10,8 @@ top_memory = "Programs that use the most memory"
 top_processor = "Programs that use the most processor"
 top_none = "None stands out."
 top_note = "Approximate. Only shown here: it is not saved in the report."
+closings = "Programs that failed"
+closings_note = "How many times each one failed or stopped answering. This list is not saved in the report."
 device_help = "Show what this PC is like: system, model, memory, disks, network. It changes nothing."
 personal_help = "Also show the PC name, user, IP, MAC and serial number."
 startup = "Programs that start with Windows"
@@ -242,8 +244,9 @@ others = "Other problems"
 startup = "Programs that start with Windows: {n}"
 unsettled = "The router does not reply to the test. Some routers work but ignore it, and \"Internet by IP\" did not say which one it is. Scan both again."
 none_manual = "The checks that were done found no problems. If something still fails, run the full diagnosis or choose the symptom."
-none_full = "If something still fails, scan again while it happens. This scan does not detect overheating, or programs that close."
+none_full = "If something still fails, scan again while it happens. This scan does not detect overheating."
 none_slow_pc = "If the PC is still slow, scan again while it is slow. This scan does not detect overheating or a single slow program."
+none_apps_closing = "Windows recorded no repeated failures, and there is enough memory and space. If a program still closes, look for its own error message, and scan again right after it happens."
 none_low_disk = "There is enough space. If Windows still warns, check whether it means an external or a network drive."
 none_no_internet = "If the problem continues, try another browser, and another device on the same network."
 
@@ -428,6 +431,16 @@ Do not run disk repairs or defragment it: the effort can finish it off.
 Confirm it with the official tool of the disk maker.
 Replace the disk. If it still has a warranty, ask the maker."""
 command = "To see the health that Windows gives to each disk, run:"
+
+[closings]
+title = "The same program fails again and again"
+why = "Three failures or more in a few days are not normal, and unsaved work can be lost."
+steps = """
+Look below at which program fails the most, and update it.
+If it goes on, turn off its add-ons or extensions. Then repair or reinstall it, after saving its data.
+If several programs fail, install the pending Windows updates and restart the PC.
+If they still fail, test the memory of the PC with Windows Memory Diagnostic. That test restarts the PC."""
+command = "To see each failure with its date, open Reliability Monitor with:"
 
 [windows_disk]
 title = "The Windows disk is running out of space"

@@ -156,10 +156,11 @@ const pairs = (key, rows, note = "") => `<section><h2>${t(key)}</h2>${rows.lengt
 const answer = (good, key) => `<span class="st ${good ? "ok" : "warning"}">${icon(ICON[good ? "ok" : "warning"])}${t(key)}</span>`;
 const amount = (key) => ([name, value]) => [name, t(key, { n: value.toLocaleString(boot.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })];
 const extras = () => {
-  const { servers, sites, programs, startup } = S.found;
+  const { servers, sites, programs, closings, startup } = S.found;
   return [
     servers.length ? pairs("tech.dns_title", servers.map(([name, good]) => [name, answer(good, good ? "tech.dns_yes" : "tech.dns_no")])) : "",
     sites.length ? pairs("tech.sites", sites.map(([name, state]) => [name, answer(state === "open", `tech.site_${state}`)])) : "",
+    closings.length ? pairs("tech.closings", closings.map(([name, n]) => [name, esc(n)]), `<p class="muted">${t("tech.closings_note")}</p>`) : "",
     programs.memory || programs.processor ? `<div class="tops">${programs.memory ? pairs("tech.top_memory", programs.memory.map(amount("home.gb"))) : ""}${programs.processor ? pairs("tech.top_processor", programs.processor.map(amount("scan.percent"))) : ""}<p class="muted">${t("tech.top_note")}</p></div>` : "",
     startup?.length ? `<section>${details("startup", `<b>${t("root.startup", { n: startup.length })}</b>`, `<ul class="names">${startup.map((name) => `<li>${esc(name)}</li>`).join("")}</ul><p class="muted">${t("tech.startup_note")}</p>`)}</section>` : "",
   ].join("");

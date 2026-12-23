@@ -1,7 +1,7 @@
 """Scan engine. It knows nothing about the window: a terminal can use it the same way.
 
-"No internet", "Slow PC" and "Low disk space" check this PC. The other symptoms still give
-SAMPLE DATA (``SAMPLES``), and the window and the report say so.
+The symptoms in ``SAMPLES`` still give SAMPLE DATA, and the window and the report say so. The
+others check this PC.
 """
 
 import threading
@@ -10,7 +10,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import __version__, disk, network, performance, temporary
+from cruzdiag import __version__, closings, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
 from cruzdiag.model import Check, Context, Limits, Skipped, Step
 
@@ -30,11 +30,16 @@ PC_SAMPLE = (
     _sample("startup", "startup_apps", "ok", n=5),
     _sample("audio", "audio_running", "ok"),
 )
-SAMPLES = ("apps_closing", "no_audio", "not_sure")
+SAMPLES = ("no_audio", "not_sure")
 PLANS: dict[str, Sequence[Step]] = {
     "no_internet": network.STEPS,
     "slow_pc": performance.STEPS,
     "low_disk": (*disk.STEPS, temporary.STEP),
+    # Without memory or without space, programs close too.
+    "apps_closing": (
+        closings.STEP,
+        *(step for step in performance.STEPS if step.name in ("memory", "windows_disk")),
+    ),
     **dict.fromkeys(SAMPLES, PC_SAMPLE),
 }
 
@@ -183,6 +188,11 @@ class ScanSession:
             self._report(answer[0], step.name)
             return Check(step.name, "check_failed", "skipped")
         return answer[0]
+
+    @property
+    def facts(self) -> dict:
+        """What Windows answered. It may have names: only for the technician's screen."""
+        return self._context.facts
 
     def progress(self) -> dict:
         running = self._thread.is_alive()

@@ -13,6 +13,7 @@ NAMES = {"client": "CruzDiag.exe", "tech": "CruzDiag-Tech.exe"}
 # A new file is out of the client .exe until someone decides that the client needs it.
 MODULES = {
     "app",
+    "closings",
     "crash",
     "disk",
     "i18n",

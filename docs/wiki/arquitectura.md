@@ -24,7 +24,7 @@ Todas están en `src/cruzdiag/`.
 | Pieza | Archivos | Edición |
 | --- | --- | --- |
 | Motor | `scan.py` ejecuta las revisiones; `model.py` tiene sus piezas y los límites | Las dos |
-| Revisiones | `network.py`, `disk.py`, `performance.py`, `startup.py`, `temporary.py` | Las dos |
+| Revisiones | `network.py`, `disk.py`, `performance.py`, `startup.py`, `temporary.py`, `closings.py` | Las dos |
 | Datos de Windows | `windows.py` | Las dos |
 | Informe | `report.py` y `templates/` | Las dos |
 | Ajustes y textos | `settings.py`, `i18n.py` y `locales/` | Las dos |
@@ -48,7 +48,7 @@ El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) n
 4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
 5. El Técnico pasa el resultado a `explain.py`. Elige las causas con `cause.py` y, si hace falta, pregunta a otros DNS o abre los sitios propios con `compare.py`. La ventana y la terminal usan la misma función, así que dan la misma causa.
 
-Un `Check` solo guarda claves de texto, cantidades y letras de unidad. Así el informe no puede llevar un nombre ni una dirección.
+Un `Check` solo guarda claves de texto, cantidades y letras de unidad. Así el informe no puede llevar un nombre ni una dirección. Si el Técnico necesita ver nombres, los pide aparte, solo para la pantalla.
 
 ## La ventana
 

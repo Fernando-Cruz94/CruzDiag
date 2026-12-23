@@ -29,7 +29,7 @@ pick = "Elige una opción para continuar"
 time = "Unos {seconds} segundos"
 safe = "Nada cambiará en tu equipo."
 start = "Empezar"
-sample = "Versión de prueba: solo \"No hay internet\", \"El equipo va lento\" y \"Poco espacio en disco\" revisan este equipo. Las demás dan resultados de ejemplo."
+sample = "Versión de prueba: \"No hay sonido\" y \"No lo sé\" todavía dan resultados de ejemplo. Las demás revisan este equipo."
 
 [symptom]
 no_internet = "No hay internet"
@@ -68,6 +68,7 @@ other_disks = "Mirando los otros discos…"
 disk_type = "Mirando el tipo de disco…"
 temporary = "Mirando los archivos temporales…"
 startup = "Mirando los programas que arrancan con Windows…"
+closings = "Buscando programas que fallaron…"
 audio = "Mirando el sonido…"
 
 [check]
@@ -85,6 +86,7 @@ other_disks = "Otros discos internos"
 disk_type = "Tipo del disco de Windows"
 temporary = "Archivos temporales"
 startup = "Programas de inicio"
+closings = "Fallos de programas"
 audio = "Servicio de audio"
 
 [data]
@@ -122,6 +124,8 @@ type_unknown = "Windows no conoce el tipo"
 startup_apps = "Activados: {n}"
 temporary_mb = "Al menos {n} MB"
 temporary_gb = "Al menos {n} GB"
+closings_none = "Ninguno. Días revisados: {days}"
+closings_found = "Fallos: {n}. Máximo de un mismo programa: {most}. Días revisados: {days}"
 audio_running = "En marcha"
 
 [status]
