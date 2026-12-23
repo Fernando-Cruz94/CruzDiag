@@ -65,5 +65,7 @@
 - **"Programas que se cierran" ya revisa el equipo de verdad:** fallos de los últimos 7 días, espacio del disco de Windows y memoria. Avisa si el mismo programa falló 3 veces o más. Los nombres solo salen en la pantalla del Técnico, nunca en el informe. En la terminal: `cruzdiag-tech scan apps-closing`.
 - **El informe dice de qué equipo es:** nombre, usuario, marca y modelo, en pantalla, en el informe, en el nombre del archivo y en el asunto del correo. Una casilla oculta los nombres; en la terminal, `--hide-names`. Las direcciones de red y el número de serie siguen ocultos. El primer aviso lo explica, y quien ya lo aceptó lo ve una vez más.
 - **"No hay sonido" ya revisa el equipo de verdad:** servicio de audio, salida que usa Windows, y volumen o silencio. No lee el nombre de los dispositivos ni reproduce ningún sonido. En la terminal: `cruzdiag-tech scan no-audio`. El diagnóstico completo lo incluye.
-- **"No lo sé" ya revisa el equipo de verdad:** hace las 17 revisiones básicas en unos 27 segundos. **Ya no queda ningún resultado de ejemplo.**
+- **"No lo sé" ya revisa el equipo de verdad:** hace todas las revisiones básicas en unos 27 segundos. **Ya no queda ningún resultado de ejemplo.**
+- **Reinicio pendiente:** avisa si Windows espera un reinicio para terminar una actualización. Va en "El equipo va lento", "No lo sé" y el diagnóstico completo.
+- **Revisiones de Windows (Técnico, Avanzado):** errores importantes de los últimos 7 días, servicios esenciales, dispositivos con error y actualizaciones pendientes, sin conectarse a internet. Los errores que CruzDiag no conoce se cuentan como "Sin clasificar". Los nombres solo salen en pantalla, nunca en el informe.
 - Wiki en español de las seis revisiones y de los informes de fallo.

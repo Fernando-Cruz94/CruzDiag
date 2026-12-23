@@ -131,7 +131,7 @@ def test_a_pc_without_sound_still_checks_the_network(windows_says):
 def test_not_sure_does_every_basic_check_once():
     names = [step.name for step in scan.PLANS["not_sure"]]
     others = {s.name for key, steps in scan.PLANS.items() if key != "not_sure" for s in steps}
-    assert len(names) == len(set(names)) == 17 and set(names) == others
+    assert len(names) == len(set(names)) == 18 and set(names) == others
     assert not set(names) & {step.name for step in tech.ADVANCED}
 
 

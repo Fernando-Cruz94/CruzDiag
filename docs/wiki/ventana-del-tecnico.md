@@ -37,7 +37,7 @@ Cada revisión muestra su nivel y su costo:
 | Costo | Qué significa |
 | --- | --- |
 | Rápida | Termina en unos 4 segundos o menos |
-| Media | Tarda unos 10 segundos, o puede llegar a 20 en algunos equipos |
+| Media | Tarda unos 10 segundos, o bastante más en equipos lentos |
 | Lenta | Tarda más. Hoy no hay ninguna |
 
 Arriba se ve siempre cuántas revisiones hay y el tiempo estimado. El **buscador** filtra síntomas y revisiones, sin distinguir mayúsculas ni acentos. Lo que ya estaba elegido sigue elegido aunque el filtro lo oculte.
@@ -63,6 +63,9 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 | Otros servidores DNS | Si responden, solo cuando falla el [DNS](dns.md) del equipo |
 | Tus sitios | Si abren los [sitios propios](sitios-de-prueba.md), cuando se revisó la navegación web |
 | Programas que fallaron | Cuántas veces cada uno, si se revisaron los [fallos de programas](fallos-de-programas.md) |
+| Servicios con un problema | Cuáles y si están detenidos o desactivados, si se revisaron los [servicios esenciales](servicios-esenciales.md) |
+| Dispositivos con error | Su nombre, código y modelo, si se revisaron los [dispositivos](dispositivos-con-error.md) |
+| Errores de Windows sin clasificar | Los 5 que más se repiten, si se revisaron los [errores de Windows](errores-de-windows.md) |
 | Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
 | Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |
 | Registro del escaneo | La hora de cada resultado |
@@ -74,7 +77,7 @@ La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el
 - **Escaneo incompleto:** dice cuántas revisiones se hicieron y por qué se detuvo. Las que faltan dicen "No probada".
 - Las revisiones aparecen al momento. La causa puede tardar unos segundos más si hay que preguntar a otros servidores DNS o abrir tus sitios.
 
-**Privacidad:** los nombres de programas, sitios y servidores solo salen en pantalla. No van al informe ni al registro.
+**Privacidad:** los nombres de programas, servicios, dispositivos, sitios y servidores solo salen en pantalla. No van al informe ni al registro.
 
 **Ver informe** abre el informe de ese escaneo.
 

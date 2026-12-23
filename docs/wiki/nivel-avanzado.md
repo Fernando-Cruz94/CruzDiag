@@ -13,9 +13,13 @@
 
 | Revisión | Dónde | Necesita administrador |
 | --- | --- | --- |
-| [Salud de los discos](salud-de-los-discos.md) | "El equipo va lento", diagnóstico completo y a mano | Sí |
+| [Salud de los discos](salud-de-los-discos.md) | "El equipo va lento" | Sí |
+| [Errores importantes de Windows](errores-de-windows.md) | "El equipo va lento" y "Programas que se cierran" | No |
+| [Servicios esenciales](servicios-esenciales.md) | "Programas que se cierran" | No |
+| [Dispositivos con error](dispositivos-con-error.md) | "No hay internet" y "No hay sonido" | No |
+| [Actualizaciones pendientes](actualizaciones-pendientes.md) | Solo en los dos de abajo | No |
 
-Los demás síntomas hacen lo mismo en los dos niveles.
+Todas van también en el **diagnóstico completo** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
 
 ## El permiso de administrador
 

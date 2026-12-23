@@ -12,6 +12,15 @@ top_none = "None stands out."
 top_note = "Approximate. Only shown here: it is not saved in the report."
 closings = "Programs that failed"
 closings_note = "How many times each one failed or stopped answering. This list is not saved in the report."
+services = "Services with a problem"
+service_stopped = "Stopped"
+service_disabled = "Turned off"
+devices = "Devices with errors"
+devices_note = "The code is the one that Device Manager shows; 28 means that there is no driver. VEN and DEV, or VID and PID, are the maker and the model. ROOT is a device made by a program. This list is not saved in the report."
+device_unknown = "Device without a name"
+device_code = "Code {n}"
+events = "Unclassified errors of Windows"
+events_note = "Source, number and how many times. CruzDiag does not know if they matter; a healthy PC has many. This list is not saved in the report."
 device_help = "Show what this PC is like: system, model, memory, disks, network. It changes nothing."
 personal_help = "Also show the IP address, MAC address and serial number."
 hide_names_help = "Hide the names of the PC and the user, on screen and in the report."
@@ -144,9 +153,17 @@ admin_declined = "Windows did not open CruzDiag as administrator. Nothing has ch
 # Checks of the Advanced level.
 [check]
 disk_health = "Disk health"
+events = "Important Windows errors"
+services = "Essential services"
+devices = "Devices with errors"
+updates = "Pending updates"
 
 [doing]
 disk_health = "Looking at the health of the disks…"
+events = "Looking for important errors in the Windows log…"
+services = "Looking at the services that Windows needs…"
+devices = "Looking for devices with errors…"
+updates = "Looking for pending updates, without connecting…"
 
 [data]
 disk_failing = "Disks that expect to fail: {n}"
@@ -154,6 +171,14 @@ disk_degraded = "Disks with a health warning: {n}"
 disk_worn = "The most used disk is at {n}% of its expected life"
 disks_healthy = "No warnings. Disks checked: {n}"
 health_unknown = "The disks do not report their health"
+events_none = "None important. Unclassified: {other}. Days reviewed: {days}"
+events_found = "Disk: {disk}. Hardware: {hardware}. Blue screens: {blue}. Slow or cut disk: {slow}. Unexpected shutdowns: {off}. Unclassified: {other}. Days reviewed: {days}"
+services_fine = "All fine. Services checked: {n}"
+services_wrong = "Stopped: {stopped}. Turned off: {off}"
+devices_fine = "None. Turned off by someone: {off}"
+devices_wrong = "With an error: {n} (without a driver: {driver}). Turned off by someone: {off}"
+updates_known = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. Days since the last search: {days}"
+updates_no_date = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. The date of the last search is not known"
 needs_admin = "Needs CruzDiag open as administrator"
 
 [device]
@@ -432,6 +457,95 @@ Do not run disk repairs or defragment it: the effort can finish it off.
 Confirm it with the official tool of the disk maker.
 Replace the disk. If it still has a warranty, ask the maker."""
 command = "To see the health that Windows gives to each disk, run:"
+
+[events_disk]
+title = "Windows found errors on a disk"
+why = "The disk or its files may be damaged, and what is on it can be lost."
+steps = """
+Copy the important files to another disk now, before anything else.
+In Event Viewer, look at which disk it is. If it is external, try another cable and port.
+Look at the health of the disks with CruzDiag open as administrator, and with the official tool of the disk maker.
+If it repeats on an internal disk, replace it."""
+command = "To see the health that Windows gives to each disk, run:"
+
+[events_hardware]
+title = "A part of the PC reported errors"
+why = "The processor, the memory or the board warns of a fault. It can cause blue screens and restarts."
+steps = """
+Copy the important files.
+Take off any overclocking, and check that the fans turn and that there is no dust.
+Test the memory with Windows Memory Diagnostic. That test restarts the PC.
+Install the latest BIOS from the page of the PC maker. If it repeats, the part needs a technical check."""
+command = "To see each error, sources named WHEA-Logger, open Event Viewer with:"
+
+[events_blue]
+title = "Windows stopped with a blue screen"
+why = "It is a serious failure of a driver, the memory or the disk, and unsaved work is lost."
+steps = """
+In Reliability Monitor, look at the date and the code of each one, and at what was installed just before.
+Install the pending Windows updates, and the drivers from the page of the PC maker.
+Unplug new devices and try without them.
+If it goes on, test the memory with Windows Memory Diagnostic. That test restarts the PC."""
+command = "To see each failure with its date, open Reliability Monitor with:"
+
+[events_slow]
+title = "A disk takes too long or is cut off"
+why = "Windows had to wait or try again. The PC can freeze for a moment, and it can be the start of a disk failure."
+steps = """
+Copy the important files.
+In Event Viewer, look at which disk it is. If it is external, try another cable and port.
+On a desktop PC, turn it off and check the cable of the disk.
+Install the disk or storage driver from the page of the PC maker. If it repeats, check the health of the disk."""
+command = "To see each warning, open Event Viewer with:"
+
+[events_off]
+title = "The PC turned off without closing Windows"
+why = "It happens with a power cut, a flat battery, heat or a long press of the button. It can damage open files."
+steps = """
+Ask if there was a power cut or if someone held the power button.
+Check the charger, the battery and the power cable. Try another outlet.
+Check that the fans turn and that the PC does not get too hot.
+If it happens again without a reason, check the power supply."""
+command = "To see each shutdown with its date, open Reliability Monitor with:"
+
+[services]
+title = "A service that Windows needs is not working"
+why = "Without it, updates, the network or programs can fail."
+steps = """
+Look below at which services they are.
+In Services, open each one. For a stopped one, choose Automatic and press Start. For one that is turned off, choose Manual.
+If a program or a company rule turned it off, ask before you change it.
+Restart the PC and scan again. If it stops again, scan the PC with the antivirus."""
+command = "To see the services, open Services with:"
+
+[devices]
+title = "A device does not work well"
+why = "Windows cannot use it, or uses only a part of it."
+steps = """
+Look below at which device it is. In Device Manager it has a yellow mark.
+Unplug it and plug it in again, if you can, and restart the PC.
+Install its driver from Windows Update or from the page of the PC maker. Do not use pages or programs that offer every driver.
+If it is left from a program that is no longer there, it does no harm."""
+command = "To see the devices, open Device Manager with:"
+
+[updates]
+title = "Windows is not up to date"
+why = "The updates fix failures and security problems."
+steps = """
+Copy the important files and plug in the charger.
+In Windows Update, press Check for updates and install what is there.
+Restart the PC, even if Windows does not ask for it, and scan again.
+If one fails, write down its error code."""
+command = "To open Windows Update, run:"
+
+[pending_restart]
+title = "The PC needs a restart"
+why = "An update is half done until then. Meanwhile, the PC can be slow or fail."
+steps = """
+Save your work and close the programs.
+In the Start menu, choose Restart. Turning the PC off and on is not always the same.
+Wait until it ends, without turning it off, and scan again."""
+command = "To see what is pending, open Windows Update with:"
 
 [closings]
 title = "The same program fails again and again"
