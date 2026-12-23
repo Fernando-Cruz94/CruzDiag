@@ -116,6 +116,7 @@ class TechApi(app.Api):
     _technician = True
     _usage: processes.Usage | None = None  # Measures the programs during a scan.
     _reading = ""  # Part of the device sheet that is being read.
+    _advanced: scan.ScanSession | None = None  # Reads the advanced part of the sheet.
 
     @app.reported
     def set_theme(self, theme: str) -> dict:
@@ -168,6 +169,8 @@ class TechApi(app.Api):
         steps = plan(symptom, names, self._settings.level)
         if not steps:
             raise ValueError("There is nothing to check")
+        if self._advanced:  # It would make this scan slower.
+            self._advanced.cancel()
         measured = {"memory", "processor"} & {step.name for step in steps}
         self._usage = processes.Usage() if measured else None
         return self._start(symptom, steps, settings.limits(self._settings))
@@ -258,6 +261,32 @@ class TechApi(app.Api):
     @app.reported
     def device_reading(self) -> str:
         return self._reading
+
+    @app.reported
+    def start_advanced(self) -> dict:
+        """Read the advanced part of the sheet, which goes on after this answer."""
+        self._need_consent()
+        if self._advanced:
+            self._advanced.cancel()
+        self._advanced = device.start_advanced(
+            self._crashes.record, settings.limits(self._settings)
+        )
+        return self.advanced_facts()
+
+    @app.reported
+    def advanced_facts(self) -> dict:
+        """What the advanced part has so far."""
+        session = self._advanced
+        if session is None:
+            raise RuntimeError("The advanced part has not been started")
+        # The progress goes first: a fact that arrives in between is only shown a bit earlier.
+        return session.progress() | {
+            "groups": [
+                {"title": title, "facts": [asdict(fact) for fact in facts]}
+                for title, facts in device.advanced(session)
+            ],
+            "complete": session.result.complete,
+        }
 
     @app.reported
     def personal_data(self) -> list[dict]:

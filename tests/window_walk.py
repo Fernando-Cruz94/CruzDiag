@@ -59,6 +59,10 @@ def step(name: str, data: str, status: str, **values) -> Step:
     return Step(name, run, 1, 30)
 
 
+def step_now(name: str, data: str, status: str, **values) -> Step:
+    return Step(name, lambda context: Check(name, data, status, values), 1, 30)
+
+
 def broken(context):
     raise KeyError("invented")
 
@@ -217,6 +221,7 @@ class TechWalk(Walk):
         self.options()
         self.choices()
         self.levels()
+        self.advanced_sheet()
         self.scans()
         self.press("home", "home")
         self.until("S.pc && document.querySelectorAll('#pc dt').length === 6")
@@ -376,6 +381,24 @@ class TechWalk(Walk):
         self.press("home", "home", "left")
         self.press("device", "device", "hidden_again")
 
+    def advanced_sheet(self) -> None:
+        """The advanced part arrives below what the sheet already had."""
+        self.click("[name=level][value=advanced]")
+        self.until("S.home.level === 'advanced'")
+        reading.clear()
+        self.js("S.advanced = null")
+        self.click("[data-do=device]")
+        self.until("document.querySelectorAll('.facts-group tr').length === 3")
+        self.see("reading_advanced", "device")
+        reading.set()
+        self.until("S.advanced.complete && !S.readingAdvanced")
+        self.see("device_advanced", "device")
+        self.press("scan", "scan", "advanced")
+        self.click("[name=level][value=basic]")
+        self.until("S.home.level === 'basic'")
+        self.press("device", "device", "basic_again")
+        self.press("scan", "scan")
+
     def report(self) -> None:
         """The preview, a folder where it cannot be saved, and another one."""
         self.press("reports", "reports")
@@ -515,6 +538,21 @@ def tech_window(folder: Path) -> webview.Window:
         reading.wait(20)
         return device.Sheet(datetime(2026, 1, 2, 3, 4), sheet)
 
+    def slow(context):
+        reading.wait(20)
+        return Check("updates", "windows_no_answer", "skipped")
+
+    off = {"off": 3, "total": 3}
+    device.ADVANCED = (
+        (
+            "device.security",
+            (
+                step_now("disk_health", "needs_admin", "skipped"),
+                step_now("firewall", "firewall_off", "warning", **off),
+            ),
+        ),
+        ("device.windows", (Step("updates", slow, 5, 30),)),
+    )
     tech.device.read = read
     tech.admin.is_admin = tech.admin.open_again = lambda: False
     tech.ask_folder = lambda start: str(folder / "chosen")

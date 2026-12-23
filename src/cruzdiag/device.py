@@ -14,7 +14,20 @@ from datetime import datetime
 
 import psutil
 
-from cruzdiag import disk, identity, performance, windows
+from cruzdiag import (
+    devices,
+    disk,
+    events,
+    firmware,
+    health,
+    identity,
+    performance,
+    scan,
+    security,
+    startup,
+    updates,
+    windows,
+)
 from cruzdiag.crash import Problem, log
 from cruzdiag.identity import clean
 from cruzdiag.model import Check, Context, Limits, Skipped
@@ -48,6 +61,12 @@ $n = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=TRUE' 
     + windows.TO_JSON
 )
 PERSONAL = ("device.ip", "device.mac", "device.serial")
+LIMIT = 25  # Seconds for each part. Windows has 20 to answer a question.
+# Only in the Advanced level, below the rest. They are the same checks of a scan.
+ADVANCED = (
+    ("device.security", (health.STEP, *security.STEPS, *firmware.STEPS)),
+    ("device.windows", (events.STEP, devices.STEP, startup.STEP, updates.STEP)),
+)
 
 
 @dataclass(frozen=True)
@@ -84,7 +103,7 @@ def read(
         doing(name)
         started = time.monotonic()
         try:
-            facts = run(context)
+            facts = scan.attempt(run, context, LIMIT)
             sheet.facts += facts
             status = ",".join(sorted({fact.status or "ok" for fact in facts}))
         except Skipped as skipped:
@@ -99,6 +118,29 @@ def read(
     if not personal:
         sheet.facts += [Fact(name, "device.hidden") for name in PERSONAL]
     return sheet
+
+
+def start_advanced(
+    record: Callable[[Exception, str], Problem] | None = None, limits: Limits | None = None
+) -> scan.ScanSession:
+    """Read the advanced part. It takes longer, so it goes on while the rest is on screen."""
+    steps = [step for _, group in ADVANCED for step in group]
+    return scan.ScanSession("device", steps, record, limits)
+
+
+def advanced(session: scan.ScanSession) -> list[tuple[str, list[Fact]]]:
+    """What is known so far: the title of each group and its facts."""
+    checks = {check.name: _from_check(check) for check in list(session.result.checks)}
+    found = []
+    for title, steps in ADVANCED:
+        facts = [checks[step.name] for step in steps if step.name in checks]
+        if title == "device.security":  # A check cannot hold the version, which is text.
+            for maker, version in firmware.bios(session.facts):
+                name = f"{maker} {version}".strip()
+                facts.append(Fact("tech.bios", "device.is", {"name": name}))
+        if facts:
+            found.append((title, facts))
+    return found
 
 
 def _ask(context: Context, part: str) -> list[dict]:

@@ -252,6 +252,9 @@ def build(path: Path) -> typer.Typer:
         personal: Annotated[
             bool, typer.Option("--show-personal", help=texts["tech.personal_help"])
         ] = False,
+        level: Annotated[
+            Level, typer.Option("--level", help=texts["tech.level_help"])
+        ] = saved_level,
     ) -> None:
         console = Console()
         with console.status("") as status:
@@ -263,8 +266,39 @@ def build(path: Path) -> typer.Typer:
             )
         say(texts["device.title"], "bold")
         say(texts["device.taken"].format(date=f"{sheet.taken_at:%Y-%m-%d %H:%M}") + "\n")
+        show_facts(sheet.facts)
+        problems = sheet.problems
+        if level is Level.ADVANCED:
+            problems = problems + show_advanced()
+        if personal:
+            say(f"\n{texts['device.personal_shown']}", "yellow")
+        else:
+            say(f"\n{texts['device.personal_hidden']}", "dim")
+        show_problems(problems)
+
+    def show_advanced() -> list[crash.Problem]:
+        """The advanced part of the sheet, when it is complete. Ctrl+C stops it."""
+        session = device.start_advanced(
+            crash.CrashLog(path.parent).record, settings.limits(current)
+        )
+        with Console().status("") as status:
+            try:
+                while (progress := session.progress())["running"]:
+                    name = texts["check." + progress["current"]]
+                    left = texts["scanning.left"].format(seconds=progress["seconds_left"])
+                    status.update(f"{texts['device.reading'].format(name=name)} {left}")
+                    time.sleep(0.2)
+            except KeyboardInterrupt:
+                session.cancel()
+                raise
+        for title, facts in device.advanced(session):
+            say(f"\n{texts[title]}", "bold")
+            show_facts(facts)
+        return session.result.problems
+
+    def show_facts(facts: list[device.Fact]) -> None:
         grid = columns()
-        for fact in sheet.facts:
+        for fact in facts:
             grid.add_row(
                 Text(texts[fact.name]),
                 Text(texts[fact.data].format(**fact.values)),
@@ -273,12 +307,7 @@ def build(path: Path) -> typer.Typer:
                     COLORS.get(fact.status, "dim"),
                 ),
             )
-        console.print(grid)
-        if personal:
-            say(f"\n{texts['device.personal_shown']}", "yellow")
-        else:
-            say(f"\n{texts['device.personal_hidden']}", "dim")
-        show_problems(sheet.problems)
+        Console().print(grid)
 
     def follow(session: scan.ScanSession) -> None:
         """Show the results as they arrive. Ctrl+C stops the scan and keeps what is done."""
