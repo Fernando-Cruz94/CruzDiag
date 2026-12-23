@@ -58,6 +58,10 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Servicios esenciales | Uno está detenido o desactivado | `services.msc` |
 | Dispositivos con error | Uno no funciona bien | `devmgmt.msc` |
 | Actualizaciones | Windows no está al día | `start ms-settings:windowsupdate` |
+| Antivirus | No hay ninguno activo, está en pausa o atrasado | `start windowsdefender://threat` |
+| Firewall | Está desactivado o detenido, sin otro activo | `firewall.cpl` |
+| BitLocker | La protección está suspendida | `control.exe /name Microsoft.BitLockerDriveEncryption` |
+| TPM | Tiene un error | `tpm.msc` |
 | Reinicio pendiente | Windows espera un reinicio | `start ms-settings:windowsupdate` |
 | Fallos de programas | El mismo programa falla 3 veces o más | `perfmon /rel` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |

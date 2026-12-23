@@ -17,12 +17,14 @@ from cruzdiag import (
     devices,
     events,
     explain,
+    firmware,
     health,
     i18n,
     last_report,
     processes,
     report,
     scan,
+    security,
     services,
     settings,
     startup,
@@ -33,11 +35,19 @@ from cruzdiag.model import Limits, Step
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 FULL = scan.EVERY
 # Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
-ADVANCED = (health.STEP, events.STEP, services.STEP, devices.STEP, updates.STEP)
+ADVANCED = (
+    health.STEP,
+    events.STEP,
+    services.STEP,
+    devices.STEP,
+    updates.STEP,
+    *security.STEPS,
+    *firmware.STEPS,
+)
 # Which of them each symptom adds. The full diagnosis adds them all.
 ADDED = {
-    "no_internet": ("devices",),
-    "slow_pc": ("disk_health", "events"),
+    "no_internet": ("devices", "antivirus", "firewall"),
+    "slow_pc": ("disk_health", "events", "antivirus"),
     "apps_closing": ("events", "services"),
     "no_audio": ("devices",),
 }
@@ -186,6 +196,7 @@ class TechApi(app.Api):
             "services": services.problems(session.facts),
             "devices": devices.problems(session.facts),
             "events": events.unclassified(session.facts),
+            "bios": firmware.bios(session.facts),
             "startup": startup.programs(session.facts)
             if result.complete and "startup" in done
             else None,

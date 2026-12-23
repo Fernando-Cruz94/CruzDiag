@@ -472,6 +472,7 @@ def tech_window(folder: Path) -> webview.Window:
     tech.events.unclassified = lambda facts: [
         ("Microsoft-Windows-Windows Firewall With Advanced Security (2042)", 1234)
     ]
+    tech.firmware.bios = lambda facts: [("An invented BIOS maker with a long name", "F.42 Rev.A")]
     tech.startup.programs = lambda facts: [f"Invented program {n}" for n in range(12)]
     compare.ask_servers = ask_servers
     compare.open_sites = lambda sites: dict.fromkeys(sites, "no_name")

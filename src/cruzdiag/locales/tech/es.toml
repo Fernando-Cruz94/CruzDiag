@@ -21,6 +21,8 @@ device_unknown = "Dispositivo sin nombre"
 device_code = "Código {n}"
 events = "Errores de Windows sin clasificar"
 events_note = "Origen, número y cuántas veces. CruzDiag no sabe si importan; un equipo sano tiene muchos. Esta lista no se guarda en el informe."
+bios = "Versión de la BIOS"
+bios_note = "Compárala con la más nueva en la página del fabricante del equipo. Esta versión no se guarda en el informe."
 device_help = "Muestra cómo es este equipo: sistema, modelo, memoria, discos, red. No cambia nada."
 personal_help = "Muestra también la dirección IP, la MAC y el número de serie."
 hide_names_help = "Oculta los nombres del equipo y del usuario, en pantalla y en el informe."
@@ -157,6 +159,11 @@ events = "Errores importantes de Windows"
 services = "Servicios esenciales"
 devices = "Dispositivos con error"
 updates = "Actualizaciones pendientes"
+antivirus = "Antivirus"
+firewall = "Firewall"
+bitlocker = "Cifrado del disco (BitLocker)"
+tpm = "TPM y Secure Boot"
+bios = "BIOS"
 
 [doing]
 disk_health = "Mirando la salud de los discos…"
@@ -164,6 +171,11 @@ events = "Buscando errores importantes en el registro de Windows…"
 services = "Mirando los servicios que Windows necesita…"
 devices = "Buscando dispositivos con error…"
 updates = "Buscando actualizaciones pendientes, sin conectarse…"
+antivirus = "Mirando el antivirus…"
+firewall = "Mirando el firewall…"
+bitlocker = "Mirando el cifrado de los discos…"
+tpm = "Mirando el TPM y Secure Boot…"
+bios = "Mirando la BIOS…"
 
 [data]
 disk_failing = "Discos que avisan de que van a fallar: {n}"
@@ -179,6 +191,24 @@ devices_fine = "Ninguno. Desactivados por alguien: {off}"
 devices_wrong = "Con error: {n} (sin driver: {driver}). Desactivados por alguien: {off}"
 updates_known = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. Días desde la última búsqueda: {days}"
 updates_no_date = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. No se sabe la fecha de la última búsqueda"
+antivirus_active = "Hay un antivirus de otro fabricante activo"
+antivirus_outdated = "Activo, pero con las definiciones atrasadas"
+antivirus_none = "No hay ninguno activo"
+antivirus_paused = "La protección en tiempo real está desactivada"
+defender_days = "Microsoft Defender está activo. Días desde sus últimas definiciones: {days}"
+firewall_on = "Activado en todos los tipos de red"
+firewall_off = "Desactivado en {off} de {total} tipos de red"
+firewall_stopped = "El firewall de Windows está detenido"
+firewall_other = "Hay un firewall de otro fabricante activo"
+bitlocker_drives = "Unidades protegidas: {on}. Sin proteger: {off}. Con la protección suspendida: {paused}. Sin datos: {unknown}"
+tpm_secure = "TPM {major}.{minor}. Secure Boot: activado"
+tpm_open = "TPM {major}.{minor}. Secure Boot: desactivado o no disponible"
+no_tpm_secure = "TPM: desactivado o no disponible. Secure Boot: activado"
+no_tpm_open = "TPM: desactivado o no disponible. Secure Boot: desactivado o no disponible"
+tpm_error_secure = "TPM con un error (código {code}). Secure Boot: activado"
+tpm_error_open = "TPM con un error (código {code}). Secure Boot: desactivado o no disponible"
+bios_date = "Fecha (año-mes-día): {year}-{month}-{day}"
+bios_no_date = "No se sabe su fecha"
 needs_admin = "Necesita abrir CruzDiag como administrador"
 
 [device]
@@ -537,6 +567,46 @@ En Windows Update, pulsa Buscar actualizaciones e instala lo que haya.
 Reinicia el equipo, aunque Windows no lo pida, y revisa otra vez.
 Si una falla, apunta su código de error."""
 command = "Para abrir Windows Update, ejecuta:"
+
+[antivirus]
+title = "El antivirus no protege del todo el equipo"
+why = "Sin un antivirus activo y al día, un virus puede entrar sin que nadie lo note."
+steps = """
+Abre Seguridad de Windows y mira Protección contra virus y amenazas.
+Si hay un antivirus de otro fabricante, ábrelo: puede estar caducado o en pausa. Renuévalo, o desinstálalo para que Microsoft Defender ocupe su lugar.
+Activa la protección en tiempo real y pulsa Buscar actualizaciones.
+Si se desactiva solo otra vez, o el equipo es de una empresa, pregunta antes de seguir. Un virus también puede desactivarlo."""
+command = "Para abrir Seguridad de Windows, ejecuta:"
+
+[firewall]
+title = "El firewall de Windows está desactivado"
+why = "Bloquea las conexiones que nadie pidió. Sin él, otros aparatos de la red pueden llegar a este equipo."
+steps = """
+Pregunta si alguien lo desactivó a propósito, por un programa, un juego o una regla de la empresa.
+En la ventana del firewall, elige Activar o desactivar el Firewall de Windows Defender y actívalo en todos los tipos de red.
+Si un programa deja de funcionar, permite solo ese programa. No desactives todo el firewall.
+Si no se activa, abre Servicios y comprueba que Firewall de Windows Defender está en marcha."""
+command = "Para abrir el firewall, ejecuta:"
+
+[bitlocker]
+title = "La protección de un disco cifrado está suspendida"
+why = "El disco está cifrado, pero su clave no está protegida. Cualquiera que tenga el disco podría leerlo."
+steps = """
+Pregunta si hay una actualización de la BIOS o de Windows a medias. Para eso se suspende a propósito, y suele volver tras reiniciar.
+Antes que nada, comprueba que la clave de recuperación está guardada fuera de este equipo.
+Reinicia el equipo y revisa otra vez.
+Si sigue suspendida, elige Reanudar protección."""
+command = "Para abrir BitLocker, ejecuta:"
+
+[tpm]
+title = "El chip de seguridad (TPM) tiene un error"
+why = "Windows lo usa para BitLocker, el PIN y la huella. Con un error, pueden fallar."
+steps = """
+Antes que nada, guarda la clave de recuperación de BitLocker fuera de este equipo.
+Apaga el equipo del todo, espera un minuto y enciéndelo.
+Instala las actualizaciones pendientes y la última BIOS desde la página del fabricante.
+No borres el TPM sin la clave de recuperación: se podrían perder los archivos de un disco cifrado."""
+command = "Para ver el estado del TPM, ejecuta:"
 
 [pending_restart]
 title = "El equipo necesita un reinicio"

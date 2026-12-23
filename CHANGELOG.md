@@ -68,4 +68,5 @@
 - **"No lo sé" ya revisa el equipo de verdad:** hace todas las revisiones básicas en unos 27 segundos. **Ya no queda ningún resultado de ejemplo.**
 - **Reinicio pendiente:** avisa si Windows espera un reinicio para terminar una actualización. Va en "El equipo va lento", "No lo sé" y el diagnóstico completo.
 - **Revisiones de Windows (Técnico, Avanzado):** errores importantes de los últimos 7 días, servicios esenciales, dispositivos con error y actualizaciones pendientes, sin conectarse a internet. Los errores que CruzDiag no conoce se cuentan como "Sin clasificar". Los nombres solo salen en pantalla, nunca en el informe.
+- **Seguridad y hardware (Técnico, Avanzado):** antivirus, firewall, cifrado del disco (BitLocker), TPM con Secure Boot y BIOS, sin permiso de administrador. Avisa si nada protege el equipo, si las definiciones tienen más de 7 días, si el firewall está desactivado, si BitLocker está suspendido o si el TPM tiene un error. Lo demás es solo información. La versión de la BIOS solo sale en pantalla.
 - Wiki en español de las seis revisiones y de los informes de fallo.
