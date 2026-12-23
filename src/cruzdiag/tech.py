@@ -1,6 +1,7 @@
 """Technician window. The client edition does not include this module."""
 
 import os
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -8,11 +9,13 @@ from pathlib import Path
 import webview
 
 from cruzdiag import (
+    admin,
     app,
     crash,
     device,
     disk,
     explain,
+    health,
     i18n,
     last_report,
     network,
@@ -34,35 +37,49 @@ FULL = tuple(
         step.name: step for step in (*performance.STEPS, *disk.STEPS, temp.STEP, *network.STEPS)
     }.values()
 )
+# Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
+ADVANCED = (health.STEP,)
+# Which of them each symptom adds. The full diagnosis adds them all.
+ADDED = {"slow_pc": ("disk_health",)}
 # These scans are not a symptom, so their report needs another heading.
 HEADINGS = {"full": "home.full_name", "manual": "reports.by_hand"}
 PC_SUMMARY = ("device.system", "check.memory", "check.windows_disk", "device.restart")
 
 
-def plan(symptom: str, names: Sequence[str] = ()) -> Sequence[Step]:
+def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Sequence[Step]:
     """Checks of a symptom, or the ones chosen by hand (``manual``), in the order they run.
 
     Each network layer needs the ones before it. Without them, the scan could blame the wrong
     one, so choosing a layer also brings the earlier ones.
     """
+    advanced = ADVANCED if level == "advanced" else ()
+    every = (*advanced, *FULL)
     if symptom == "full":
-        return FULL
+        return every
     if symptom != "manual":
-        return () if symptom in scan.SAMPLES else scan.PLANS[symptom]
-    if unknown := set(names) - {step.name for step in FULL}:
+        if symptom in scan.SAMPLES:
+            return ()
+        added = tuple(step for step in advanced if step.name in ADDED.get(symptom, ()))
+        return (*added, *scan.PLANS[symptom])
+    if unknown := set(names) - {step.name for step in every}:
         raise ValueError(f"Unknown checks: {len(unknown)}")
-    last = max((n for n, step in enumerate(FULL) if step.layer and step.name in names), default=-1)
-    return tuple(s for n, s in enumerate(FULL) if s.name in names or (s.layer and n < last))
+    last = max((n for n, step in enumerate(every) if step.layer and step.name in names), default=-1)
+    return tuple(s for n, s in enumerate(every) if s.name in names or (s.layer and n < last))
 
 
-def _row(name: str, extra: int) -> dict:
+def _level(step: Step) -> str:
+    return "advanced" if step in ADVANCED else "basic"
+
+
+def _row(name: str, extra: int, level: str) -> dict:
     """A symptom to choose. Without steps it is not available yet."""
-    steps = plan(name)
+    steps = plan(name, level=level)
     names = [step.name for step in steps]
     return {
         "name": name,
         "steps": names,
         "seconds": scan.seconds(steps) + extra * ("web" in names),
+        "level": max(map(_level, steps), key=settings.LEVELS.index, default="basic"),
     }
 
 
@@ -90,19 +107,38 @@ class TechApi(app.Api):
         return self._save_settings()
 
     @app.reported
+    def set_level(self, level: str) -> dict:
+        if level not in settings.LEVELS:
+            return {"ok": False, "reason": "Unknown level"}
+        self._settings.level = level
+        return self._save_settings()
+
+    @app.reported
+    def restart_as_admin(self) -> bool:
+        """Windows asks for the permission. If it is given, this window closes."""
+        opened = admin.open_again()
+        if opened:  # A moment later, so this answer still finds its window.
+            threading.Timer(0.5, webview.windows[0].destroy).start()
+        return opened
+
+    @app.reported
     def home(self) -> dict:
         last = last_report.read(self._path.parent)
         extra = int(bool(self._settings.test_sites))  # Seconds to open the own sites.
+        level = self._settings.level
         return {
-            "symptoms": [_row(name, extra) for name in (*SYMPTOMS, "full")],
+            "level": level,
+            "admin": admin.is_admin(),
+            "symptoms": [_row(name, extra, level) for name in (*SYMPTOMS, "full")],
             "modules": [
                 {
                     "name": s.name,
                     "seconds": s.seconds + extra * (s.name == "web"),
                     "cost": s.cost,
                     "layer": s.layer,
+                    "level": _level(s),
                 }
-                for s in FULL
+                for s in (*ADVANCED, *FULL)
             ],
             "last": last and {key: last[key] for key in last if key != "path"},
         }
@@ -110,7 +146,7 @@ class TechApi(app.Api):
     @app.reported
     def start_checks(self, symptom: str, names: list[str]) -> dict:
         """``names`` only counts when the checks are chosen by hand."""
-        steps = plan(symptom, names)
+        steps = plan(symptom, names, self._settings.level)
         if not steps:
             raise ValueError("There is nothing to check")
         measured = {"memory", "processor"} & {step.name for step in steps}

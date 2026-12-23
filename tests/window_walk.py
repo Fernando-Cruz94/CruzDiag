@@ -114,7 +114,7 @@ class Walk:
 
     def __init__(self, window: webview.Window) -> None:
         self.window, self.seen, self.facts, self.results = window, [], [], []
-        self.pages, self.saved = [], []
+        self.pages, self.saved, self.levels_seen = [], [], []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -196,6 +196,7 @@ class TechWalk(Walk):
         self.press("reports", "reports", "reports_empty")
         self.options()
         self.choices()
+        self.levels()
         self.scans()
         self.press("home", "home")
         self.until("S.pc && document.querySelectorAll('#pc dt').length === 5")
@@ -252,6 +253,24 @@ class TechWalk(Walk):
         self.click("[data-do=clear]")
         facts["cleared"] = self.js("document.querySelectorAll('[name=module]').length")
         self.facts.append(facts)
+
+    def levels(self) -> None:
+        """Advanced without the permission, and back to Basic."""
+        self.press("scan", "scan")
+        self.click("[value=full]")
+        self.click("[name=level][value=advanced]")
+        self.until("S.home.level === 'advanced' && S.picks.has('disk_health')")
+        facts = {"advanced": self.picked()}
+        self.see("advanced", "scan")
+        self.click("[data-do=restartAsAdmin]")
+        self.message()
+        self.see("declined", "scan")
+        self.click("[value=memory]")
+        self.click("[name=level][value=basic]")
+        self.until("S.home.level === 'basic'")
+        facts["basic"] = self.picked()
+        facts["off"] = self.js("document.querySelector('[value=disk_health]').disabled")
+        self.levels_seen.append(facts)
 
     def scan_full(self) -> None:
         gate.clear()
@@ -459,6 +478,7 @@ def tech_window(folder: Path) -> webview.Window:
         return device.Sheet(datetime(2026, 1, 2, 3, 4), sheet)
 
     tech.device.read = read
+    tech.admin.is_admin = tech.admin.open_again = lambda: False
     tech.ask_folder = lambda start: str(folder / "chosen")
     api = tech.TechApi(folder / "settings.json", folder / "reports")
     api._settings.test_sites = [SITE]
@@ -502,6 +522,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
         "results": walk.results,
         "pages": walk.pages,
         "saved": walk.saved,
+        "levels": walk.levels_seen,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 

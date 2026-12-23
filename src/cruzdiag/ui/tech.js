@@ -20,10 +20,10 @@ const badge = (status, text) => `<span class="badge ${status}">${icon(ICON[statu
 
 const heads = (keys) => `<thead><tr>${keys.map((key) => `<th scope="col">${t(key)}</th>`).join("")}</tr></thead>`;
 
-const symptomRow = ({ name, steps, seconds }) => {
+const symptomRow = ({ name, steps, seconds, level }) => {
   const text = `<b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span>`;
   return steps.length
-    ? `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${t("home.seconds", { n: seconds })}</td><td>${t("home.basic")}</td></tr>`
+    ? `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${t("home.seconds", { n: seconds })}</td><td>${t(`home.${level}`)}</td></tr>`
     : `<tr class="off"><td>${text}</td><td colspan="3">${t("home.not_available")}</td></tr>`;
 };
 
@@ -51,6 +51,8 @@ const thisPc = () => {
 const module = (name) => S.home.modules.find((m) => m.name === name);
 const symptomOf = (name) => S.home.symptoms.find((s) => s.name === name);
 const choose = (name) => { S.symptom = name; S.picks = new Set(symptomOf(name)?.steps); };
+/* The advanced checks are always in the list, but they are only chosen in that level. */
+const usable = (m) => m.level === "basic" || S.home.level === "advanced";
 const toggle = (name, on) => {
   const all = S.home.modules, at = all.indexOf(module(name));
   /* Each network layer needs the ones before it. tech.plan() makes sure of it too. */
@@ -77,7 +79,11 @@ const symptomChoice = ({ name, steps, seconds }) => {
     ? `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${t("home.seconds", { n: seconds })}</td></tr>`
     : `<tr class="off"><td><div class="pick"><input type="radio" disabled aria-label="${t(symptomKey(name))}">${text}</div></td><td>${t("home.not_available")}</td></tr>`;
 };
-const moduleChoice = ({ name, cost }) => `<tr><td><label class="pick"><input type="checkbox" name="module" value="${name}"${S.picks.has(name) ? " checked" : ""}>${t(`check.${name}`)}</label></td><td>${t("home.basic")}</td><td>${t(`scan.${cost}`)}</td></tr>`;
+const moduleChoice = (m) => `<tr${usable(m) ? "" : ' class="off"'}><td><label class="pick"><input type="checkbox" name="module" value="${m.name}"${S.picks.has(m.name) ? " checked" : ""}${usable(m) ? "" : " disabled"}>${t(`check.${m.name}`)}</label></td><td>${t(`home.${m.level}`)}</td><td>${t(`scan.${m.cost}`)}</td></tr>`;
+const levels = () => `<fieldset class="level"><legend>${t("home.level")}</legend>${["basic", "advanced"].map((level) =>
+  `<label><input type="radio" name="level" value="${level}"${S.home.level === level ? " checked" : ""}>${t(`home.${level}`)}</label>`).join("")}</fieldset>`;
+/* Without the permission the scan can still start, and it says what it had to skip. */
+const needsAdmin = () => (S.home.level === "advanced" && !S.home.admin ? `<section class="admin"><p>${t("scan.needs_admin")}</p>${button("restartAsAdmin", "scan.restart_admin")}</section>` : "");
 
 const choices = () => {
   const symptoms = S.home.symptoms.filter(({ name }) => matches(symptomKey(name), `home.${name}`, ...(name === "full" ? [] : [`symptom.${name}_text`])));
@@ -221,7 +227,8 @@ const TECH_SCREENS = {
     <section><h2>${t("home.this_pc")}</h2><div id="pc">${thisPc()}</div>${link("device", "home.open_device")}</section></aside></div>` }),
 
   scan: () => ({ main: `${bar("home.menu_scan", `<p id="time" role="status">${estimate()}</p>${button("start", "scan.start", { main: true, disabled: !S.picks.size })}`)}
-    <div class="find">${icon("E721")}<input type="search" name="find" placeholder="${t("scan.search")}" aria-label="${t("scan.search")}" value="${esc(S.query)}"></div>
+    <div class="tools"><div class="find">${icon("E721")}<input type="search" name="find" placeholder="${t("scan.search")}" aria-label="${t("scan.search")}" value="${esc(S.query)}"></div>${levels()}</div>
+    ${needsAdmin()}${message()}
     <div class="choices" id="choices">${choices()}</div>` }),
 
   scanning: () => {
@@ -325,6 +332,8 @@ const TECH_ACTIONS = {
     say(r.ok ? plain("tech.tests_saved") : plain("settings.not_saved", { reason: r.reason }), !r.ok);
     focusOn("askReset");
   },
+  /* When Windows says yes, this window closes by itself. */
+  restartAsAdmin: async () => { if (!await api.restart_as_admin()) say(plain("scan.admin_declined"), true); },
   pick: (target) => newScan(target.value),
   clear: () => { S.query = root.querySelector("[name=find]").value = ""; refresh(); root.querySelector("[name=find]").focus(); },
   start: async () => { S.asking = false; S.result = null; await follow(await api.start_checks(S.symptom, [...S.picks])); },
@@ -364,6 +373,16 @@ const TECH_CHANGES = {
     S.home = await api.home(); // Own sites add time to the scan.
   },
   symptom: (field) => { choose(field.value); refresh(); },
+  level: async (field) => {
+    const r = await api.set_level(field.value);
+    S.home = await api.home();
+    if (symptomOf(S.symptom)) choose(S.symptom);
+    else S.home.modules.filter((m) => !usable(m)).forEach((m) => S.picks.delete(m.name));
+    if (!S.picks.size) S.symptom = "";
+    S.message = null;
+    draw(false);
+    if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true);
+  },
   module: (field) => { toggle(field.value, field.checked); refresh(); },
   theme: async (field) => {
     boot.theme = document.documentElement.dataset.theme = field.value;
@@ -387,7 +406,7 @@ const inScan = () => ["scan", "scanning", "results", "problem"].includes(S.scree
 /* The first run and the failure notice look like the client's: nothing else to do there. */
 const dense = (view) => `<div class="console"><div class="side">${brand()}<nav aria-label="${t("home.menu")}">${MENU.map(([name, code]) =>
   `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) ? ' aria-current="page"' : ""}${running() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
-  <footer>${t("home.level")}: ${t("home.basic")}<br>${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
+  <footer>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
 
 launch({
   home: async () => { S.home = await api.home(); go("home"); if (!S.pc) readPc(); },

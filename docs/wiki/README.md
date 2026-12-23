@@ -27,6 +27,8 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 4. [Memoria](memoria.md)
 5. [Procesador](procesador.md)
 
+En el [nivel Avanzado](nivel-avanzado.md) se añade antes la [salud de los discos](salud-de-los-discos.md), solo en la edición Técnico.
+
 **Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la edición Técnico [sí los muestra](programas-que-mas-consumen.md).
 
 **Consejo:** haz la revisión mientras el equipo va lento. Si ya se recuperó, puede salir todo OK.
@@ -55,6 +57,7 @@ Razones de "Omitida":
 
 - **Tardó demasiado:** la revisión pasó su tiempo máximo.
 - **Windows no entregó los datos:** PowerShell está bloqueado o respondió algo que no se pudo leer.
+- **Necesita abrir CruzDiag como administrador:** solo en el [nivel Avanzado](nivel-avanzado.md).
 - **Esta revisión falló dentro de CruzDiag:** es un error del programa, no del equipo. Queda guardado en un [informe de fallo](informes-de-fallo.md).
 
 ## Límites comunes de "No hay internet"
@@ -68,6 +71,7 @@ Razones de "Omitida":
 - [El .exe del Cliente](exe-del-cliente.md)
 - [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)
+- [Nivel Avanzado](nivel-avanzado.md) (solo Técnico)
 - [Escaneo en la terminal](terminal.md)
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)
 - [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)

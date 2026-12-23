@@ -4,6 +4,7 @@
 help = "CruzDiag for technicians."
 scan_help = "Check this PC and show what to fix first. It changes nothing."
 save_help = "Also save the report in the reports folder."
+level_help = "Basic, or Advanced to add the checks that need more permission. Without it, the one in the settings."
 symptom_help = "What to check."
 top_memory = "Programs that use the most memory"
 top_processor = "Programs that use the most processor"
@@ -78,6 +79,8 @@ checks = "Checks"
 time = "Time"
 level = "Level"
 basic = "Basic"
+advanced = "Advanced"
+admin = "Administrator"
 seconds = "{n} s"
 no_internet = "Adapter, IP address, router, DNS and web, in order."
 slow_pc = "Processor, memory, disk and startup apps."
@@ -132,6 +135,24 @@ stop = "Stop scan"
 keep = "Keep scanning"
 percent = "{n} %"
 stopped = "You stopped the scan. The checks that are missing say \"Not tested\"."
+needs_admin = "Some advanced checks need administrator permission. You can start anyway: those will say \"Skipped\"."
+restart_admin = "Restart as administrator"
+admin_declined = "Windows did not open CruzDiag as administrator. Nothing has changed, and you can still scan."
+
+# Checks of the Advanced level.
+[check]
+disk_health = "Disk health"
+
+[doing]
+disk_health = "Looking at the health of the disks…"
+
+[data]
+disk_failing = "Disks that expect to fail: {n}"
+disk_degraded = "Disks with a health warning: {n}"
+disk_worn = "The most used disk is at {n}% of its expected life"
+disks_healthy = "No warnings. Disks checked: {n}"
+health_unknown = "The disks do not report their health"
+needs_admin = "Needs CruzDiag open as administrator"
 
 [device]
 title = "Device info"
@@ -397,6 +418,16 @@ Scan again. The test site may have failed for a moment.
 Disconnect the VPN and check if a proxy is set in Windows.
 Check the web protection of the antivirus."""
 command = "To test a page without the browser, run:"
+
+[disk_health]
+title = "A disk may fail soon"
+why = "A disk that warns can stop working without notice, and what is on it can be lost."
+steps = """
+Copy the important files to another disk now, before anything else.
+Do not run disk repairs or defragment it: the effort can finish it off.
+Confirm it with the official tool of the disk maker.
+Replace the disk. If it still has a warranty, ask the maker."""
+command = "To see the health that Windows gives to each disk, run:"
 
 [windows_disk]
 title = "The Windows disk is running out of space"

@@ -43,6 +43,11 @@ class Symptom(StrEnum):
     LOW_DISK = "low-disk"
 
 
+class Level(StrEnum):
+    BASIC = "basic"
+    ADVANCED = "advanced"
+
+
 # Names of the limits, as they are written in the terminal.
 LIMITS = {field.name: field.name.replace("_", "-") for field in fields(Limits)}
 COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
@@ -56,6 +61,7 @@ def build(path: Path) -> typer.Typer:
     """Commands with their texts in the language of the settings at ``path``."""
     current, restored = settings.load(path)
     texts = i18n.load(current.language, technician=True)
+    saved_level = Level(current.level)
     cli = typer.Typer(
         help=texts["tech.help"],
         add_completion=False,
@@ -185,16 +191,20 @@ def build(path: Path) -> typer.Typer:
             Symptom, typer.Argument(help=texts["tech.symptom_help"], show_default=True)
         ] = Symptom.NO_INTERNET,
         save: Annotated[bool, typer.Option("--save", help=texts["tech.save_help"])] = False,
+        level: Annotated[
+            Level, typer.Option("--level", help=texts["tech.level_help"], show_default=True)
+        ] = saved_level,
     ) -> None:
         name = symptom.replace("-", "_")
         say(texts[f"symptom.{name}"], "bold")
         sites = current.test_sites if symptom is Symptom.NO_INTERNET else []
-        seconds = scan.estimate_seconds(name) + bool(sites)
+        steps = tech.plan(name, level=level)
+        seconds = scan.seconds(steps) + bool(sites)
         say(f"{texts['choose.time'].format(seconds=seconds)}. {texts['choose.safe']}")
         say(texts["tech.stop"] + "\n")
         usage = processes.Usage() if symptom is Symptom.SLOW_PC else None
         session = scan.ScanSession(
-            name, record=crash.CrashLog(path.parent).record, limits=settings.limits(current)
+            name, steps, crash.CrashLog(path.parent).record, settings.limits(current)
         )
         follow(session)
         result = session.result
@@ -395,6 +405,7 @@ def build(path: Path) -> typer.Typer:
         rows = (
             ("settings.language", i18n.LANGUAGES[current.language]),
             ("tech.theme", texts[f"tech.{current.theme}"]),
+            ("home.level", texts[f"home.{current.level}"]),
             ("tech.reports_folder", folder),
             ("tech.dns_servers", ", ".join(current.dns_servers)),
             ("tech.test_sites", ", ".join(current.test_sites) or texts["tech.no_sites"]),

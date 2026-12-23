@@ -199,7 +199,7 @@ class Api:
         return [asdict(self._failure)]
 
     def problem_text(self) -> str:
-        return crash.as_text(self._problems(), i18n.load(self._language))
+        return crash.as_text(self._problems(), i18n.load(self._language, self._technician))
 
     def save_problem(self) -> dict:
         """Save a readable copy next to the reports."""

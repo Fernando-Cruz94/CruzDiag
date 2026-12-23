@@ -35,6 +35,7 @@ Todas están en `src/cruzdiag/`.
 | Ventana del Técnico | `tech.py`, `last_report.py` y `ui/tech.*` | Técnico |
 | Terminal | `cli.py` | Técnico |
 | Textos del Técnico | `locales/tech/` | Técnico |
+| Nivel Avanzado | `admin.py` (permiso de administrador) y `health.py` | Técnico |
 | Diagnóstico | `explain.py`, `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
 
 El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) no las lleva. Las pruebas comprueban las dos cosas.
@@ -42,7 +43,7 @@ El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) n
 ## Qué pasa en un escaneo
 
 1. La ventana o la terminal crea un `ScanSession` con el síntoma elegido.
-2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En la ventana del Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico completo y las revisiones elegidas a mano.
+2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En la ventana del Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico completo, las revisiones elegidas a mano y las del nivel Avanzado. La terminal del Técnico usa la misma función.
 3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón.
 4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
 5. El Técnico pasa el resultado a `explain.py`. Elige las causas con `cause.py` y, si hace falta, pregunta a otros DNS o abre los sitios propios con `compare.py`. La ventana y la terminal usan la misma función, así que dan la misma causa.
@@ -71,6 +72,8 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 3. Escribe sus textos `check.*`, `doing.*` y `data.*` en `locales/en.toml` y `locales/es.toml`.
 4. Si puede fallar, escribe su causa y sus pasos en `locales/tech/` y su comando en `cause.py`.
 5. Agrega sus pruebas y su página de la wiki.
+
+Si es del [nivel Avanzado](nivel-avanzado.md), va en un archivo propio, su `Step` se agrega a `ADVANCED` en `tech.py`, y todos sus textos van en `locales/tech/`. Así no llega al Cliente.
 
 ## Pruebas
 

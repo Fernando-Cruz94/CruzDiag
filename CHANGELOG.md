@@ -46,5 +46,7 @@
 - **Diagnóstico completo:** da una causa por problema.
 - Si el router no responde y nada pudo aclarar si funciona, CruzDiag lo dice en vez de callarlo, también en la terminal.
 - Durante un escaneo, el teclado ya no pierde su sitio cada vez que termina una revisión, en las dos ediciones.
+- **Nivel Avanzado (Técnico):** se elige en Nuevo escaneo o con `--level`, y se recuerda. Si falta el permiso de administrador, lo explica y permite reiniciar CruzDiag con él o seguir igual.
+- **Salud de los discos (Técnico, Avanzado):** avisa si un disco dice que va a fallar o está muy gastado. Va en "El equipo va lento" y en el diagnóstico completo.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

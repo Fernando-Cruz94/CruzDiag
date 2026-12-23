@@ -15,4 +15,4 @@
 
 - En máquinas virtuales, discos en RAID y algunos adaptadores, Windows no conoce el tipo.
 - Solo mira el disco de Windows, no los demás.
-- No mide la salud ni la velocidad del disco.
+- No mide la velocidad. La [salud](salud-de-los-discos.md) es otra revisión, del nivel Avanzado.
