@@ -5,7 +5,7 @@
 - **Por qué importa:** dice qué programa cerrar, actualizar o quitar cuando el equipo va lento.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida, menos de 2 segundos además de la revisión. **Edición:** solo Técnico.
 
-Salen en `cruzdiag-tech scan slow-pc` y en los Resultados de la [ventana del Técnico](ventana-del-tecnico.md). En la ventana, la lista de memoria sale si se revisó la memoria, y la de procesador, si se revisó el procesador.
+Salen en `cruzdiag-tech scan slow-pc`, en `scan full` y en los Resultados de la [ventana del Técnico](ventana-del-tecnico.md). En la ventana, la lista de memoria sale si se revisó la memoria, y la de procesador, si se revisó el procesador.
 
 Un navegador abre muchos procesos. Los que tienen el mismo nombre se suman y salen en una sola línea.
 

@@ -12,6 +12,13 @@ from cruzdiag import storage
 from cruzdiag.scan import PLANS, ScanResult
 
 COUNTED = ("critical", "warning", "skipped")
+# These scans are not a symptom, so their report needs another heading.
+HEADINGS = {"full": "home.full_name", "manual": "reports.by_hand"}
+
+
+def heading(symptom: str, texts: dict[str, str]) -> str:
+    """What a scan of the technician is called, on screen and in its report."""
+    return texts[HEADINGS.get(symptom, f"symptom.{symptom}")]
 
 
 def _file(folder: Path) -> Path:
@@ -38,7 +45,7 @@ def read(folder: Path) -> dict | None:
         path = Path(data["path"])
         if not path.is_absolute() or path.suffix != ".html" or not path.is_file():
             return None
-        if data["symptom"] not in (*PLANS, "manual", "full") or type(data["complete"]) is not bool:
+        if data["symptom"] not in (*PLANS, *HEADINGS) or type(data["complete"]) is not bool:
             return None
         counts = {status: data["counts"][status] for status in COUNTED}
         if any(type(n) is not int or n < 0 for n in counts.values()):

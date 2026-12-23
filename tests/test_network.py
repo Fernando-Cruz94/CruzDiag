@@ -308,3 +308,17 @@ def test_results_never_carry_addresses(monkeypatch):
 def test_only_reading_commands_are_used():
     forbidden = ("Set-", "New-", "Remove-", "Enable-", "Disable-", "Restart-", "Invoke-", "Clear-")
     assert not any(word in network.QUERY for word in forbidden)
+
+
+def test_answers_that_make_no_sense_are_not_used():
+    raw = {"adapters": [adapter()], "addresses": [address()], "routes": [route()]}
+    network.summarize(raw)
+    for part, key, value in (
+        ("adapters", "InterfaceIndex", "7"),
+        ("adapters", "ConnectorPresent", "true"),
+        ("adapters", "InterfaceType", None),
+        ("addresses", "Store", None),
+        ("routes", "RouteMetric", "0"),
+    ):
+        with pytest.raises(ValueError):
+            network.summarize(raw | {part: [raw[part][0] | {key: value}]})

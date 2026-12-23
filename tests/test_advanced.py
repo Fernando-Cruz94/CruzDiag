@@ -64,6 +64,12 @@ def test_what_the_disks_do_not_say_is_skipped(allowed, monkeypatch):
             check(monkeypatch, raw)
 
 
+def test_disk_answers_that_make_no_sense_are_not_used():
+    for raw in (answer((0, -1, SATA)), answer((0, "3", SATA)), answer(("0", 3, SATA))):
+        with pytest.raises(ValueError):
+            health.summarize(raw)
+
+
 def test_without_permission_it_is_skipped_and_windows_is_not_asked(monkeypatch):
     monkeypatch.setattr(admin, "is_admin", lambda: False)
     monkeypatch.setattr(Context, "run", None)
