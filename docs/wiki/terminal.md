@@ -12,6 +12,7 @@
 | `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
 | `cruzdiag-tech scan apps-closing` | Revisa "Programas que se cierran" |
 | `cruzdiag-tech scan no-audio` | Revisa "No hay sonido" |
+| `cruzdiag-tech scan full` | Diagnóstico completo: todas las revisiones, las mismas que en la [ventana](ventana-del-tecnico.md) |
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
 | `cruzdiag-tech scan --save --hide-names` | Guarda el informe [sin los nombres](identidad-del-equipo.md) del equipo y del usuario |
 | `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
@@ -24,7 +25,9 @@
 3. Un resumen con los puntos para revisar y lo que se omitió. Los [estados](README.md#estados) son los mismos que en la ventana.
 4. La [causa raíz o el problema principal](causa-raiz.md), por qué importa, los pasos para arreglarla y un comando para copiar. Si todo está bien, dice qué probar si el problema sigue.
 5. Si falla el DNS, qué responden [otros servidores](dns.md). Si elegiste [sitios propios](sitios-de-prueba.md), cuáles abren.
-6. Con `slow-pc`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing`, los [programas que fallaron](fallos-de-programas.md). En el nivel Avanzado, los servicios y dispositivos con un problema y los errores sin clasificar.
+6. Con `slow-pc` y `full`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing` y `full`, los [programas que fallaron](fallos-de-programas.md). En el nivel Avanzado, los servicios y dispositivos con un problema, los errores sin clasificar y la versión de la [BIOS](bios.md).
+
+`full` hace 18 revisiones en Básico, en unos 27 segundos, y 28 en Avanzado, en unos 45. Primero revisa el equipo y al final la red.
 
 El idioma es el de los ajustes. Las direcciones de red salen ocultas, en pantalla y en el informe.
 
@@ -49,5 +52,7 @@ Para quien lo use en un script:
 
 ## Límites
 
-- "No lo sé" es del Cliente y aquí no se ofrece. El diagnóstico completo está en la [ventana](ventana-del-tecnico.md).
+- "No lo sé" es del Cliente y aquí no se ofrece. El Técnico tiene `full`, que hace lo mismo y admite el nivel Avanzado.
+- Con `full`, explica el problema principal y nombra los demás. La ventana los explica todos.
+- Elegir revisiones a mano solo se puede en la ventana.
 - El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.

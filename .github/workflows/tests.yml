@@ -35,4 +35,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ruff format --check .
       - name: Run the tests
-        run: python -m pytest
+        run: python -m pytest --cov=cruzdiag --cov-report=term-missing:skip-covered
+      # It only informs: a low number does not make the tests fail.
+      - name: Show how much of the code the tests run
+        run: python -m coverage report --format=markdown >> $env:GITHUB_STEP_SUMMARY

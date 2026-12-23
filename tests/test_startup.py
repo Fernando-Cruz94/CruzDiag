@@ -65,6 +65,16 @@ def test_registry_that_windows_does_not_allow(monkeypatch):
         startup.check_startup(Context())
 
 
+def test_a_startup_folder_that_windows_does_not_allow(registry, monkeypatch):
+    def denied(folder):
+        raise PermissionError(5, "denied")
+
+    registry[USER, SHELL] = {"Startup": "D:/Startup"}
+    monkeypatch.setattr(startup.os, "listdir", denied)
+    with pytest.raises(Skipped, match="windows_no_answer"):
+        startup.check_startup(Context())
+
+
 def test_this_pc_answers():
     assert startup.names() == sorted(startup.names(), key=str.casefold)
     assert windows.values(PC, r"Software\CruzDiag-does-not-exist") == {}

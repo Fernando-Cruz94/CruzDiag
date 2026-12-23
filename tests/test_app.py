@@ -70,6 +70,30 @@ def test_save_error_gives_a_reason(api):
     assert not answer["ok"] and answer["reason"]
 
 
+def test_what_windows_does_not_open_gives_a_reason(api, monkeypatch):
+    def denied(target):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(app.os, "startfile", denied)
+    for answer in (api.open_folder(), api.open_crashes()):
+        assert not answer["ok"] and "Permission denied" in answer["reason"]
+
+
+def test_a_problem_that_cannot_be_saved_gives_a_reason(api):
+    scanned(api)
+    api._folder.write_text("a file, not a folder")
+    answer = api.save_problem()
+    assert not answer["ok"] and answer["reason"]
+
+
+def test_the_window_cannot_ask_for_something_unknown(api):
+    api.accept()
+    assert not api.set_language("xx")["ok"]
+    assert api.boot()["language"] == "en"
+    with pytest.raises(ValueError):
+        api.start_scan("other")
+
+
 def test_email_link_has_address_subject_and_body():
     link = urlparse(app.email_link("CruzDiag report", "Line 1\nFile & more"))
     query = parse_qs(link.query)

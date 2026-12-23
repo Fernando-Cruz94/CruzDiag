@@ -12,7 +12,7 @@
 
 No hay un límite de Atención porque depende del equipo: ocho programas pueden ser normales en uno potente y demasiados en uno viejo.
 
-**Privacidad:** el informe y la ventana del Cliente solo llevan el número. Los nombres salen únicamente en la pantalla del Técnico, con `cruzdiag-tech scan slow-pc` y en los Resultados de su [ventana](ventana-del-tecnico.md).
+**Privacidad:** el informe y la ventana del Cliente solo llevan el número. Los nombres salen únicamente en la pantalla del Técnico, con `cruzdiag-tech scan slow-pc` o `scan full` y en los Resultados de su [ventana](ventana-del-tecnico.md).
 
 La lista se lee una sola vez, durante el escaneo, así que los nombres y el número siempre coinciden.
 

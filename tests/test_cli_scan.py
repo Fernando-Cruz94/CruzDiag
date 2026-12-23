@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import cli, i18n, network, scan, settings
+from cruzdiag import cli, cli_screen, i18n, network, scan, settings, tech
 from cruzdiag.model import Check, Step
 
 
@@ -77,7 +77,7 @@ def test_ctrl_c_stops_the_scan_and_shows_what_is_done(path, tmp_path, monkeypatc
             pass
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli.time, "sleep", pressed)
+    monkeypatch.setattr(cli_screen.time, "sleep", pressed)
     steps = (step("adapter"), Step("router", slow, 1, 5))
     answer = run(path, monkeypatch, steps, "--save")
     assert answer.exit_code == 1 and "Network adapter" in answer.output
@@ -107,9 +107,9 @@ def test_an_error_that_stops_the_scan_says_so(path, monkeypatch):
     assert i18n.load("en")["failure.title_scan"] in answer.output
 
 
-def test_every_symptom_but_not_sure_is_offered(path):
+def test_the_terminal_offers_what_the_window_does(path):
     offered = {symptom.replace("-", "_") for symptom in cli.Symptom}
-    assert offered == scan.PLANS.keys() - {"not_sure"}
+    assert offered == {*tech.SYMPTOMS, "full"} == {"full", *scan.PLANS} - {"not_sure"}
     assert CliRunner().invoke(cli.build(path), ["scan", "not-sure"]).exit_code == 2
 
 
@@ -122,7 +122,7 @@ class FakeUsage:
 
 def scan_pc(path, monkeypatch, name, steps, *options):
     monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
-    monkeypatch.setattr(cli.startup, "programs", lambda facts: ["[music] player"])
+    monkeypatch.setattr(cli_screen.startup, "programs", lambda facts: ["[music] player"])
     monkeypatch.setitem(scan.PLANS, name.replace("-", "_"), steps)
     return CliRunner().invoke(cli.build(path), ["scan", name, *options])
 
@@ -159,3 +159,69 @@ def test_low_disk_without_problems_and_without_programs(path, monkeypatch):
     assert texts["root.none_low_disk"] in answer.output
     assert "browser" not in answer.output and "music" not in answer.output
     assert texts["root.main"] not in answer.output
+
+
+@pytest.mark.parametrize("level", settings.LEVELS)
+def test_the_full_scan_does_the_same_checks_as_the_window(path, tmp_path, monkeypatch, level):
+    real, asked = scan.ScanSession, []
+
+    def session(symptom, steps, *others):
+        asked.append((symptom, [step.name for step in steps]))
+        return real(symptom, (), *others)
+
+    monkeypatch.setattr(scan, "ScanSession", session)
+    answer = CliRunner().invoke(cli.build(path), ["scan", "full", "--level", level])
+    assert answer.exit_code == 0, answer.output
+    window = tech.TechApi(path, tmp_path)
+    window.set_level(level)
+    (row,) = (row for row in window.home()["symptoms"] if row["name"] == "full")
+    assert asked == [("full", row["steps"])]
+    texts = i18n.load("en")
+    assert texts["choose.time"].format(seconds=row["seconds"]) in answer.output
+
+
+@pytest.mark.parametrize("language", i18n.LANGUAGES)
+def test_the_full_scan_shows_the_cause_and_the_names_only_on_screen(
+    path, tmp_path, monkeypatch, language
+):
+    def bios(context):
+        context.facts["bios"] = {"version": [("[Maker]", "F.42")]}
+        return Check("bios", "bios_no_date", "ok")
+
+    settings.save(settings.Settings(language, "dark", False, str(tmp_path / "reports")), path)
+    memory = Step(
+        "memory",
+        lambda c: Check("memory", "memory_use", "critical", dict(n=96, free=0, size=8)),
+        1,
+        5,
+    )
+    monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
+    monkeypatch.setattr(cli_screen.startup, "programs", lambda facts: ["[music] player"])
+    monkeypatch.setattr(tech, "ADVANCED", (Step("bios", bios, 1, 5),))
+    monkeypatch.setattr(tech, "FULL", (memory,))
+    options = ["scan", "full", "--save", "--level", "advanced"]
+    answer = CliRunner().invoke(cli.build(path), options)
+    texts = i18n.load(language, technician=True)
+    assert answer.exit_code == 0, answer.output
+    assert answer.output.startswith(texts["home.full_name"])
+    assert texts["memory.title"] in answer.output
+    names = ("[browser].exe", "[music] player", "F.42", "[Maker]")
+    assert all(name in answer.output for name in names)
+    (saved,) = (tmp_path / "reports").iterdir()
+    html = saved.read_text("utf-8")
+    assert f"<h1>{texts['home.full_name']}" in html
+    assert not any(name in html for name in names)
+
+
+def test_the_full_scan_opens_the_sites_of_the_technician(path, monkeypatch):
+    current, _ = settings.load(path)
+    current.test_sites = ["https://a.test"]
+    settings.save(current, path)
+    monkeypatch.setattr(cli.processes, "Usage", FakeUsage)
+    monkeypatch.setattr(tech, "FULL", (step("web"),))
+    monkeypatch.setattr(
+        cli.explain.compare, "open_sites", lambda sites: dict.fromkeys(sites, "open")
+    )
+    answer = CliRunner().invoke(cli.build(path), ["scan", "full"])
+    assert answer.exit_code == 0 and "https://a.test" in answer.output
+    assert i18n.load("en")["choose.time"].format(seconds=2) in answer.output

@@ -176,6 +176,53 @@ def test_both_editions_offer_it(windows_says, tmp_path):
     assert window.explain()["clean"]
 
 
+class FakeWindows:
+    """Core Audio of an invented PC. ``fails`` has the error of each question."""
+
+    def __init__(self, **fails):
+        self.fails = fails
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        pass
+
+    def _say(self, name, answer):
+        if name in self.fails:
+            raise self.fails[name]
+        return answer
+
+    def enumerator(self):
+        return None
+
+    def get(self, *values):
+        return self._say("output", None)
+
+    def form(self, device):
+        return 1
+
+    def forms(self, enumerator, flow):
+        return [1]
+
+    def volume(self, device):
+        return self._say("volume", {"percent": 40, "muted": False})
+
+
+def test_what_windows_does_not_say_about_the_sound(monkeypatch):
+    def ask(**fails):
+        monkeypatch.setattr(audio, "_Windows", lambda: FakeWindows(**fails))
+        return audio.ask_sound()
+
+    missing = OSError(0, "not found", None, audio.NOT_FOUND - 2**32)
+    assert ask(output=missing) == {"form": None}  # This PC has no output.
+    with pytest.raises(PermissionError):
+        ask(output=PermissionError(13, "denied"))
+    found = ask(volume=OSError(5, "failed"))  # The output is still known.
+    assert (found["form"], found["volume"]) == (1, None)
+    assert ask()["volume"] == {"percent": 40, "muted": False}
+
+
 def test_this_pc_answers_and_nothing_changes():
     """A PC of GitHub may have no sound, so any known answer is good."""
 

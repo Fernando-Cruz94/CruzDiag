@@ -32,7 +32,8 @@ from cruzdiag import (
 )
 from cruzdiag.model import Limits, Step
 
-SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
+# "I'm not sure" is of the client. The technician has the full diagnosis.
+SYMPTOMS = tuple(name for name in scan.PLANS if name != "not_sure")
 FULL = scan.EVERY
 # Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
 ADVANCED = (
@@ -51,8 +52,6 @@ ADDED = {
     "apps_closing": ("events", "services"),
     "no_audio": ("devices",),
 }
-# These scans are not a symptom, so their report needs another heading.
-HEADINGS = {"full": "home.full_name", "manual": "reports.by_hand"}
 PC_SUMMARY = (
     "device.pc_name",
     "device.user",
@@ -302,7 +301,7 @@ class TechApi(app.Api):
 
     def _report(self, result: scan.ScanResult) -> str:
         texts = i18n.load(self._language, technician=True)
-        heading = texts[HEADINGS[result.symptom]] if result.symptom in HEADINGS else None
+        heading = last_report.heading(result.symptom, texts)
         return report.render(result, texts, self._language, self._identity(), heading)
 
     def _was_saved(self, result: scan.ScanResult) -> None:

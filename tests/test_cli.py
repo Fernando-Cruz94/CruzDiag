@@ -85,7 +85,7 @@ def test_damaged_settings_are_announced(path):
 
 
 def test_every_text_of_the_terminal_exists():
-    code = Path(cli.__file__).read_text("utf-8")
+    code = "".join(p.read_text("utf-8") for p in Path(cli.__file__).parent.glob("cli*.py"))
     keys = set(
         re.findall(r'"((?:tech|settings|failure|done|incomplete|scanning|choose)\.[a-z_]+)"', code)
     )
@@ -114,7 +114,8 @@ def test_client_uses_the_default_folder_and_has_no_terminal():
 import sys
 from pathlib import Path
 from cruzdiag import app, settings
-technician = {"cruzdiag.cli", "cruzdiag.cause", "cruzdiag.explain", "cruzdiag.processes"}
+technician = {"cruzdiag.cli", "cruzdiag.cli_screen", "cruzdiag.cli_settings"}
+technician |= {"cruzdiag.cause", "cruzdiag.explain", "cruzdiag.processes"}
 technician |= {"cruzdiag.device", "cruzdiag.compare", "typer", "rich", "dns"}
 assert not technician & set(sys.modules)
 settings.load = lambda path: (settings.Settings(reports_folder="D:/Technician"), False)
@@ -180,6 +181,32 @@ def test_full_output_file_reports_the_error_on_stderr(tmp_path, monkeypatch, cap
     (report,) = (tmp_path / "crashes").glob("*.json")
     problem = json.loads(report.read_text("utf-8"))
     assert problem["cause"] == "disk_full" and problem["code"] in capsys.readouterr().err
+
+
+def test_a_failure_that_cannot_be_written_says_why(tmp_path, monkeypatch, capsys):
+    def broken(path):
+        raise ValueError("bug")
+
+    (tmp_path / "crashes").write_text("a file, so the crash report cannot be written")
+    monkeypatch.setattr(cli, "build", broken)
+    monkeypatch.setattr(crash, "start_log", lambda folder: None)
+    monkeypatch.setattr(crash, "default_folder", lambda: tmp_path)
+    monkeypatch.setattr(settings, "default_path", lambda: tmp_path / "settings.json")
+    with pytest.raises(SystemExit) as stopped:
+        cli.main()
+    assert stopped.value.code == 1
+    assert i18n.load("en")["failure.not_written"].split("{")[0] in capsys.readouterr().out
+
+
+def test_settings_that_cannot_be_saved_say_why(path, monkeypatch):
+    def denied(*args):
+        raise PermissionError(13, "Permission denied")
+
+    before = path.read_text("utf-8")
+    monkeypatch.setattr(settings, "save", denied)
+    answer = run(path, "--limit", "memory=70,80")
+    assert answer.exit_code == 1 and "Permission denied" in answer.output
+    assert path.read_text("utf-8") == before
 
 
 def test_the_version_is_written_in_one_place():

@@ -70,4 +70,6 @@
 - **Revisiones de Windows (Técnico, Avanzado):** errores importantes de los últimos 7 días, servicios esenciales, dispositivos con error y actualizaciones pendientes, sin conectarse a internet. Los errores que CruzDiag no conoce se cuentan como "Sin clasificar". Los nombres solo salen en pantalla, nunca en el informe.
 - **Seguridad y hardware (Técnico, Avanzado):** antivirus, firewall, cifrado del disco (BitLocker), TPM con Secure Boot y BIOS, sin permiso de administrador. Avisa si nada protege el equipo, si las definiciones tienen más de 7 días, si el firewall está desactivado, si BitLocker está suspendido o si el TPM tiene un error. Lo demás es solo información. La versión de la BIOS solo sale en pantalla.
 - **Datos avanzados en la Ficha del equipo (Técnico, Avanzado):** discos, seguridad, errores, dispositivos, programas de inicio y actualizaciones, debajo de lo de siempre. En la terminal, `cruzdiag-tech device --level advanced`. Además, cada parte de la Ficha tiene un tiempo máximo, para que una que no responde no la detenga.
+- **Diagnóstico completo en la terminal del Técnico:** `cruzdiag-tech scan full` hace las mismas revisiones que la ventana, en Básico y en Avanzado.
+- GitHub muestra en cada PR qué parte del código ejecutan las pruebas. Solo informa.
 - Wiki en español de las seis revisiones y de los informes de fallo.

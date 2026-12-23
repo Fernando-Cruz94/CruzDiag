@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import app, cli, disk, i18n, performance, scan, settings
+from cruzdiag import app, cli, cli_settings, disk, i18n, performance, scan, settings
 from cruzdiag.model import Context, Limits
 
 GB = disk.GB
@@ -169,5 +169,5 @@ def test_the_client_always_uses_the_default_limits(path, tmp_path, monkeypatch):
 
 def test_every_limit_has_its_name():
     texts = i18n.load("en", technician=True)
-    for name, shown in cli.LIMITS.items():
+    for name, shown in cli_settings.LIMITS.items():
         assert f"tech.limit_{name}" in texts and shown in texts["tech.limit_help"]
