@@ -14,9 +14,9 @@
 
 ## Cómo elige el problema principal del equipo
 
-En "El equipo va lento" y "Poco espacio en disco" las revisiones no dependen unas de otras. Por eso no se habla de causa y consecuencia:
+En "El equipo va lento", "Poco espacio en disco" y "Programas que se cierran" las revisiones no dependen unas de otras. Por eso no se habla de causa y consecuencia:
 
-1. El problema principal es el primero en "Crítico", en este orden: salud de los discos (solo Avanzado), espacio en disco, memoria, procesador.
+1. El problema principal es el primero en "Crítico", en el orden del escaneo. Por ejemplo: salud de los discos (solo Avanzado), espacio en disco, memoria, procesador.
 2. Si no hay ninguno en "Crítico", es el primero en "Atención".
 3. Los demás salen en **"También conviene revisar"**.
 4. En "El equipo va lento", si Windows está en un disco mecánico, lo avisa aparte: no es una falla, pero explica la lentitud.
@@ -52,6 +52,7 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Web | Certificado no aceptado | `timedate.cpl` |
 | Web | No abre ninguna página, o solo una | `curl.exe -I https://www.microsoft.com` |
 | Salud de los discos | Un disco puede fallar pronto | `powershell -Command "Get-PhysicalDisk"` |
+| Fallos de programas | El mismo programa falla 3 veces o más | `perfmon /rel` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
 | Otros discos internos | Uno se queda sin espacio | `explorer.exe shell:MyComputerFolder` |
 | Sitios propios | Hay internet, pero un sitio no abre | `curl.exe -I` y la dirección del sitio |

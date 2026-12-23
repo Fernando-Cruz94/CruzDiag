@@ -28,6 +28,7 @@
   - Si falla el guardado de un informe, ya no queda un archivo a medias.
   - Un informe de fallo viejo que no se puede borrar ya no provoca un aviso falso.
   - Una dirección vacía de Windows sale como "Windows no entregó los datos", no como error de CruzDiag.
+  - Si se cambian varios ajustes casi a la vez, ya se guardan todos. Antes, alguno podía dar error y no guardarse.
 - **Registro más útil:** duración de cada revisión, resultados corregidos, revisiones no probadas, cancelaciones, versiones y fallos de los programas de Windows.
 - **Pruebas automáticas en GitHub:** cada PR y cada cambio en `main` se revisa en un Windows limpio.
 - **Pruebas de la ventana:** se abre la ventana real, oculta, y se recorren todas sus pantallas en inglés y español.
@@ -48,5 +49,6 @@
 - Durante un escaneo, el teclado ya no pierde su sitio cada vez que termina una revisión, en las dos ediciones.
 - **Nivel Avanzado (Técnico):** se elige en Nuevo escaneo o con `--level`, y se recuerda. Si falta el permiso de administrador, lo explica y permite reiniciar CruzDiag con él o seguir igual.
 - **Salud de los discos (Técnico, Avanzado):** avisa si un disco dice que va a fallar o está muy gastado. Va en "El equipo va lento" y en el diagnóstico completo.
+- **"Programas que se cierran" ya revisa el equipo de verdad:** fallos de los últimos 7 días, espacio del disco de Windows y memoria. Avisa si el mismo programa falló 3 veces o más. Los nombres solo salen en la pantalla del Técnico, nunca en el informe. En la terminal: `cruzdiag-tech scan apps-closing`.
 - Wiki en español de las seis revisiones y de los informes de fallo.
-- **Los demás síntomas todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.
+- **"No hay sonido" y "No lo sé" todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

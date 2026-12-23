@@ -80,6 +80,7 @@ RESULTS = {
     "startup": ("startup_apps", "ok", {"n": 12}),
     "memory": ("memory_use", "warning", {"n": 86, "free": 1, "size": 8}),
     "processor": ("cpu_use", "ok", {"n": 12, "seconds": 10}),
+    "closings": ("closings_found", "warning", {"n": 9, "most": 5, "days": 7}),
     "other_disks": (
         "drives_free",
         "warning",
@@ -441,6 +442,8 @@ def tech_window(folder: Path) -> webview.Window:
         return {server: n > 0 for n, server in enumerate(servers)}
 
     tech.processes.Usage = Usage
+    failed = [(f"a-program-that-fails-{n}.exe", 5 - n) for n in range(5)]
+    tech.closings.programs = lambda facts: failed
     tech.startup.names = lambda: [f"Invented program {n}" for n in range(12)]
     compare.ask_servers = ask_servers
     compare.open_sites = lambda sites: dict.fromkeys(sites, "no_name")

@@ -43,6 +43,18 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 
 **Tiempo:** unos 4 segundos, o hasta 20 más si hay muchos archivos temporales. No abre ni borra archivos y no usa internet.
 
+## Programas que se cierran
+
+Son revisiones independientes: si una encuentra un problema, las demás se hacen igual.
+
+1. [Fallos de programas](fallos-de-programas.md) de los últimos 7 días
+2. [Espacio en disco](espacio-en-disco.md), solo el disco de Windows
+3. [Memoria](memoria.md)
+
+Sin memoria o sin espacio, los programas también se cierran. Por eso se miran las tres cosas.
+
+**Tiempo:** unos 3 segundos. No usa internet.
+
 ## Estados
 
 | Estado | Significa |

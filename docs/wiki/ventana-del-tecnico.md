@@ -19,7 +19,7 @@ Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windo
 | Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo |
 | Este equipo | Sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
 
-"Programas que se cierran" y "No hay sonido" salen como **Todavía no disponible**: no se ofrecen con datos de ejemplo.
+"No hay sonido" sale como **Todavía no disponible**: no se ofrece con datos de ejemplo.
 
 "Este equipo" se lee una vez, al abrir la ventana, y tarda unos 2 segundos. No se actualiza sola. El nombre del equipo sale como **[oculto]** y ni siquiera se lee.
 
@@ -64,6 +64,7 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 | Otros problemas | Los demás, cerrados. Al pulsar uno se ven también su porqué, sus pasos y su comando |
 | Otros servidores DNS | Si responden, solo cuando falla el [DNS](dns.md) del equipo |
 | Tus sitios | Si abren los [sitios propios](sitios-de-prueba.md), cuando se revisó la navegación web |
+| Programas que fallaron | Cuántas veces cada uno, si se revisaron los [fallos de programas](fallos-de-programas.md) |
 | Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
 | Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |
 | Registro del escaneo | La hora de cada resultado |

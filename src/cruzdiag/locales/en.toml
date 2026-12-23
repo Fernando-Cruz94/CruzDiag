@@ -29,7 +29,7 @@ pick = "Choose one to continue"
 time = "About {seconds} seconds"
 safe = "Nothing on your PC will change."
 start = "Start"
-sample = "Test version: only \"No internet\", \"Slow PC\" and \"Low disk space\" check this PC. The others show sample results."
+sample = "Test version: \"No audio\" and \"I'm not sure\" still show sample results. The others check this PC."
 
 [symptom]
 no_internet = "No internet"
@@ -68,6 +68,7 @@ other_disks = "Looking at your other disks…"
 disk_type = "Looking at the type of disk…"
 temporary = "Looking at the temporary files…"
 startup = "Looking at the apps that start with Windows…"
+closings = "Looking for apps that failed…"
 audio = "Looking at the sound…"
 
 [check]
@@ -85,6 +86,7 @@ other_disks = "Other internal disks"
 disk_type = "Type of the Windows disk"
 temporary = "Temporary files"
 startup = "Startup apps"
+closings = "App failures"
 audio = "Audio service"
 
 [data]
@@ -122,6 +124,8 @@ type_unknown = "Windows does not know the type"
 startup_apps = "Turned on: {n}"
 temporary_mb = "At least {n} MB"
 temporary_gb = "At least {n} GB"
+closings_none = "None. Days reviewed: {days}"
+closings_found = "Failures: {n}. Most from one app: {most}. Days reviewed: {days}"
 audio_running = "Running"
 
 [status]

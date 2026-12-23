@@ -10,6 +10,8 @@ top_memory = "Programas que más memoria usan"
 top_processor = "Programas que más procesador usan"
 top_none = "Ninguno destaca."
 top_note = "Cifras aproximadas. Solo salen aquí: no se guardan en el informe."
+closings = "Programas que fallaron"
+closings_note = "Cuántas veces falló o dejó de responder cada uno. Esta lista no se guarda en el informe."
 device_help = "Muestra cómo es este equipo: sistema, modelo, memoria, discos, red. No cambia nada."
 personal_help = "Muestra también el nombre del equipo, usuario, IP, MAC y número de serie."
 startup = "Programas que arrancan con Windows"
@@ -242,8 +244,9 @@ others = "Otros problemas"
 startup = "Programas que arrancan con Windows: {n}"
 unsettled = "El router no responde a la prueba. Algunos funcionan pero la ignoran, y \"Internet por IP\" no pudo aclararlo. Revisa otra vez las dos."
 none_manual = "Las revisiones que se hicieron no encontraron problemas. Si algo sigue fallando, haz el diagnóstico completo o elige el síntoma."
-none_full = "Si algo sigue fallando, escanea otra vez mientras ocurre. Esta revisión no detecta el exceso de calor ni los programas que se cierran."
+none_full = "Si algo sigue fallando, escanea otra vez mientras ocurre. Esta revisión no detecta el exceso de calor."
 none_slow_pc = "Si el equipo sigue lento, revisa otra vez mientras va lento. Esta revisión no detecta el exceso de calor ni un solo programa lento."
+none_apps_closing = "Windows no anotó fallos repetidos, y hay memoria y espacio suficientes. Si un programa se sigue cerrando, busca su propio mensaje de error y revisa otra vez justo después de que ocurra."
 none_low_disk = "Hay espacio suficiente. Si Windows sigue avisando, mira si se refiere a un disco externo o de red."
 none_no_internet = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
 
@@ -428,6 +431,16 @@ No repares ni desfragmentes el disco: el esfuerzo puede terminar de dañarlo.
 Confírmalo con la herramienta oficial del fabricante del disco.
 Cambia el disco. Si tiene garantía, pregunta al fabricante."""
 command = "Para ver la salud que Windows da a cada disco, ejecuta:"
+
+[closings]
+title = "El mismo programa falla una y otra vez"
+why = "Tres fallos o más en pocos días no son normales, y se puede perder el trabajo sin guardar."
+steps = """
+Mira abajo qué programa falla más y actualízalo.
+Si sigue igual, desactiva sus complementos o extensiones. Después repáralo o reinstálalo, guardando antes sus datos.
+Si fallan varios programas, instala las actualizaciones pendientes de Windows y reinicia el equipo.
+Si siguen fallando, prueba la memoria del equipo con Diagnóstico de memoria de Windows. Esa prueba reinicia el equipo."""
+command = "Para ver cada fallo con su fecha, abre el Monitor de confiabilidad con:"
 
 [windows_disk]
 title = "El disco de Windows se está quedando sin espacio"

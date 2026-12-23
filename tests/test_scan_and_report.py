@@ -71,7 +71,7 @@ def test_cancel_stops_soon_and_leaves_an_incomplete_result():
 def test_real_and_sample_symptoms():
     assert not finished().result.sample
     assert all(finished(OFFLINE, symptom).result.sample for symptom in scan.SAMPLES)
-    assert set(scan.PLANS) == {"no_internet", "slow_pc", "low_disk", *scan.SAMPLES}
+    assert set(scan.PLANS) == {"no_internet", "slow_pc", "low_disk", "apps_closing", *scan.SAMPLES}
 
 
 @pytest.mark.parametrize("language", i18n.LANGUAGES)

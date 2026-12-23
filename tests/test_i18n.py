@@ -11,6 +11,7 @@ CHECK_FILES = (
     "disk.py",
     "performance.py",
     "startup.py",
+    "closings.py",
     "temporary.py",
     "windows.py",
     "scan.py",
