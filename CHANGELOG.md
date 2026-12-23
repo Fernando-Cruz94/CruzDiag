@@ -31,6 +31,15 @@
   - Si un router o una página de acceso responde algo que no es una página web, sale como fallo de la red y no como error de CruzDiag.
   - La ventana y la terminal conservan los cambios en ajustes y límites distintos aunque guarden a la vez. Restablecer los valores predeterminados también quita los cambios recientes de la otra.
   - Cerrar el programa que recibe la salida de la terminal ya no crea un informe de fallo. Si se llena el disco al guardar la salida, CruzDiag avisa y trata de guardar el informe.
+  - Una revisión que agota su tiempo ya no puede cambiar los datos de las siguientes.
+  - La ventana del Técnico ya no lee los programas abiertos antes de aceptar el primer aviso.
+  - Si Windows entrega datos incompletos o imposibles, la revisión sale como "Omitida" en vez de dar un resultado falso. Un disco con cifras raras no impide revisar los demás.
+  - Si Windows no puede ejecutar `ping`, se prueba una conexión normal antes de decir si hay internet.
+  - La dirección IP y el router ya no se toman de un adaptador que no es el que da la salida.
+  - "No se encontraron problemas" ya no aparece si alguna revisión se omitió, y la vista previa del Cliente avisa si el escaneo quedó incompleto.
+  - Los nombres de los programas de inicio salen del mismo escaneo que su número.
+  - Guardar informes, fallos y registro desde dos ventanas a la vez ya no pierde ninguno. Una carpeta sin permiso da el aviso al momento.
+  - Los informes de fallo ocultan también las direcciones web y las contraseñas.
   - Si se cambian varios ajustes casi a la vez, ya se guardan todos. Antes, alguno podía dar error y no guardarse.
 - **Registro más útil:** duración de cada revisión, resultados corregidos, revisiones no probadas, cancelaciones, versiones y fallos de los programas de Windows. También dice por qué no se pudo guardar un archivo o entender una respuesta de Windows, sin datos personales.
 - **La versión que muestra CruzDiag ya es la real (0.6.0)** y está escrita en un solo lugar. Los informes de fallo de versiones distintas ya no se mezclan.

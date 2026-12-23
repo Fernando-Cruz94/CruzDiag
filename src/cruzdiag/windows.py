@@ -24,7 +24,7 @@ def read(context: Context, name: str, query: str, summarize: Callable[[dict], di
         try:
             context.facts[name] = _ask(context, name, query, summarize)
         except Skipped as skipped:
-            context.facts[name] = skipped
+            context.facts[name] = Skipped(skipped.reason)
     answer = context.facts[name]
     if isinstance(answer, Skipped):
         raise Skipped(answer.reason) from answer
@@ -37,11 +37,29 @@ def _ask(context: Context, name: str, query: str, summarize: Callable[[dict], di
         [str(powershell), "-NoProfile", "-NonInteractive", "-Command", query], timeout=20
     )
     try:
-        return summarize(json.loads(output))
-    except (ValueError, KeyError, TypeError) as error:
+        raw = json.loads(output)
+        if not isinstance(raw, dict):
+            raise TypeError("Expected a JSON object")
+        return summarize(raw)
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        OverflowError,
+        RecursionError,
+    ) as error:
         # Only the kind of error: the answer may have names.
         log.warning("answer about %s not understood: %s", name, type(error).__name__)
         raise Skipped("windows_no_answer") from error
+
+
+def rows(raw: dict, key: str) -> list[dict]:
+    """Reject invalid collections, including empty strings or objects that look empty."""
+    items = raw[key]
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        raise TypeError("Expected a list of objects")
+    return items
 
 
 def values(root: int, path: str) -> dict:
@@ -61,8 +79,10 @@ def _list(root: int, path: str, item: Callable) -> list:
             while True:
                 try:
                     found.append(item(key, len(found)))
-                except OSError:  # There are no more.
-                    return found
+                except OSError as error:
+                    if getattr(error, "winerror", None) == 259:  # ERROR_NO_MORE_ITEMS
+                        return found
+                    raise
     except FileNotFoundError:
         return found
     except OSError as error:

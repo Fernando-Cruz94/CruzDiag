@@ -28,6 +28,12 @@ MAX_MESSAGE = 500
 REPORT_NAME = re.compile(r"crash-[0-9A-F]{8}\.json")
 HIDDEN = "[hidden]"
 PRIVATE = (
+    re.compile(r"(?:https?|file)://[^\s'\"<>]+", re.I),
+    re.compile(
+        r"\b(?:authorization|bearer|token|api[_-]?key|password|passwd|secret)\b"
+        r"[\"']?\s*[:= ]\s*.+",
+        re.I,
+    ),
     re.compile(r"(?<=[\\/]Users[\\/])[^\\/'\"]+", re.I),
     re.compile(r"(?<=[\\/]Users\\\\)[^\\/'\"]+", re.I),  # Paths inside quotes: C:\\Users\\name
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
@@ -69,10 +75,12 @@ def hide(text: str) -> str:
     """Remove the user, the PC name and network addresses."""
     for pattern in PRIVATE:
         text = pattern.sub(HIDDEN, text)
-    names = {os.environ.get("USERNAME"), os.environ.get("COMPUTERNAME"), Path.home().name}
+    names = {os.environ.get("USERNAME"), os.environ.get("COMPUTERNAME")}
+    with contextlib.suppress(RuntimeError, OSError):
+        names.add(Path.home().name)
     for name in names - {None, ""}:
         text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", HIDDEN, text, flags=re.I)
-    return text[:MAX_MESSAGE]
+    return " ".join(text.splitlines())[:MAX_MESSAGE]
 
 
 def cause_of(error: Exception) -> str:
@@ -113,12 +121,20 @@ class CrashLog:
         self._write_error = ""
 
     def record(self, error: Exception, step: str) -> Problem:
-        return self.add(type(error).__name__, step, str(error), place_of(error), cause_of(error))
+        try:
+            message = str(error)
+        except Exception:
+            message = ""
+        return self.add(type(error).__name__, step, message, place_of(error), cause_of(error))
 
     def add(
         self, kind: str, step: str, message: str, place: str = "", cause: str = "unexpected"
     ) -> Problem:
         now = datetime.now().isoformat(sep=" ", timespec="seconds")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,59}", kind) or hide(kind) != kind:
+            kind = "Error"
+        if not re.fullmatch(r"[\w-]+\.(?:js|py):\d+", place) or hide(place) != place:
+            place = ""
         code = fingerprint(kind, step, __version__)
         problem = Problem(
             code, kind, step, place, hide(message), cause, __version__, system(), now, now
@@ -127,9 +143,10 @@ class CrashLog:
         with self._lock:
             if not self._write_error:
                 try:
-                    self._write(problem)
+                    with storage.locked(self.folder, "crashes"):
+                        self._write(problem)
                 except Exception as failure:  # Reporting this one would start a loop.
-                    self._write_error = reason(failure)
+                    self._write_error = hide(reason(failure))
             problem.write_error = self._write_error
         return problem
 
@@ -137,8 +154,13 @@ class CrashLog:
         path = self.folder / f"crash-{problem.code}.json"
         try:
             earlier = json.loads(path.read_text("utf-8"))
-            problem.first, problem.count = str(earlier["first"]), int(earlier["count"]) + 1
-        except (FileNotFoundError, ValueError, KeyError, TypeError):
+            first, count = datetime.fromisoformat(earlier["first"]), earlier["count"]
+            if type(count) is int and count > 0:
+                problem.first, problem.count = (
+                    first.isoformat(sep=" ", timespec="seconds"),
+                    count + 1,
+                )
+        except (FileNotFoundError, ValueError, KeyError, TypeError, RecursionError):
             pass  # New, or damaged: start again.
         data = asdict(problem)
         del data["write_error"]
@@ -185,19 +207,39 @@ def step_text(step: str, texts: dict[str, str]) -> str:
 
 
 class _LogFile(RotatingFileHandler):
+    def emit(self, record: logging.LogRecord) -> None:
+        # Close between records so another open edition can rotate the file on Windows.
+        try:
+            with storage.locked(Path(self.baseFilename), "logs"):
+                try:
+                    super().emit(record)
+                finally:
+                    if self.stream:
+                        self.stream.close()
+                        self.stream = None
+        except OSError:
+            self.handleError(record)
+
     def handleError(self, record: logging.LogRecord) -> None:  # noqa: N802
         """The log is optional: if it cannot be written, stop using it."""
         log.removeHandler(self)
+        self.close()
 
 
 def start_log(folder: Path) -> None:
     """Normal record of each scan, with no personal data. At most three small files."""
     log.setLevel(logging.INFO)
     log.propagate = False
+    path = folder / "logs" / "cruzdiag.log"
+    if any(
+        isinstance(h, _LogFile) and Path(h.baseFilename) == path.absolute() for h in log.handlers
+    ):
+        return
     try:
         (folder / "logs").mkdir(parents=True, exist_ok=True)
         handler = _LogFile(
-            folder / "logs" / "cruzdiag.log",
+            path,
+            delay=True,
             maxBytes=200_000,
             backupCount=2,
             encoding="utf-8",

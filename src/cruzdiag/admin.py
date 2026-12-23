@@ -35,10 +35,14 @@ def open_again() -> bool:
     program, arguments = command()
     execute = ctypes.windll.shell32.ShellExecuteW
     execute.restype = ctypes.c_void_p
+    previous = os.environ.get(RESET)
     os.environ[RESET] = "1"
     try:
         answer = execute(None, "runas", program, arguments, None, SHOW) or 0
     finally:
-        del os.environ[RESET]
+        if previous is None:
+            os.environ.pop(RESET, None)
+        else:
+            os.environ[RESET] = previous
     log.info("open as administrator: %s", answer if answer < FIRST_GOOD else "done")
     return answer >= FIRST_GOOD

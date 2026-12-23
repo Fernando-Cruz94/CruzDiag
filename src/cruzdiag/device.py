@@ -17,7 +17,7 @@ from datetime import datetime
 import psutil
 
 from cruzdiag import disk, performance, windows
-from cruzdiag.crash import Problem
+from cruzdiag.crash import Problem, log
 from cruzdiag.model import Check, Context, Limits, Skipped
 from cruzdiag.network import CABLE, CONNECTED, ENABLED, WIFI
 
@@ -100,14 +100,20 @@ def read(
     chosen = (*(PARTS if parts is None else parts), *(PERSONAL_PARTS if personal else ()))
     for name, run in chosen:
         doing(name)
+        started = time.monotonic()
         try:
-            sheet.facts += run(context)
+            facts = run(context)
+            sheet.facts += facts
+            status = ",".join(sorted({fact.status or "ok" for fact in facts}))
         except Skipped as skipped:
+            status = "skipped"
             sheet.facts.append(Fact(name, f"data.{skipped.reason}", status="skipped"))
         except Exception as error:  # One broken part must not hide the rest.
+            status = "check_failed"
             sheet.facts.append(Fact(name, "data.check_failed", status="skipped"))
             if record:
                 sheet.problems.append(record(error, name.split(".")[1]))
+        log.info("device %s: %s in %.3f s", name, status, time.monotonic() - started)
     if not personal:
         sheet.facts += [Fact(name, "device.hidden") for name in PERSONAL]
     return sheet
@@ -121,9 +127,13 @@ def _ask(context: Context, part: str) -> list[dict]:
 
 def _rows(raw: dict, part: str) -> list[dict]:
     """Nothing because of an error is not the same as nothing in this PC."""
-    if not raw[part] and not raw["complete"]:
+    try:
+        rows = windows.rows(raw, part)
+    except (KeyError, TypeError) as error:
+        raise Skipped("windows_no_answer") from error
+    if type(raw["complete"]) is not bool or (not rows and not raw["complete"]):
         raise Skipped("windows_no_answer")
-    return raw[part]
+    return rows
 
 
 def _first(rows: list[dict]) -> dict:

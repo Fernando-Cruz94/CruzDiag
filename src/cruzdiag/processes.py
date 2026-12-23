@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 import psutil
 
+from cruzdiag.model import GB
+
 TOP = 5
 
 
@@ -34,11 +36,13 @@ class Usage:
         """
         now, elapsed = _read(), time.monotonic() - self._start
         memory, processor = Counter(), Counter()
+        cores = psutil.cpu_count() or 1
         for key, process in now.items():
             before = self._before.get(key)
-            memory[process.name] += process.memory / 1024**3
+            memory[process.name] += process.memory / GB
             seconds = process.seconds - (before.seconds if before else 0)
-            processor[process.name] += 100 * seconds / elapsed / (psutil.cpu_count() or 1)
+            if elapsed > 0 and seconds > 0:
+                processor[process.name] += 100 * seconds / elapsed / cores
         return _highest(memory), _highest(processor)
 
 

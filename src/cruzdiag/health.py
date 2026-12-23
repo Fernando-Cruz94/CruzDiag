@@ -28,6 +28,17 @@ $d = $d | Select-Object DeviceId, @{ n = 'Bus'; e = { $_.CimInstanceProperties['
 
 
 def summarize(raw: dict) -> dict:
+    for key in ("disks", "wear", "predicted"):
+        windows.rows(raw, key)
+    if any(type(row["PredictFailure"]) is not bool for row in raw["predicted"]):
+        raise ValueError("Invalid failure prediction")
+    for row in raw["wear"]:
+        wear = row["Wear"]
+        if wear is not None and (type(wear) is not int or wear < 0):
+            raise ValueError("Invalid wear")
+    for row in raw["disks"]:
+        if row["Health"] is not None and type(row["Health"]) is not int:
+            raise ValueError("Invalid disk health")
     disks = {d["DeviceId"]: d["Health"] for d in raw["disks"] if d["Bus"] not in NOT_INTERNAL}
     health = list(disks.values())
     return {
@@ -35,9 +46,7 @@ def summarize(raw: dict) -> dict:
         "known": sum(value in (HEALTHY, DEGRADED, UNHEALTHY) for value in health),
         "degraded": health.count(DEGRADED),
         # The two sources do not say which disk it is in the same way, so they are not added.
-        "failing": max(
-            health.count(UNHEALTHY), sum(bool(p["PredictFailure"]) for p in raw["predicted"])
-        ),
+        "failing": max(health.count(UNHEALTHY), sum(p["PredictFailure"] for p in raw["predicted"])),
         "wear": max((w["Wear"] or 0 for w in raw["wear"] if w["DeviceId"] in disks), default=0),
     }
 

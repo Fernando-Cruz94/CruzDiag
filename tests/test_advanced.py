@@ -185,3 +185,16 @@ def test_the_terminal_option_wins_over_the_settings(tmp_path, monkeypatch):
 
     assert shown() and not shown("--level", "basic") and shown("--level", "advanced")
     assert settings.load(path)[0].level == "advanced"
+
+
+def test_reopening_restores_the_environment_even_on_error(monkeypatch):
+    class Shell:
+        @staticmethod
+        def ShellExecuteW(*args):
+            raise OSError
+
+    monkeypatch.setenv(admin.RESET, "0")
+    monkeypatch.setattr(admin.ctypes, "windll", type("Dll", (), {"shell32": Shell}))
+    with pytest.raises(OSError):
+        admin.open_again()
+    assert admin.os.environ[admin.RESET] == "0"

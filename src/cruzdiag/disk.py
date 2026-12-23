@@ -4,12 +4,13 @@ Everything here only reads the figures Windows already has. No folder or file is
 """
 
 import os
+import re
 from dataclasses import dataclass
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Limits, Skipped, Step
+from cruzdiag.crash import log
+from cruzdiag.model import GB, Check, Context, Limits, Skipped, Step
 
-GB = 1024**3  # The same "GB" File Explorer shows.
 # Makers fill their small recovery drives on purpose. The Windows drive always counts.
 SMALLEST = 32 * GB
 
@@ -69,17 +70,27 @@ def read_disks(context: Context) -> dict:
     return windows.read(context, "disks", QUERY, summarize)
 
 
+def _drive(row: dict) -> Drive | None:
+    """None if its figures make no sense. A drive locked by BitLocker has no size."""
+    size, free, device = row["Size"], row["FreeSpace"], row["DeviceID"]
+    if type(size) is not int or type(free) is not int or size <= 0 or not 0 <= free <= size:
+        return None
+    if not isinstance(device, str) or not re.fullmatch(r"[A-Za-z]:", device):
+        return None
+    return Drive(device[0].upper(), size, free)
+
+
 def summarize(raw: dict) -> dict:
     """The Windows drive, the other internal drives and the type of the Windows disk."""
     main = windows_letter()
+    for key in ("drives", "partitions", "disks", "physical"):
+        windows.rows(raw, key)
     number = {p["Letter"].upper(): p["DiskNumber"] for p in raw["partitions"]}
     bus = {d["Number"]: d["BusType"] for d in raw["disks"]}
-    # A drive locked by BitLocker has no size, so its space is unknown.
-    drives = [
-        Drive(d["DeviceID"][:1].upper(), int(d["Size"]), int(d["FreeSpace"]))
-        for d in raw["drives"]
-        if d["Size"] and d["FreeSpace"] is not None
-    ]
+    # One odd drive must not hide the others. Without the Windows one, its check is skipped.
+    drives = [drive for row in raw["drives"] if (drive := _drive(row))]
+    if left_out := len(raw["drives"]) - len(drives):
+        log.info("drives without usable figures: %s", left_out)
     physical = next(
         (p for p in raw["physical"] if p["DeviceId"] == str(number.get(main))),
         {"MediaType": None, "BusType": None},

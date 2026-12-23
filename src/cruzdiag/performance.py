@@ -3,9 +3,8 @@
 import psutil
 
 from cruzdiag import disk, startup
-from cruzdiag.model import Check, Context, Skipped, Step
+from cruzdiag.model import GB, Check, Context, Skipped, Step
 
-GB = 1024**3  # The same "GB" Task Manager shows.
 SECONDS = 10  # The processor jumps all the time: one reading would say nothing.
 
 
@@ -19,6 +18,8 @@ def check_memory(context: Context) -> Check:
         memory = psutil.virtual_memory()
     except OSError as error:
         raise Skipped("windows_no_answer") from error
+    if memory.total <= 0 or not 0 <= memory.available <= memory.total:
+        raise Skipped("windows_no_answer")
     used = 100 * (memory.total - memory.available) / memory.total
     # Rounded down like the free space, so the text and the status always agree.
     values = {"n": int(used), "free": memory.available // GB, "size": round(memory.total / GB)}
@@ -33,7 +34,9 @@ def check_processor(context: Context) -> Check:
         used = psutil.cpu_percent()
     except OSError as error:
         raise Skipped("windows_no_answer") from error
-    values = {"n": int(used), "seconds": SECONDS}
+    if not 0 <= used <= 100:
+        raise Skipped("windows_no_answer")
+    values = {"n": int(used), "seconds": round(SECONDS)}
     return Check("processor", "cpu_use", level(used, context.limits.processor), values)
 
 

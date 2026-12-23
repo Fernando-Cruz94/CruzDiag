@@ -23,6 +23,7 @@ En `%LOCALAPPDATA%\CruzDiag`:
 | `command` | Un programa de Windows no abrió, tardó demasiado o terminó con un código distinto de 0. En `ping`, el código 1 es normal si nadie responde. |
 | `answer about ... not understood` | Windows respondió algo que CruzDiag no pudo leer. Dice qué se le preguntó y el tipo de error, nunca la respuesta. |
 | `not written` o `not read` | No se pudo guardar o leer un archivo: ajustes, informe o informe de fallo. Dice el nombre del archivo y el tipo de error, sin la carpeta. |
+| `device` | Cada parte de la ficha del equipo: si se pudo leer y cuánto tardó, sin los datos |
 | `scan ended` o `scan cancelled` | Revisiones hechas y tiempo total |
 
 El registro no guarda lo que responden esos programas, porque puede traer direcciones o nombres.
@@ -55,7 +56,7 @@ Los botones permiten abrir la carpeta, copiar los datos o guardar una copia de t
 
 ## Privacidad
 
-Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, las direcciones IP y MAC y los correos.
+Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, las direcciones IP y MAC, los correos, las direcciones web y lo que sigue a palabras como `password` o `token`.
 
 ## Límites
 
@@ -63,5 +64,6 @@ Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, la
 - Si rediriges la salida a un archivo y se llena el disco, CruzDiag intenta guardar el informe de fallo y muestra el aviso por la salida de errores de la terminal.
 - Dos errores distintos del mismo tipo, en la misma revisión y versión, comparten archivo. Se conservan los datos del último.
 - Si el informe no se puede escribir, CruzDiag lo avisa y no lo intenta otra vez hasta que se abra de nuevo. Copiar y Guardar siguen disponibles.
+- Si la ventana y la terminal fallan a la vez, Windows da turno a cada una y el contador las suma.
 - Un cierre brusco de Windows o del proceso no deja informe.
 - Se ocultan los datos personales con formato conocido. Conviene leer el informe antes de compartirlo.

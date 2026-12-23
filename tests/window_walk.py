@@ -444,7 +444,7 @@ def tech_window(folder: Path) -> webview.Window:
     tech.processes.Usage = Usage
     failed = [(f"a-program-that-fails-{n}.exe", 5 - n) for n in range(5)]
     tech.closings.programs = lambda facts: failed
-    tech.startup.names = lambda: [f"Invented program {n}" for n in range(12)]
+    tech.startup.programs = lambda facts: [f"Invented program {n}" for n in range(12)]
     compare.ask_servers = ask_servers
     compare.open_sites = lambda sites: dict.fromkeys(sites, "no_name")
     scan.PLANS |= {

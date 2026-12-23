@@ -24,4 +24,4 @@ Si las páginas de Microsoft abren y un sitio tuyo no, sale como **problema prin
 - Si falla una capa anterior o la red pide entrar primero, tus sitios no se prueban.
 - Si fallan varios, los pasos y el comando son los del primero.
 - "Abre" quiere decir que respondió, no que la página funcione bien.
-- No acepta direcciones con contraseña ni con "?", porque podrían llevar datos privados.
+- No acepta direcciones con contraseña ni con "?", porque podrían llevar datos privados. En la terminal, el aviso repite el sitio mal escrito, salvo que lleve signos como "@" o "?"; entonces sale como `[hidden]`.

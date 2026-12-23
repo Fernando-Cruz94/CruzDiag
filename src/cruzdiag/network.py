@@ -13,22 +13,24 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Sequence
 from dataclasses import replace
+from ipaddress import IPv4Address
+from queue import Empty, Queue
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Step
+from cruzdiag.model import PUBLIC_IPS, Check, Context, Skipped, Step
 
 PINGS = 4
-PUBLIC_IPS = ("1.1.1.1", "8.8.8.8")
 TEST_NAMES = ("www.msftconnecttest.com", "www.microsoft.com")
 # Windows uses this same page to know if a network has internet.
 PLAIN_PAGE = ("http://www.msftconnecttest.com/connecttest.txt", b"Microsoft Connect Test")
 SECURE_PAGE = "https://www.microsoft.com/"
 DNS_WAIT = 8.0
+WEB_WAIT = 6.0
 
 # Values of MSFT_NetAdapter, MSFT_NetIPAddress and MSFT_NetRoute.
-ENABLED, CONNECTED, WIFI, CABLE, ACTIVE, DUPLICATE = 1, 1, 71, 6, 1, 2
+ENABLED, CONNECTED, WIFI, CABLE, ACTIVE = 1, 1, 71, 6, 1
 QUERY = """
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -51,6 +53,22 @@ def read_network(context: Context) -> dict:
 
 def summarize(raw: dict) -> dict:
     """Keep only what the checks need. Raises TypeError if an address has no text."""
+    for key in ("routes", "adapters", "addresses"):
+        for row in windows.rows(raw, key):
+            if type(row["InterfaceIndex"]) is not int:
+                raise ValueError("Invalid interface index")
+    for row in raw["addresses"]:
+        if type(row["Store"]) is not int or type(row["AddressState"]) is not int:
+            raise ValueError("Invalid address state")
+    for row in raw["routes"]:
+        if any(type(row[k]) is not int for k in ("Store", "RouteMetric", "InterfaceMetric")):
+            raise ValueError("Invalid route")
+    for adapter in raw["adapters"]:
+        if type(adapter["ConnectorPresent"]) is not bool or any(
+            type(adapter[key]) is not int
+            for key in ("MediaConnectState", "InterfaceAdminStatus", "InterfaceType")
+        ):
+            raise ValueError("Invalid adapter")
     routes = [r for r in raw["routes"] if r["Store"] == ACTIVE]
     routed = {r["InterfaceIndex"] for r in routes}
     # Virtual adapters count only when the traffic goes out through them (VPN, Hyper-V).
@@ -75,11 +93,14 @@ def summarize(raw: dict) -> dict:
         i["IPAddress"]
         for i in raw["addresses"]
         if i["InterfaceIndex"] in connected
+        and (main is None or i["InterfaceIndex"] == main)
         and i["Store"] == ACTIVE
-        and i["AddressState"] != DUPLICATE
+        and i["AddressState"] in (3, 4)  # Deprecated or preferred.
     ]
-    if not all(isinstance(text, str) for text in addresses + [r["NextHop"] for r in routes]):
-        raise TypeError("Windows gave an address without text")
+    for text in addresses + [r["NextHop"] for r in routes]:
+        if not isinstance(text, str) or IPv4Address(text).is_multicast:
+            raise ValueError("Invalid IPv4 address")
+    addresses = [text for text in addresses if text != "0.0.0.0"]
     return {
         "adapters": len(adapters),
         "enabled": sum(a["InterfaceAdminStatus"] == ENABLED for a in adapters),
@@ -87,7 +108,7 @@ def summarize(raw: dict) -> dict:
         "addresses": addresses,
         "has_route": bool(routes),
         # A direct connection (some VPN and mobile modems) has no router address.
-        "router": next((r["NextHop"] for r in routes if r["NextHop"] != "0.0.0.0"), None),
+        "router": routes[0]["NextHop"] if routes and routes[0]["NextHop"] != "0.0.0.0" else None,
     }
 
 
@@ -114,7 +135,8 @@ def check_local_ip(context: Context) -> Check:
 def ping(context: Context, address: str) -> int:
     """Number of replies. Only a real reply has "TTL=", in every Windows language."""
     command = [str(windows.SYSTEM / "ping.exe"), "-4", "-n", str(PINGS), "-w", "1000", address]
-    return min(len(re.findall(r"TTL=", context.run(command, timeout=12), re.I)), PINGS)
+    output = context.run(command, timeout=12)
+    return min(len(re.findall(r"\bTTL=\d+\b", output, re.I)), PINGS)
 
 
 def replies(name: str, count: int) -> Check:
@@ -135,6 +157,8 @@ def check_router(context: Context) -> Check:
 def settle_router(checks: list[Check]) -> None:
     """Some routers work but ignore ping, so blame it only if there is no way out."""
     by_name = {check.name: (index, check) for index, check in enumerate(checks)}
+    if "router" not in by_name:
+        return
     index, router = by_name["router"]
     internet = by_name["internet_ip"][1]
     if router.data != "replies" or router.values["n"]:
@@ -154,11 +178,17 @@ def connects(address: str) -> bool:
 
 
 def check_internet_ip(context: Context) -> Check:
-    count = ping(context, PUBLIC_IPS[0])
+    try:
+        count = ping(context, PUBLIC_IPS[0])
+    except Skipped:
+        # TCP can confirm connectivity even if Windows could not launch ping.
+        if not context.cancel.is_set() and any(connects(address) for address in PUBLIC_IPS):
+            return Check("internet_ip", "tcp_connected", "ok")
+        raise
     if count:
         return replies("internet_ip", count)
     # Some networks block ping, so a normal connection has the last word.
-    if any(connects(address) for address in PUBLIC_IPS):
+    if any(not context.cancel.is_set() and connects(address) for address in PUBLIC_IPS):
         return Check("internet_ip", "ping_blocked", "ok")
     return Check("internet_ip", "replies", "critical", {"n": 0, "total": PINGS})
 
@@ -176,26 +206,48 @@ def resolves(name: str) -> bool:
     return not failed
 
 
-def check_dns(context: Context) -> Check:
-    found: list[bool] = []
-    errors: list[Exception] = []
+def together[T](
+    calls: Sequence[Callable[[], T]],
+    timeout: float,
+    missing: T,
+    cancel: threading.Event | None = None,
+) -> list[T]:
+    """A shared deadline also bounds the wait for Windows name resolution.
 
-    def ask(name: str) -> None:
+    Calls may outlive the deadline. They only write to their own queue and cannot hold
+    the program open or change a returned result.
+    """
+    replies = Queue()
+
+    def ask(index: int, call: Callable[[], T]) -> None:
         try:
-            found.append(resolves(name))
+            replies.put((index, call()))
         except Exception as error:
-            errors.append(error)
+            replies.put((index, error))
 
-    # Windows can wait much longer for a server that is not there.
-    threads = [threading.Thread(target=ask, args=(name,), daemon=True) for name in TEST_NAMES]
-    for thread in threads:
-        thread.start()
-    end = time.monotonic() + DNS_WAIT
-    while any(thread.is_alive() for thread in threads) and time.monotonic() < end:
-        if context.cancel.wait(0.05):
+    end = time.monotonic() + timeout
+    for index, call in enumerate(calls):
+        threading.Thread(target=ask, args=(index, call), daemon=True).start()
+    answers = [missing] * len(calls)
+    pending = len(calls)
+    while pending and not (cancel and cancel.is_set()):
+        left = end - time.monotonic()
+        if left <= 0:
             break
-    if errors:  # An error of CruzDiag is not a DNS failure.
-        raise errors[0]
+        try:
+            index, answer = replies.get(timeout=min(0.05, left) if cancel else left)
+        except Empty:
+            continue
+        if isinstance(answer, Exception):
+            raise answer
+        answers[index] = answer
+        pending -= 1
+    return answers
+
+
+def check_dns(context: Context) -> Check:
+    calls = [lambda name=name: resolves(name) for name in TEST_NAMES]
+    found = together(calls, DNS_WAIT, False, context.cancel)
     count, total = sum(found), len(TEST_NAMES)
     status = "ok" if count == total else "warning" if count else "critical"
     return Check("dns", "names_found", status, {"n": count, "total": total})
@@ -210,7 +262,7 @@ def open_plain_page() -> str:
     """ok, sign_in (another page answered, as in hotels and airports) or failed."""
     address, expected = PLAIN_PAGE
     try:
-        with urllib.request.build_opener(_NoRedirect).open(address, timeout=6) as answer:
+        with urllib.request.build_opener(_NoRedirect).open(address, timeout=WEB_WAIT) as answer:
             return "ok" if answer.read(200).strip() == expected else "sign_in"
     except urllib.error.HTTPError as error:
         return "sign_in" if error.code < 400 or error.code == 511 else "failed"
@@ -222,7 +274,7 @@ def open_secure_page() -> str:
     """ok, certificate or failed."""
     try:
         request = urllib.request.Request(SECURE_PAGE, method="HEAD")
-        with urllib.request.build_opener(_NoRedirect).open(request, timeout=6):
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=WEB_WAIT):
             return "ok"
     except urllib.error.HTTPError as error:
         return "ok" if error.code < 500 else "failed"  # The site answered.
@@ -234,9 +286,9 @@ def open_secure_page() -> str:
 
 
 def check_web(context: Context) -> Check:
-    with ThreadPoolExecutor(2) as pool:
-        plain, secure = pool.submit(open_plain_page), pool.submit(open_secure_page)
-        plain, secure = plain.result(), secure.result()
+    plain, secure = together(
+        (open_plain_page, open_secure_page), WEB_WAIT + 1, "failed", context.cancel
+    )
     if plain == "sign_in":
         return Check("web", "sign_in", "critical")
     if secure == "certificate":

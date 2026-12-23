@@ -9,7 +9,7 @@ import winreg
 from pathlib import Path
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Step
+from cruzdiag.model import Check, Context, Skipped, Step
 
 USER, PC = winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE
 VERSION = r"Software\Microsoft\Windows\CurrentVersion"
@@ -54,13 +54,21 @@ def _turned_on(root: int, approved: str, programs: list[str]) -> set[str]:
 def _files(folder: str) -> list[str]:
     try:
         return [name for name in os.listdir(folder) if name.casefold() != "desktop.ini"]
-    except OSError:  # Some PCs do not have the folder.
+    except FileNotFoundError:  # Some PCs do not have the folder.
         return []
+    except OSError as error:
+        raise Skipped("windows_no_answer") from error
 
 
 def check_startup(context: Context) -> Check:
     """Only informs: how many are too many depends on the PC."""
-    return Check("startup", "startup_apps", "ok", {"n": len(names())})
+    context.facts["startup"] = names()
+    return Check("startup", "startup_apps", "ok", {"n": len(context.facts["startup"])})
+
+
+def programs(facts: dict) -> list[str] | None:
+    """Use the scan's snapshot. A skipped check must not start another registry read."""
+    return facts.get("startup")
 
 
 STEP = Step("startup", check_startup, seconds=0.2, limit=10)

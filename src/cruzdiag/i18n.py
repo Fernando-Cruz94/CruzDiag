@@ -5,6 +5,7 @@ them out.
 """
 
 import tomllib
+from functools import cache
 from importlib.resources import files
 
 LANGUAGES = {"en": "English", "es": "Español"}
@@ -16,9 +17,10 @@ def load(language: str, technician: bool = False) -> dict[str, str]:
     if language not in LANGUAGES:
         raise ValueError(f"Unknown language: {language}")
     texts = _read(f"{language}.toml")
-    return texts | _read("tech", f"{language}.toml") if technician else texts
+    return texts | _read("tech", f"{language}.toml") if technician else texts.copy()
 
 
+@cache
 def _read(*path: str) -> dict[str, str]:
     raw = files("cruzdiag").joinpath("locales", *path).read_text(encoding="utf-8")
     return {

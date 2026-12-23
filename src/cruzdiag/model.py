@@ -9,6 +9,9 @@ from pathlib import Path
 
 from cruzdiag.crash import log
 
+PUBLIC_IPS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
+MB, GB = 1024**2, 1024**3  # Windows labels binary sizes as MB and GB.
+
 
 @dataclass(frozen=True)
 class Check:
@@ -25,7 +28,14 @@ class Check:
     values: dict[str, int | str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if any(isinstance(value, str) and len(value) != 1 for value in self.values.values()):
+        if self.status not in ("ok", "warning", "critical", "skipped", "not_tested"):
+            raise ValueError("Invalid check status")
+        for key, value in self.values.items():
+            if key == "drive":
+                if isinstance(value, str) and len(value) == 1 and "A" <= value <= "Z":
+                    continue
+            elif type(value) is int and value >= 0:
+                continue
             raise ValueError("A check can only hold counts and drive letters")
 
 
@@ -70,6 +80,8 @@ class Context:
 
     def run(self, command: list[str], timeout: float) -> str:
         """Run a read-only system command; it is stopped on cancel or when time runs out."""
+        if self.cancel.is_set() or timeout <= 0:
+            raise Skipped("too_long")
         # The log gets the program name and its code, never the arguments or the output.
         name, end = Path(command[0]).name, time.monotonic() + timeout
         try:
@@ -86,9 +98,17 @@ class Context:
         with process:
             while True:
                 try:
-                    output, _ = process.communicate(timeout=0.1)
+                    output, _ = process.communicate(
+                        timeout=min(0.1, max(0, end - time.monotonic()))
+                    )
                     if process.returncode:  # Normal in ping when nobody answers.
                         log.info("command %s ended with code %s", name, process.returncode)
+                        if name.lower() == "powershell.exe" or (
+                            name.lower() == "ping.exe" and process.returncode != 1
+                        ):
+                            raise Skipped("windows_no_answer")
+                    if name.lower() == "ping.exe" and not output.strip():
+                        raise Skipped("windows_no_answer")
                     return output.decode("ascii", "replace")
                 except subprocess.TimeoutExpired:
                     if self.cancel.is_set() or time.monotonic() > end:
