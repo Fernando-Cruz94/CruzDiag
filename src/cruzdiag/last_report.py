@@ -3,11 +3,12 @@
 Technician only. The file has counts, the symptom and where the report is; never its contents.
 """
 
+import contextlib
 import json
 from datetime import datetime
 from pathlib import Path
 
-from cruzdiag import crash, storage
+from cruzdiag import storage
 from cruzdiag.scan import ScanResult
 
 COUNTED = ("critical", "warning", "skipped")
@@ -26,10 +27,8 @@ def remember(result: ScanResult, saved: Path, folder: Path) -> None:
         "counts": {status: result.count(status) for status in COUNTED},
         "path": str(saved),
     }
-    try:
+    with contextlib.suppress(OSError):  # It is already in the log.
         storage.replace(_file(folder), json.dumps(data, indent=2))
-    except OSError as error:
-        crash.log.warning("last report not remembered: %s", type(error).__name__)
 
 
 def read(folder: Path) -> dict | None:

@@ -6,6 +6,7 @@ import winreg
 from collections.abc import Callable
 from pathlib import Path
 
+from cruzdiag.crash import log
 from cruzdiag.model import Context, Skipped
 
 SYSTEM = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
@@ -21,7 +22,7 @@ def read(context: Context, name: str, query: str, summarize: Callable[[dict], di
     """Answer of ``query``. Windows is asked once per scan and ``name``, even if it fails."""
     if name not in context.facts:
         try:
-            context.facts[name] = _ask(context, query, summarize)
+            context.facts[name] = _ask(context, name, query, summarize)
         except Skipped as skipped:
             context.facts[name] = skipped
     answer = context.facts[name]
@@ -30,7 +31,7 @@ def read(context: Context, name: str, query: str, summarize: Callable[[dict], di
     return answer
 
 
-def _ask(context: Context, query: str, summarize: Callable[[dict], dict]) -> dict:
+def _ask(context: Context, name: str, query: str, summarize: Callable[[dict], dict]) -> dict:
     powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     output = context.run(
         [str(powershell), "-NoProfile", "-NonInteractive", "-Command", query], timeout=20
@@ -38,6 +39,8 @@ def _ask(context: Context, query: str, summarize: Callable[[dict], dict]) -> dic
     try:
         return summarize(json.loads(output))
     except (ValueError, KeyError, TypeError) as error:
+        # Only the kind of error: the answer may have names.
+        log.warning("answer about %s not understood: %s", name, type(error).__name__)
         raise Skipped("windows_no_answer") from error
 
 

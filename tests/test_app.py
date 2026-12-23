@@ -1,9 +1,11 @@
+import functools
 import sys
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from cruzdiag import app, scan
+from cruzdiag import app, i18n, scan
 from cruzdiag.model import Check, Step
 
 STEPS = (Step("adapter", lambda context: Check("adapter", "connected", "ok"), 1, 5),)
@@ -119,3 +121,34 @@ def test_without_webview2_a_windows_message_explains_it(tmp_path, monkeypatch, l
     assert app.main() == 1
     assert len(shown) == 1 and app.WEBVIEW2_PAGE in shown[0]
     assert not (tmp_path / "crashes").exists()  # It is not a failure of CruzDiag.
+
+
+@pytest.mark.parametrize("language", ("en", "es"))
+@pytest.mark.parametrize("blocked", (False, True))
+def test_a_failure_before_the_window_opens_is_explained(tmp_path, monkeypatch, language, blocked):
+    """The last way to say it: nothing else is on screen."""
+    if blocked:
+        (tmp_path / "crashes").write_text("a file, so the crash report cannot be written")
+    shown = []
+
+    def broken(api):
+        raise ValueError("bug")
+
+    user32 = SimpleNamespace(MessageBoxW=lambda *values: shown.append(values))
+    monkeypatch.setattr(app.ctypes, "windll", SimpleNamespace(user32=user32))
+    monkeypatch.setattr(app, "has_webview2", lambda: True)
+    monkeypatch.setattr(app, "create_window", broken)
+    monkeypatch.setattr(app.crash, "default_folder", lambda: tmp_path)
+    make = functools.partial(app.Api, tmp_path / "settings.json", tmp_path)
+    assert app.run(lambda crashes: make(crashes=crashes), language) == 1
+    ((_, text, title, icon),) = shown
+    texts = i18n.load(language)
+    assert (title, icon) == (texts["failure.title"], app.ERROR_ICON)
+    assert texts["failure.lead"] in text and "ValueError" in text and texts["where.start"] in text
+    assert (texts["failure.not_written"].split("{")[0] in text) is blocked
+
+
+@pytest.mark.parametrize(("renderer", "found"), [("edgechromium", True), ("mshtml", False)])
+def test_only_webview2_can_show_the_window(monkeypatch, renderer, found):
+    monkeypatch.setattr(app, "initialize", lambda: SimpleNamespace(renderer=renderer))
+    assert app.has_webview2() is found

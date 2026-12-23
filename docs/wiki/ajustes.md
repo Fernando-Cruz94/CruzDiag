@@ -55,6 +55,7 @@ Si el archivo de ajustes está dañado, lo avisa y usa los valores predeterminad
 
 ## Límites
 
+- Si la ventana y la terminal están abiertas a la vez, se conservan los cambios de las dos. Si ambas cambian el mismo ajuste, vale el último que se guarda. La ventana muestra lo que cambió la terminal al abrirla de nuevo.
 - Si el archivo trae opciones de una versión más nueva, se ignoran y las demás se conservan. Al guardar un cambio, esas opciones se pierden.
 - La ruta debe ser completa, como `D:\Informes`.
 - Si la carpeta desaparece después (por ejemplo, un USB desconectado), el ajuste no se borra.

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cruzdiag import network
+from cruzdiag import network, windows
 from cruzdiag.model import Context, Skipped
 
 
@@ -92,3 +92,40 @@ def test_answer_of_the_windows_dns(monkeypatch, code, found):
 
 def test_windows_rejects_a_name_that_is_not_valid():
     assert not network.resolves("bad..name")  # The real function; it answers without asking.
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        b"not a web page\r\n\r\n",
+        b"HTTP/1.1 abc\r\n\r\n",
+        b"HTTP/1.1 200 OK\r\nX: " + b"a" * 70_000 + b"\r\n\r\n",
+        b"",
+    ],
+)
+def test_a_device_that_does_not_speak_web_is_a_network_failure(monkeypatch, reply):
+    """Some routers and sign-in pages answer anything. It is not an error of CruzDiag."""
+    server = socket.create_server(("127.0.0.1", 0))
+
+    def serve():
+        for _ in range(2):
+            client, _ = server.accept()
+            with client:
+                client.recv(4096)
+                client.sendall(reply)
+
+    threading.Thread(target=serve, daemon=True).start()
+    address = f"http://127.0.0.1:{server.getsockname()[1]}/"
+    monkeypatch.setenv("no_proxy", "*")
+    monkeypatch.setattr(network, "PLAIN_PAGE", (address, b"expected"))
+    monkeypatch.setattr(network, "SECURE_PAGE", address)
+    with server:
+        assert (network.open_plain_page(), network.open_secure_page()) == ("failed", "failed")
+
+
+def test_an_answer_that_is_not_understood_leaves_why_but_not_what(caplog, monkeypatch):
+    context = Context()
+    monkeypatch.setattr(context, "run", lambda command, timeout: "secret")
+    with pytest.raises(Skipped, match="windows_no_answer"):
+        windows.read(context, "disks", "", dict)
+    assert caplog.messages == ["answer about disks not understood: JSONDecodeError"]

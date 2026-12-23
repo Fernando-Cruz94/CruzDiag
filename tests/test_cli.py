@@ -2,12 +2,13 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import cli, crash, i18n, settings
+from cruzdiag import __version__, cli, crash, i18n, settings
 
 
 @pytest.fixture
@@ -126,3 +127,36 @@ app.main()
 assert used == [settings.default_reports_folder()], used
 """
     subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
+
+
+def test_output_cut_by_another_command_is_not_a_failure(tmp_path):
+    """As in ``cruzdiag-tech settings | more`` when ``more`` is closed before the end."""
+    code = """
+import sys
+from pathlib import Path
+from cruzdiag import cli, crash, settings
+folder = Path(sys.argv.pop())
+crash.default_folder = lambda: folder
+settings.default_path = lambda: folder / "settings.json"
+sys.stdin.read()
+cli.main()
+"""
+    program = subprocess.Popen(
+        [sys.executable, "-c", code, "settings", str(tmp_path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    program.stdout.close()  # Before it writes anything.
+    program.stdin.close()
+    with program.stderr as errors:
+        assert errors.read() == b""
+    assert program.wait(timeout=60) == 1
+    assert (tmp_path / "logs").is_dir() and not (tmp_path / "crashes").exists()
+
+
+def test_the_version_is_written_in_one_place():
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text("utf-8"))
+    assert "version" not in project["project"] and "version" in project["project"]["dynamic"]
+    assert project["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "cruzdiag.__version__"}
+    assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)

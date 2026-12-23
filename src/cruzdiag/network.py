@@ -5,6 +5,7 @@ Google and Microsoft) and send them nothing about this PC.
 """
 
 import ctypes
+import http.client
 import re
 import socket
 import ssl
@@ -213,7 +214,7 @@ def open_plain_page() -> str:
             return "ok" if answer.read(200).strip() == expected else "sign_in"
     except urllib.error.HTTPError as error:
         return "sign_in" if error.code < 400 or error.code == 511 else "failed"
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):  # Or it was not a web page.
         return "failed"
 
 
@@ -228,7 +229,7 @@ def open_secure_page() -> str:
     except urllib.error.URLError as error:
         wrong = isinstance(error.reason, ssl.SSLCertVerificationError)
         return "certificate" if wrong else "failed"
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         return "failed"
 
 

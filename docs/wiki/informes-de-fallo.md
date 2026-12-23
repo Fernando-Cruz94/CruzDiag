@@ -21,6 +21,8 @@ En `%LOCALAPPDATA%\CruzDiag`:
 | `check` | Resultado de cada revisión y cuánto tardó. Las que no se probaron salen como `not_tested`. |
 | `corrected` | Una revisión posterior cambió un resultado. Es el que vale y el que sale en el informe. |
 | `command` | Un programa de Windows no abrió, tardó demasiado o terminó con un código distinto de 0. En `ping`, el código 1 es normal si nadie responde. |
+| `answer about ... not understood` | Windows respondió algo que CruzDiag no pudo leer. Dice qué se le preguntó y el tipo de error, nunca la respuesta. |
+| `not written` o `not read` | No se pudo guardar o leer un archivo: ajustes, informe o informe de fallo. Dice el nombre del archivo y el tipo de error, sin la carpeta. |
 | `scan ended` o `scan cancelled` | Revisiones hechas y tiempo total |
 
 El registro no guarda lo que responden esos programas, porque puede traer direcciones o nombres.
@@ -57,6 +59,7 @@ Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, la
 
 ## Límites
 
+- Si otro programa corta la salida de la terminal, como `more` al cerrarlo antes del final, no es un fallo de CruzDiag y no deja informe.
 - Dos errores distintos del mismo tipo, en la misma revisión y versión, comparten archivo. Se conservan los datos del último.
 - Si el informe no se puede escribir, CruzDiag lo avisa y no lo intenta otra vez hasta que se abra de nuevo. Copiar y Guardar siguen disponibles.
 - Un cierre brusco de Windows o del proceso no deja informe.

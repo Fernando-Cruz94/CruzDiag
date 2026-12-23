@@ -109,3 +109,12 @@ def test_a_failed_save_leaves_no_file(tmp_path, monkeypatch):
     with pytest.raises(OSError):
         report.save("whole report", finished().result, tmp_path)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_a_report_that_cannot_be_saved_is_logged(tmp_path, caplog):
+    folder = tmp_path / "private"
+    folder.write_text("a file, not a folder")
+    with pytest.raises(OSError):
+        report.save("", scan.ScanResult("slow_pc", 0), folder)
+    (line,) = caplog.messages
+    assert re.fullmatch(r"CruzDiag-report-[\d-]+\.html not written: FileExistsError 17", line)

@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from cruzdiag import settings
+from cruzdiag import settings, storage
 
 
 def test_first_run_uses_defaults(tmp_path):
@@ -58,3 +58,66 @@ def test_several_changes_at_once_are_all_saved(tmp_path):
         list(threads.map(change, range(200)))  # Here an error of any thread would be raised.
     assert json.loads(path.read_text("utf-8"))["limits"] == current.limits
     assert all(current.limits.values())
+
+
+def test_two_open_programs_keep_the_changes_of_both(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings(), path)
+    (window, _), (terminal, _) = settings.load(path), settings.load(path)
+    terminal.dns_servers = ["9.9.9.9"]
+    terminal.limits["memory"] = [70, 80]
+    settings.save(terminal, path)
+    window.theme = "light"
+    settings.save(window, path)
+    window.language = "es"  # Its second change must not bring back the old servers either.
+    settings.save(window, path)
+    saved, _ = settings.load(path)
+    assert (saved.dns_servers, saved.limits) == (["9.9.9.9"], {"memory": [70, 80]})
+    assert (saved.theme, saved.language) == ("light", "es")
+
+
+def test_the_last_program_wins_when_both_change_the_same(tmp_path):
+    path = tmp_path / "settings.json"
+    (window, _), (terminal, _) = settings.load(path), settings.load(path)
+    terminal.theme, terminal.level = "light", "advanced"
+    settings.save(terminal, path)
+    window.level = "advanced"
+    settings.save(window, path)
+    window.level = "basic"
+    settings.save(window, path)
+    saved, _ = settings.load(path)
+    assert (saved.theme, saved.level) == ("light", "basic")
+
+
+def test_a_file_damaged_while_the_program_is_open_is_written_again(tmp_path):
+    path = tmp_path / "settings.json"
+    window, _ = settings.load(path)
+    path.write_text("{", encoding="utf-8")
+    window.language = "es"
+    settings.save(window, path)
+    assert settings.load(path) == (settings.Settings("es"), False)
+
+
+def test_a_failed_save_is_logged_and_leaves_nothing_behind(tmp_path, monkeypatch, caplog):
+    path = tmp_path / "settings.json"
+    settings.save(settings.Settings(), path)
+    before = path.read_text("utf-8")
+
+    def in_use(source, target):
+        raise PermissionError(13, "in use", str(target))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage.os, "replace", in_use)
+        with pytest.raises(PermissionError):
+            settings.save(settings.Settings("es"), path)
+    assert path.read_text("utf-8") == before
+    assert [item.name for item in tmp_path.iterdir()] == ["settings.json"]
+    # The folder has the name of the user, so it does not go to the log.
+    assert caplog.messages == ["settings.json not written: PermissionError 13"]
+
+
+def test_a_damaged_file_leaves_why_in_the_log(tmp_path, caplog):
+    path = tmp_path / "settings.json"
+    path.write_text('{"language": "secret"}', encoding="utf-8")
+    settings.load(path)
+    assert caplog.messages == ["settings.json not read: ValueError"]
