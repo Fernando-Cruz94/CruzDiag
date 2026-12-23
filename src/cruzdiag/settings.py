@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote, urlsplit
 from platformdirs import user_config_path, user_documents_path
 
 from cruzdiag import storage
+from cruzdiag.crash import log
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
 from cruzdiag.model import Limits
 
@@ -22,6 +23,7 @@ LEVELS = ("basic", "advanced")
 DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MAX_SERVERS, MAX_SITES = 3, 5
 SAVING = threading.Lock()
+UNREADABLE = (OSError, ValueError, TypeError, AttributeError)  # Missing or damaged.
 
 
 @dataclass
@@ -37,6 +39,8 @@ class Settings:
     dns_servers: list[str] = field(default_factory=lambda: list(DNS_SERVERS))
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
+
+    _known = None  # What this program last read or saved. It is not an option.
 
     def is_valid(self) -> bool:
         return (
@@ -122,19 +126,27 @@ def load(path: Path) -> tuple[Settings, bool]:
     Options this version does not know are ignored. A damaged file is copied first, because the
     next save replaces it.
     """
+    settings, damaged = Settings(), False
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        known = {field.name for field in fields(Settings)}
-        settings = Settings(**{key: value for key, value in data.items() if key in known})
-        if settings.is_valid():
-            return settings, False
+        settings = _read(path)
     except FileNotFoundError:
-        return Settings(), False
-    except (OSError, ValueError, TypeError, AttributeError):
         pass
-    with contextlib.suppress(OSError):  # Without a copy, the program must still open.
-        shutil.copyfile(path, damaged_copy(path))
-    return Settings(), True
+    except UNREADABLE as error:
+        damaged = True
+        log.warning("%s not read: %s", path.name, storage.kind(error))
+        with contextlib.suppress(OSError):  # Without a copy, the program must still open.
+            shutil.copyfile(path, damaged_copy(path))
+    settings._known = asdict(settings)
+    return settings, damaged
+
+
+def _read(path: Path) -> Settings:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    known = {field.name for field in fields(Settings)}
+    settings = Settings(**{key: value for key, value in data.items() if key in known})
+    if not settings.is_valid():
+        raise ValueError("A value is not valid")
+    return settings
 
 
 def damaged_copy(path: Path) -> Path:
@@ -142,6 +154,23 @@ def damaged_copy(path: Path) -> Path:
 
 
 def save(settings: Settings, path: Path) -> None:
-    """One at a time: the window may ask for the next one before this one ends."""
+    """Write the options this program changed, and keep the ones another open one changed.
+
+    One at a time: the window may ask for the next one before this one ends.
+    """
     with SAVING:
-        storage.replace(path, json.dumps(asdict(settings), indent=2))
+        own = asdict(settings)
+        data = own | _changed_by_others(own, settings._known, path)
+        storage.replace(path, json.dumps(data, indent=2))
+        settings._known = own
+
+
+def _changed_by_others(own: dict, known: dict | None, path: Path) -> dict:
+    """Options of the file that this program did not touch. They are seen when it opens again."""
+    if known is None:
+        return {}
+    try:
+        saved = asdict(_read(path))
+    except UNREADABLE:
+        return {}
+    return {name: value for name, value in saved.items() if own[name] == known[name]}

@@ -3,6 +3,7 @@
 The client edition does not include this module.
 """
 
+import os
 import sys
 import time
 from collections.abc import Sequence
@@ -444,6 +445,21 @@ def build(path: Path) -> typer.Typer:
     return cli
 
 
+def output_closed() -> bool:
+    """True if the program that was reading the output ended, as ``more`` when it is closed.
+
+    It is not a failure of CruzDiag. Python would complain once more at the end, so what is left
+    goes nowhere.
+    """
+    try:
+        print(flush=True)
+    except OSError:
+        nowhere = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(nowhere, sys.stdout.fileno())
+        return True
+    return False
+
+
 def main() -> None:
     crash.start_log(crash.default_folder())
     path = settings.default_path()
@@ -452,6 +468,8 @@ def main() -> None:
         sys.stdout.reconfigure(errors="replace")
         build(path)()
     except Exception as error:
+        if isinstance(error, OSError) and output_closed():
+            sys.exit(1)
         problem = crash.CrashLog(crash.default_folder()).record(error, "terminal")
         texts = i18n.load(settings.load(path)[0].language)
         print(texts["failure.lead"], crash.as_text([problem], texts), sep="\n\n")
