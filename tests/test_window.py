@@ -193,7 +193,7 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "found": ["memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 23,  # The advanced ones are in the list, but turned off.
+            "cleared": 28,  # The advanced ones are in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
 
@@ -204,8 +204,8 @@ def test_technician_chooses_the_level(walk):
     assert len(walk["levels"]) == 4
     for facts in walk["levels"]:
         everything = facts["advanced"]
-        assert everything[0] == "disk_health" and len(everything) == 23 and facts["off"]
-        assert facts["basic"] == [n for n in everything[5:] if n != "memory"]
+        assert everything[0] == "disk_health" and len(everything) == 28 and facts["off"]
+        assert facts["basic"] == [n for n in everything[10:] if n != "memory"]
     for view in views(walk, "advanced", "declined", "scan"):
         texts = i18n.load(view["language"], technician=True)
         assert (texts["scan.needs_admin"] in view["text"]) == (view["name"] != "scan")

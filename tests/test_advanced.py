@@ -95,11 +95,12 @@ def names(*args):
 
 def test_the_level_decides_which_checks_there_are():
     every = ["disk_health", "events", "services", "devices", "updates"]
+    every += ["antivirus", "firewall", "bitlocker", "tpm", "bios"]
     added = {
         "full": every,
-        "slow_pc": ["disk_health", "events"],
+        "slow_pc": ["disk_health", "events", "antivirus"],
         "apps_closing": ["events", "services"],
-        "no_internet": ["devices"],
+        "no_internet": ["devices", "antivirus", "firewall"],
         "no_audio": ["devices"],
         "low_disk": [],
     }
@@ -116,7 +117,9 @@ def test_every_advanced_check_has_its_texts_and_its_cause():
         for step in tech.ADVANCED:
             for key in (f"check.{step.name}", f"doing.{step.name}"):
                 assert key in texts and key not in client
-            assert any(key.split("_")[0] == step.name.split("_")[0] for key in cause.COMMANDS)
+            # The BIOS is only information, so it is never the cause of anything.
+            found = any(k.split("_")[0] == step.name.split("_")[0] for k in cause.COMMANDS)
+            assert found is (step.name != "bios")
     assert {name for added in tech.ADDED.values() for name in added} <= {
         step.name for step in tech.ADVANCED
     }

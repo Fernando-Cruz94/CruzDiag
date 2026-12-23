@@ -28,7 +28,7 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 5. [Memoria](memoria.md)
 6. [Procesador](procesador.md)
 
-En el [nivel Avanzado](nivel-avanzado.md) se añaden antes la [salud de los discos](salud-de-los-discos.md) y los [errores de Windows](errores-de-windows.md), solo en la edición Técnico.
+En el [nivel Avanzado](nivel-avanzado.md) se añaden antes la [salud de los discos](salud-de-los-discos.md), los [errores de Windows](errores-de-windows.md) y el [antivirus](antivirus.md), solo en la edición Técnico.
 
 **Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la edición Técnico [sí los muestra](programas-que-mas-consumen.md).
 
@@ -81,6 +81,11 @@ Solo en la edición Técnico. El [nivel Avanzado](nivel-avanzado.md) dice en qu�
 3. [Servicios esenciales](servicios-esenciales.md)
 4. [Dispositivos con error](dispositivos-con-error.md)
 5. [Actualizaciones pendientes](actualizaciones-pendientes.md)
+6. [Antivirus](antivirus.md)
+7. [Firewall](firewall.md)
+8. [Cifrado del disco (BitLocker)](bitlocker.md)
+9. [TPM y Secure Boot](tpm-y-secure-boot.md)
+10. [BIOS](bios.md)
 
 ## Estados
 

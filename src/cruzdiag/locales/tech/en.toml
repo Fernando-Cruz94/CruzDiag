@@ -21,6 +21,8 @@ device_unknown = "Device without a name"
 device_code = "Code {n}"
 events = "Unclassified errors of Windows"
 events_note = "Source, number and how many times. CruzDiag does not know if they matter; a healthy PC has many. This list is not saved in the report."
+bios = "BIOS version"
+bios_note = "Compare it with the newest one on the page of the PC maker. This version is not saved in the report."
 device_help = "Show what this PC is like: system, model, memory, disks, network. It changes nothing."
 personal_help = "Also show the IP address, MAC address and serial number."
 hide_names_help = "Hide the names of the PC and the user, on screen and in the report."
@@ -157,6 +159,11 @@ events = "Important Windows errors"
 services = "Essential services"
 devices = "Devices with errors"
 updates = "Pending updates"
+antivirus = "Antivirus"
+firewall = "Firewall"
+bitlocker = "Disk encryption (BitLocker)"
+tpm = "TPM and Secure Boot"
+bios = "BIOS"
 
 [doing]
 disk_health = "Looking at the health of the disks…"
@@ -164,6 +171,11 @@ events = "Looking for important errors in the Windows log…"
 services = "Looking at the services that Windows needs…"
 devices = "Looking for devices with errors…"
 updates = "Looking for pending updates, without connecting…"
+antivirus = "Looking at the antivirus…"
+firewall = "Looking at the firewall…"
+bitlocker = "Looking at the encryption of the disks…"
+tpm = "Looking at the TPM and Secure Boot…"
+bios = "Looking at the BIOS…"
 
 [data]
 disk_failing = "Disks that expect to fail: {n}"
@@ -179,6 +191,24 @@ devices_fine = "None. Turned off by someone: {off}"
 devices_wrong = "With an error: {n} (without a driver: {driver}). Turned off by someone: {off}"
 updates_known = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. Days since the last search: {days}"
 updates_no_date = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. The date of the last search is not known"
+antivirus_active = "An antivirus from another maker is active"
+antivirus_outdated = "Active, but its definitions are out of date"
+antivirus_none = "None is active"
+antivirus_paused = "Real-time protection is turned off"
+defender_days = "Microsoft Defender is active. Days since its last definitions: {days}"
+firewall_on = "On for every type of network"
+firewall_off = "Turned off in {off} of {total} types of network"
+firewall_stopped = "The Windows firewall is stopped"
+firewall_other = "A firewall from another maker is active"
+bitlocker_drives = "Drives protected: {on}. Not protected: {off}. Protection suspended: {paused}. Unknown: {unknown}"
+tpm_secure = "TPM {major}.{minor}. Secure Boot: on"
+tpm_open = "TPM {major}.{minor}. Secure Boot: off or not available"
+no_tpm_secure = "TPM: off or not available. Secure Boot: on"
+no_tpm_open = "TPM: off or not available. Secure Boot: off or not available"
+tpm_error_secure = "TPM with an error (code {code}). Secure Boot: on"
+tpm_error_open = "TPM with an error (code {code}). Secure Boot: off or not available"
+bios_date = "Date (year-month-day): {year}-{month}-{day}"
+bios_no_date = "Its date is not known"
 needs_admin = "Needs CruzDiag open as administrator"
 
 [device]
@@ -537,6 +567,46 @@ In Windows Update, press Check for updates and install what is there.
 Restart the PC, even if Windows does not ask for it, and scan again.
 If one fails, write down its error code."""
 command = "To open Windows Update, run:"
+
+[antivirus]
+title = "The antivirus does not fully protect the PC"
+why = "Without an active and updated antivirus, a virus can get in without notice."
+steps = """
+Open Windows Security and look at Virus & threat protection.
+If there is an antivirus from another maker, open it: it may be expired or paused. Renew it, or uninstall it so that Microsoft Defender takes its place.
+Turn on real-time protection and press Check for updates.
+If it turns off again by itself, or a company manages the PC, ask before you go on. A virus can also turn it off."""
+command = "To open Windows Security, run:"
+
+[firewall]
+title = "The Windows firewall is off"
+why = "It blocks connections that nobody asked for. Without it, other devices on the network can reach this PC."
+steps = """
+Ask if someone turned it off on purpose, for a program, a game or a company rule.
+In the firewall window, choose Turn Windows Defender Firewall on or off, and turn it on for every type of network.
+If a program stops working, allow only that program. Do not turn the whole firewall off.
+If it does not turn on, open Services and check that Windows Defender Firewall is running."""
+command = "To open the firewall, run:"
+
+[bitlocker]
+title = "The protection of an encrypted disk is suspended"
+why = "The disk is encrypted, but its key is not protected. Anyone with the disk could read it."
+steps = """
+Ask if there is a BIOS or Windows update half done. It is suspended on purpose for that, and it usually comes back after a restart.
+Before anything else, check that the recovery key is saved outside this PC.
+Restart the PC and scan again.
+If it is still suspended, choose Resume protection."""
+command = "To open BitLocker, run:"
+
+[tpm]
+title = "The security chip (TPM) has an error"
+why = "Windows uses it for BitLocker, the PIN and the fingerprint. With an error, they can fail."
+steps = """
+Before anything else, save the BitLocker recovery key outside this PC.
+Turn the PC off completely, wait a minute and turn it on.
+Install the pending updates and the latest BIOS from the page of the PC maker.
+Do not clear the TPM without the recovery key: the files on an encrypted disk could be lost."""
+command = "To see the state of the TPM, run:"
 
 [pending_restart]
 title = "The PC needs a restart"

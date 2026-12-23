@@ -24,6 +24,6 @@ En un equipo sano hay varios servicios automáticos detenidos, como los que actu
 ## Límites
 
 - No revisa los servicios de otros programas.
-- El sonido tiene [su propia revisión](servicio-de-audio.md). El antivirus y el firewall todavía no se revisan.
+- El [sonido](servicio-de-audio.md), el [antivirus](antivirus.md) y el [firewall](firewall.md) tienen su propia revisión.
 - Una empresa puede desactivar alguno a propósito. Pregunta antes de cambiarlo.
 - No dice por qué se detuvo.

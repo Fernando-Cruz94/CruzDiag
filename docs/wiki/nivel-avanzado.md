@@ -18,6 +18,11 @@
 | [Servicios esenciales](servicios-esenciales.md) | "Programas que se cierran" | No |
 | [Dispositivos con error](dispositivos-con-error.md) | "No hay internet" y "No hay sonido" | No |
 | [Actualizaciones pendientes](actualizaciones-pendientes.md) | Solo en los dos de abajo | No |
+| [Antivirus](antivirus.md) | "No hay internet" y "El equipo va lento" | No |
+| [Firewall](firewall.md) | "No hay internet" | No |
+| [Cifrado del disco (BitLocker)](bitlocker.md) | Solo en los dos de abajo | No |
+| [TPM y Secure Boot](tpm-y-secure-boot.md) | Solo en los dos de abajo | No |
+| [BIOS](bios.md) | Solo en los dos de abajo | No |
 
 Todas van también en el **diagnóstico completo** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
 

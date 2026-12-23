@@ -1,7 +1,7 @@
 """Services that Windows needs. Technician only and Advanced level. It only reads their state.
 
 Many automatic services stop by themselves on a healthy PC, so only a closed list is checked.
-The sound has its own check, and the antivirus and the firewall are not here.
+The sound, the antivirus and the firewall have their own checks.
 """
 
 import psutil

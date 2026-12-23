@@ -66,6 +66,7 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 | Servicios con un problema | Cuáles y si están detenidos o desactivados, si se revisaron los [servicios esenciales](servicios-esenciales.md) |
 | Dispositivos con error | Su nombre, código y modelo, si se revisaron los [dispositivos](dispositivos-con-error.md) |
 | Errores de Windows sin clasificar | Los 5 que más se repiten, si se revisaron los [errores de Windows](errores-de-windows.md) |
+| Versión de la BIOS | Su fabricante y su versión, si se revisó la [BIOS](bios.md) |
 | Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
 | Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |
 | Registro del escaneo | La hora de cada resultado |
