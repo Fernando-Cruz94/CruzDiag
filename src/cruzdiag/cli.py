@@ -111,8 +111,7 @@ def build(path: Path) -> typer.Typer:
             return
         # Everything is checked before the folder, which is created on the disk.
         if reset_tests:
-            current.dns_servers, current.test_sites = list(settings.DNS_SERVERS), []
-            current.limits = {}
+            settings.reset_tests(current)
         change_servers(dns_servers or [])
         change_sites(add_sites or [], remove_sites or [])
         change_limits(new_limits or [])

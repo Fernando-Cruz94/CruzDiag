@@ -1,6 +1,6 @@
 # Ficha del equipo
 
-- **Qué es:** una foto de cómo es el equipo en este momento. No es un monitor: para actualizarla, ejecuta el comando otra vez.
+- **Qué es:** una foto de cómo es el equipo en este momento. No es un monitor: para actualizarla, pulsa **Actualizar** en la [ventana](ventana-del-tecnico.md) o ejecuta el comando otra vez.
 - **Por qué importa:** antes de dar soporte conviene saber qué Windows, qué modelo y cuánta memoria tiene el equipo.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (unos 2 segundos). **Edición:** solo Técnico.
 
@@ -28,7 +28,7 @@ Solo la memoria y el espacio en disco llevan estado (OK, Atención o Crítico). 
 
 ## Datos personales
 
-El nombre del equipo, el usuario, las direcciones IP y MAC y el número de serie salen como **[oculto]**. Sin `--show-personal`, CruzDiag ni siquiera los pide para la ficha.
+El nombre del equipo, el usuario, las direcciones IP y MAC y el número de serie salen como **[oculto]**. CruzDiag ni siquiera los pide para la ficha hasta que se usa `--show-personal` o el botón **Mostrar datos personales** de la ventana.
 
 La ficha solo sale en pantalla: no se guarda en el informe ni en el registro, y no se envía.
 

@@ -100,6 +100,7 @@ class Api:
             return {"ok": False, "reason": "Unknown language"}
         self._language = language
         self._settings.language = language
+        self._saved = None  # The next report is written in the new language.
         return self._save_settings()
 
     @reported
@@ -114,13 +115,16 @@ class Api:
     def _start(
         self, symptom: str, steps: Sequence[Step] | None = None, limits: Limits | None = None
     ) -> dict:
-        if not self._settings.accepted:
-            raise PermissionError("Consent is required before a scan")
+        self._need_consent()
         if self._session:
             self._session.cancel()
         self._saved = self._failure = None
         self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits)
         return self._state()
+
+    def _need_consent(self) -> None:
+        if not self._settings.accepted:
+            raise PermissionError("Consent is required before reading this PC")
 
     @reported
     def progress(self) -> dict:
@@ -145,11 +149,17 @@ class Api:
         try:
             if self._saved is None or not self._saved.exists():
                 result = self._current().result
-                html = report.render(result, i18n.load(self._language), self._language)
-                self._saved = report.save(html, result, self._folder)
+                self._saved = report.save(self._report(result), result, self._folder)
+                self._was_saved(result)
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True, "name": self._saved.name, "folder": str(self._saved.parent)}
+
+    def _report(self, result: scan.ScanResult) -> str:
+        return report.render(result, i18n.load(self._language), self._language)
+
+    def _was_saved(self, result: scan.ScanResult) -> None:
+        """The technician window remembers it for Home."""
 
     @reported
     def open_folder(self) -> dict:
@@ -157,6 +167,7 @@ class Api:
             if self._saved and self._saved.exists():
                 subprocess.Popen(["explorer.exe", f"/select,{self._saved}"])
             else:
+                self._folder.mkdir(parents=True, exist_ok=True)
                 os.startfile(self._folder)
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}

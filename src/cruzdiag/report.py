@@ -9,10 +9,19 @@ from cruzdiag import __version__, storage
 from cruzdiag.scan import ScanResult
 
 
-def render(result: ScanResult, texts: dict[str, str], language: str) -> str:
+def render(
+    result: ScanResult, texts: dict[str, str], language: str, heading: str | None = None
+) -> str:
+    """``heading`` replaces the name of the symptom, for the scans that have none."""
     source = files("cruzdiag").joinpath("templates", "client_report.html").read_text("utf-8")
     template = Environment(autoescape=True).from_string(source)
-    return template.render(result=result, t=texts, language=language, version=__version__)
+    return template.render(
+        result=result,
+        t=texts,
+        language=language,
+        version=__version__,
+        heading=heading or texts[f"symptom.{result.symptom}"],
+    )
 
 
 def save(html: str, result: ScanResult, folder: Path) -> Path:

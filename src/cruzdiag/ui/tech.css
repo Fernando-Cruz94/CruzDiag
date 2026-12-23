@@ -131,3 +131,35 @@ summary b { font-weight: 600; }
 .side nav button:disabled { color: var(--muted); cursor: default; }
 .side nav button:disabled:not([aria-current]):hover { background: none; }
 .console .back { font-size: 13px; }
+
+/* Device info */
+.wait { padding: 18px 20px; }
+.facts-table th { width: 1%; padding: 7px 10px; font-size: 13px; white-space: nowrap; vertical-align: top; }
+.facts-table td:last-child { width: 1%; white-space: nowrap; }
+.facts-table .badge { margin: 0; }
+.info dd { overflow-wrap: anywhere; }
+.info section > .btn { width: 100%; margin: 14px 0 10px; }
+
+/* Reports: the page keeps the colors that it has when it is printed or sent. */
+.paper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 20px; }
+.paper .msg { margin: 0; }
+.paper > .btn { align-self: flex-start; }
+.paper iframe { flex: 1; min-height: 0; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 7px; }
+
+/* Settings */
+.split.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pane { padding: 16px 20px; }
+.split .pane .msg { margin: 0 0 14px; padding: 0; }
+.pane .acts { margin-top: 8px; }
+.pane .data div { grid-template-columns: 110px 1fr; }
+.pane .limits :is(th, td) { padding: 4px 0 4px 10px; border: 0; vertical-align: top; }
+.pane .limits :is(th, td):first-child { padding-left: 0; }
+.pane .limits th:first-child { font-size: 14px; font-weight: 600; color: var(--text); }
+.pane .limits th:not(:first-child) { width: 86px; }
+.limits td:first-child { line-height: 30px; }
+.field { width: 100%; height: 30px; padding: 0 9px; background: var(--card); border: 1px solid var(--muted); border-radius: 5px; }
+.pane .group > .field { margin-top: 6px; }
+.field[aria-invalid="true"] { border-color: var(--crit); }
+.wrong { display: block; color: var(--crit); font-size: 12px; line-height: 1.4; }
+.wrong:empty { display: none; }
+.pane .ask h2 { font-size: 14px; margin-bottom: 4px; }

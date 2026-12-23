@@ -4,7 +4,7 @@
 - **Edición:** solo Técnico. El [.exe del Cliente](exe-del-cliente.md) no la lleva.
 - **Nivel y permisos:** Básico, sin administrador. No cambia nada en el equipo.
 
-**Estado:** en construcción. Ya funcionan Primer uso, Inicio, Nuevo escaneo, Escaneo en curso, Resultados, y el idioma y el tema en Ajustes. Ficha del equipo e Informes dan el comando de la terminal que hace lo mismo.
+**Estado:** todas sus pantallas funcionan. El nivel Avanzado y los formatos Markdown y JSON llegarán en otras versiones.
 
 ## Primer uso
 
@@ -75,9 +75,35 @@ La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el
 
 **Privacidad:** los nombres de programas, sitios y servidores solo salen en pantalla. No van al informe ni al registro.
 
+**Ver informe** abre el informe de ese escaneo.
+
+## Ficha del equipo
+
+La misma [ficha](ficha-del-equipo.md) que en la terminal. Se lee al entrar por primera vez, en unos 2 segundos, y dice qué parte está leyendo. Es una foto con su fecha: solo cambia al pulsar **Actualizar**.
+
+Los datos personales salen ocultos y no se leen hasta pulsar **Mostrar datos personales**. Se ocultan otra vez al pulsar el botón, al actualizar o al salir de la pantalla.
+
+## Informes
+
+Muestra el informe del último escaneo antes de guardarlo. Lo que se ve es lo mismo que se guarda.
+
+| Botón | Qué hace |
+| --- | --- |
+| Guardar informe | Lo guarda en HTML y dice dónde. Si se pulsa otra vez, no crea otro archivo |
+| Abrir carpeta de informes | Abre la carpeta, con el informe recién guardado seleccionado. Si todavía no existe, la crea |
+| Volver a los resultados | Vuelve a Resultados sin repetir el escaneo |
+
+Si no se puede guardar, dice la razón y permite elegir otra carpeta. Si no hay ningún escaneo desde que se abrió el programa, lo dice y ofrece hacer uno.
+
+El informe lleva los resultados, sin la causa ni los pasos.
+
+## Ajustes
+
+Idioma, tema, carpeta de informes, límites, servidores DNS y sitios de prueba. Cada cambio se guarda al salir del campo o con `Enter`. Si un valor no sirve, el error sale junto al campo y no se guarda. Los detalles están en [Ajustes](ajustes.md).
+
 ## De dónde sale "Último informe"
 
-Al guardar un informe con `cruzdiag-tech scan --save`, CruzDiag anota en `%LOCALAPPDATA%\CruzDiag\last_report.json` el síntoma, la fecha, cuántos resultados hubo de cada tipo y dónde está el archivo. No copia el contenido y no se envía.
+Al guardar un informe en esta ventana o con `cruzdiag-tech scan --save`, CruzDiag anota en `%LOCALAPPDATA%\CruzDiag\last_report.json` el síntoma, la fecha, cuántos resultados hubo de cada tipo y dónde está el archivo. No copia el contenido y no se envía.
 
 Si el informe se borró o se movió, Inicio dice que no hay informes.
 
@@ -87,10 +113,10 @@ Se cambian en Ajustes, al momento y sin reiniciar. Los temas cambian solo los co
 
 ## Límites
 
-- Al salir de Resultados no se puede volver a ese escaneo; hay que repetirlo.
+- Desde Informes se puede volver a los resultados del último escaneo. Al empezar otro o cerrar la ventana, se pierden.
 - Si Windows no deja copiar, lo avisa. El comando también se puede seleccionar con el ratón.
-- La ventana del Técnico todavía no guarda informes; la terminal sí, con `--save`.
+- El informe todavía no incluye la ficha del equipo.
 - El tiempo restante es una estimación. Cambia al terminar cada revisión, no cada segundo.
 - Solo recuerda el último informe. Los anteriores siguen en la [carpeta de informes](ajustes.md).
 - Los informes que guarda la ventana del Cliente no aparecen en Inicio.
-- La terminal queda ocupada hasta que se cierra la ventana.
+- Si se abre desde una terminal, esa terminal queda ocupada hasta que se cierra la ventana. Con el [.exe](exe-del-tecnico.md), mira también sus límites.

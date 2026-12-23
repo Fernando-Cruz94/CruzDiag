@@ -66,6 +66,7 @@ Razones de "Omitida":
 
 - [Arquitectura](arquitectura.md): las piezas del programa y cómo se conectan
 - [El .exe del Cliente](exe-del-cliente.md)
+- [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)
 - [Escaneo en la terminal](terminal.md)
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)

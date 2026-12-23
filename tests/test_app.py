@@ -47,6 +47,20 @@ def test_report_is_saved_once_per_scan(api):
     assert len(list(api._folder.iterdir())) == 1
 
 
+def test_after_changing_the_language_the_report_is_saved_again(api):
+    scanned(api)
+    first = api.save_report()
+    api.set_language("es")
+    second = api.save_report()
+    assert first["name"] != second["name"]
+    assert "Adaptador de red" in (api._folder / second["name"]).read_text("utf-8")
+
+
+def test_the_reports_folder_opens_even_before_the_first_report(api):
+    assert not api._folder.exists()
+    assert api.open_folder()["ok"] and api._folder.is_dir()
+
+
 def test_save_error_gives_a_reason(api):
     scanned(api)
     api._folder.write_text("a file, not a folder")
