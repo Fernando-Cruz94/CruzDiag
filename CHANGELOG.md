@@ -63,5 +63,6 @@
 - **Nivel Avanzado (Técnico):** se elige en Nuevo escaneo o con `--level`, y se recuerda. Si falta el permiso de administrador, lo explica y permite reiniciar CruzDiag con él o seguir igual.
 - **Salud de los discos (Técnico, Avanzado):** avisa si un disco dice que va a fallar o está muy gastado. Va en "El equipo va lento" y en el diagnóstico completo.
 - **"Programas que se cierran" ya revisa el equipo de verdad:** fallos de los últimos 7 días, espacio del disco de Windows y memoria. Avisa si el mismo programa falló 3 veces o más. Los nombres solo salen en la pantalla del Técnico, nunca en el informe. En la terminal: `cruzdiag-tech scan apps-closing`.
+- **El informe dice de qué equipo es:** nombre, usuario, marca y modelo, en pantalla, en el informe, en el nombre del archivo y en el asunto del correo. Una casilla oculta los nombres; en la terminal, `--hide-names`. Las direcciones de red y el número de serie siguen ocultos. El primer aviso lo explica, y quien ya lo aceptó lo ve una vez más.
 - Wiki en español de las seis revisiones y de los informes de fallo.
 - **"No hay sonido" y "No lo sé" todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

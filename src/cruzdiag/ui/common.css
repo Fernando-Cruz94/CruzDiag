@@ -51,6 +51,13 @@ input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin:
 .facts b { display: block; font-size: 18px; }
 .agree { display: flex; align-items: center; gap: 12px; font-size: 17px; align-self: flex-start; cursor: pointer; }
 
+/* Which PC it is */
+.who { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 14px; }
+.who div { min-width: 0; }
+.who dt { color: var(--muted); font-size: 13px; }
+.who dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.names { margin-top: 14px; font-size: 15px; }
+
 /* Status of a check. It always has a text too. */
 .st { color: var(--s); font-weight: 600; }
 .st .i { font-size: 12px; margin-right: 7px; }

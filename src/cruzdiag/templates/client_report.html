@@ -2,13 +2,16 @@
 <html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
-<title>{{ t["report.title"] }}</title>
+<title>{{ t["report.title"] }}{% if name %}: {{ name }}{% endif %}</title>
 <style>
 body { font: 16px/1.5 "Segoe UI", sans-serif; color: #192E23; background: #fff; max-width: 820px; margin: 40px auto; padding: 0 24px; }
 h1 { font-size: 28px; margin: 0 0 4px; }
 p { margin: 4px 0; }
 .muted { color: #4F6358; }
 .sample { color: #7A5200; font-weight: 600; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 20px; margin: 16px 0; }
+dt { color: #4F6358; }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 table { width: 100%; border-collapse: collapse; margin: 24px 0; }
 th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid #D5D3C6; vertical-align: top; }
 .ok { color: #1E6B45; } .warning { color: #7A5200; } .critical { color: #B3261E; }
@@ -19,7 +22,7 @@ th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid #D5
 <p class="muted">{{ result.finished_at.strftime("%Y-%m-%d %H:%M") }}</p>
 {% if result.sample %}<p class="sample">{{ t["app.sample"] }}</p>{% endif %}
 {% if not result.complete %}<p><b>{{ t["incomplete.title"] }}.</b> {{ t["incomplete.count"].format(done=result.checks|length, total=result.total) }}</p>{% endif %}
-<p>{{ t["report.hidden"] }}</p>
+<dl>{% for label, value in who %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
 {% if result.problems %}<p class="sample">{{ t["report.problem"].format(codes=result.problems|map(attribute="code")|join(", ")) }}</p>{% endif %}
 <table>
 <thead><tr><th>{{ t["report.check"] }}</th><th>{{ t["report.data"] }}</th><th>{{ t["report.result"] }}</th></tr></thead>

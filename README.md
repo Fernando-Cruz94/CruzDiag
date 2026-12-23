@@ -1,14 +1,16 @@
 # CruzDiag
 
-Asistente de diagnóstico de primer nivel para PC y red en Windows, de **Cruz Tech Support**. Parte de un síntoma ("No hay internet", "La PC va lenta"), revisa el equipo por capas, encuentra la causa raíz y genera un informe que dice qué falló, por qué importa y cómo arreglarlo.
+Herramienta de diagnóstico para PC y red en Windows, de **Cruz Tech Support**. Parte de un síntoma ("No hay internet", "La PC va lenta") o de una revisión general, relaciona lo que Windows sabe del equipo y dice qué falla, con qué evidencia y cómo arreglarlo, antes de pensar en formatear o reemplazar.
 
-> **Estado: en planeación.** Todavía no hay una versión descargable.
+> **Estado: en desarrollo.** Todavía no hay una versión descargable.
 
 ## Qué hace (objetivo de la versión 1.0)
 
 - Diagnóstico por síntoma: internet, lentitud, poco espacio, programas que se cierran, audio.
-- Se detiene en la primera capa que falla y reporta **una** causa raíz.
-- Informes en HTML, Markdown y JSON, con datos personales ocultos por defecto.
+- Tres profundidades: Rápido, Completo y Profundo.
+- Una causa principal y las demás posibles, con evidencia y confianza.
+- Mantenimiento preventivo recomendado.
+- Informes en HTML, Markdown y JSON, que identifican el equipo y ocultan IP, MAC y número de serie.
 - Ficha del equipo (foto del momento).
 - Informes de fallo del propio programa, sin duplicados.
 - Inglés (predeterminado) y español. Temas Oscuro y Claro.
@@ -17,13 +19,13 @@ Asistente de diagnóstico de primer nivel para PC y red en Windows, de **Cruz Te
 
 | Edición | Para quién | Qué hace |
 | --- | --- | --- |
-| **Cliente** | Una persona con su equipo, con el técnico a distancia | Escanea y genera el informe. Nada más. |
-| **Técnico** | Soporte de Cruz Tech Support | Todas las funciones, incluido el nivel Avanzado |
+| **Cliente** | Una persona con su equipo, con el técnico a distancia | Escanea y genera un solo archivo con el informe. Nada más. |
+| **Técnico** | Soporte de Cruz Tech Support | Todas las funciones, incluido abrir los informes del Cliente |
 
 ## Principios
 
 - **Solo lectura:** no cambia nada en el equipo.
-- **Privacidad primero:** nada se envía solo; todo envío es opcional y con consentimiento.
+- **Privacidad:** nada se envía solo y no se abren archivos personales. El informe muestra el nombre del equipo y del usuario, y se pueden ocultar.
 - No corre en segundo plano.
 - Si no puede hacer una revisión, lo dice y explica por qué.
 

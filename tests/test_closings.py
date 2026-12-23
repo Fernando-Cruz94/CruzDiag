@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from cruzdiag import cause, cli, closings, i18n, report, scan, settings, tech
+from cruzdiag.identity import Identity
 from cruzdiag.model import Context, Skipped
 
 
@@ -79,7 +80,7 @@ def test_the_names_never_reach_the_client_window_or_the_report(windows_says):
     assert len(closings.programs(session.facts)) == closings.TOP
     shown = json.dumps(session.result.to_dict()) + json.dumps(session.progress())
     for language in i18n.LANGUAGES:
-        shown += report.render(session.result, i18n.load(language), language)
+        shown += report.render(session.result, i18n.load(language), language, Identity())
     assert "28" in shown and "secret" not in shown
 
 

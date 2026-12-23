@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import cli, device, disk, i18n, settings, windows
+from cruzdiag import cli, device, disk, i18n, identity, settings, windows
 from cruzdiag.model import Context, Skipped
 
 GB = 1024**3
@@ -44,7 +44,7 @@ DISKS = {
     "disks": [],
     "physical": [],
 }
-SECRETS = ("SERIAL-1", "192.0.2.7", "00-REAL", "TEST-PC", "test-user")
+SECRETS = ("SERIAL-1", "192.0.2.7", "00-REAL")
 
 
 @pytest.fixture
@@ -59,8 +59,8 @@ def pc(monkeypatch):
 
     monkeypatch.setattr(Context, "run", run)
     monkeypatch.setenv("SYSTEMDRIVE", "C:")
-    monkeypatch.setenv("USERNAME", "test-user")
-    monkeypatch.setattr(device.socket, "gethostname", lambda: "TEST-PC")
+    monkeypatch.setattr(identity, "user_name", lambda: "test-user")
+    monkeypatch.setattr(identity, "pc_name", lambda: "TEST-PC")
     monkeypatch.setattr(device, "resolutions", lambda: [(1920, 1080)])
     monkeypatch.setattr(device.psutil, "sensors_battery", lambda: None)
     return fake
@@ -73,15 +73,16 @@ def fact(name, sheet=None):
 
 def test_personal_data_is_hidden_and_not_even_asked(pc):
     sheet = device.read()
-    assert [f.data for f in sheet.facts[-5:]] == ["device.hidden"] * 5
+    assert [f.data for f in sheet.facts[-3:]] == ["device.hidden"] * 3
+    assert [f.values["name"] for f in sheet.facts[:2]] == ["TEST-PC", "test-user"]
     assert not any(secret in str(sheet) for secret in SECRETS)
     assert device.PERSONAL_QUERY not in pc.asked and len(pc.asked) == 2
 
 
 def test_personal_data_is_shown_when_asked(pc):
     sheet = device.read(personal=True)
-    shown = [f.values["name"] for f in sheet.facts[-5:]]
-    assert shown == ["TEST-PC", "test-user", "192.0.2.7", "00-REAL", "SERIAL-1"]
+    shown = [f.values["name"] for f in sheet.facts[-3:]]
+    assert shown == ["192.0.2.7", "00-REAL", "SERIAL-1"]
     assert "00-VIRTUAL" not in str(sheet)
 
 
@@ -186,7 +187,7 @@ def test_terminal(pc, tmp_path, monkeypatch, language):
     answer = terminal(tmp_path, language=language)
     assert answer.exit_code == 0, answer.output
     assert "Radio [5 GHz]" in answer.output and texts["status.critical"] in answer.output
-    assert answer.output.count(texts["device.hidden"]) == 5
+    assert answer.output.count(texts["device.hidden"]) == 3
     assert texts["device.personal_hidden"] in answer.output
     assert not any(secret in answer.output for secret in SECRETS)
     answer = terminal(tmp_path, "--show-personal", language=language)

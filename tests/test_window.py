@@ -20,6 +20,8 @@ SCREENS = {
         "offline",
         "problem",
         "preview",
+        "no_names",
+        "done_hidden",
         "email",
         "fallback",
         "incomplete",
@@ -59,6 +61,7 @@ SCREENS = {
         "hidden_again",
         "reports_empty",
         "reports",
+        "no_names",
         "not_saved",
         "saved",
         "results_again",
@@ -129,7 +132,7 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
-    stayed |= {"advanced", "declined"}
+    stayed |= {"advanced", "declined", "no_names"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -152,12 +155,12 @@ def test_technician_window_has_both_themes_with_the_same_structure(walk):
             assert [e[:5] for e in dark["layout"]] == [e[:5] for e in light["layout"]], name
 
 
-def test_technician_home_hides_the_name_and_opens_the_report(walk):
+def test_technician_home_says_which_pc_it_is_and_opens_the_report(walk):
     if walk["edition"] != "tech":
         pytest.skip("Only the technician has Home")
     for view in views(walk, "home_pc"):
-        hidden = "[hidden]" if view["language"] == "en" else "[oculto]"
-        assert hidden in view["text"] and "Workstations" in view["text"]
+        for text in ("FAMILY-LAPTOP", "José", "Workstations"):
+            assert text in view["text"]
     assert walk["opened"] and all(path.endswith("CruzDiag-report.html") for path in walk["opened"])
 
 
@@ -274,13 +277,13 @@ def test_technician_sees_other_servers_sites_and_programs(walk):
     assert not any("intranet." in view["text"] for view in views(walk, "clean", "results"))
 
 
-def test_technician_sees_personal_data_only_after_asking(walk):
+def test_technician_sees_private_data_only_after_asking(walk):
     if walk["edition"] != "tech":
         pytest.skip("Only the technician has the device sheet")
     assert {v["name"] for v in walk["seen"] if "INVENTED" in v["text"]} == {"personal"}
     for view in views(walk, "device", "hidden_again"):
         texts = i18n.load(view["language"], technician=True)
-        assert view["text"].count(texts["device.hidden"]) == 5 and "03:04" in view["text"]
+        assert view["text"].count(texts["device.hidden"]) == 3 and "03:04" in view["text"]
         for text in ("status.ok", "status.skipped", "device.not_present"):
             assert texts[text] in view["text"]
 
@@ -296,6 +299,17 @@ def test_technician_report_is_shown_saved_and_never_lost(walk):
             v for v in views(walk, "back") if all(v[k] == view[k] for k in ("theme", "language"))
         )
         assert view["text"] == before["text"]
+
+
+def test_the_names_are_shown_until_they_are_hidden(walk):
+    client = walk["edition"] == "client"
+    for view in views(walk, "done", "incomplete", "preview") if client else views(walk, "results"):
+        assert "FAMILY-LAPTOP" in view["text"] and "José" in view["text"], view["name"]
+    for view in views(walk, "no_names", "done_hidden"):
+        texts = i18n.load(view["language"])
+        shown = view["text"] + view["page"]
+        assert "FAMILY-LAPTOP" not in shown and "José" not in shown
+        assert shown.count(texts["identity.hidden"]) == 2 and "Maker Laptop 5" in shown
 
 
 def test_technician_settings_marks_what_is_wrong(walk):

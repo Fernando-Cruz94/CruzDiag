@@ -78,9 +78,12 @@ def replace(path: Path, text: str) -> None:
                 time.sleep(0.05)
 
 
-def save_new(text: str, folder: Path, stem: str, suffix: str) -> Path:
-    """Write under a new name: an earlier file is never overwritten."""
-    with _noted(f"{stem}{suffix}"), _temporary(folder, text) as temporary:
+def save_new(text: str, folder: Path, stem: str, suffix: str, logged: str = "") -> Path:
+    """Write under a new name: an earlier file is never overwritten.
+
+    ``logged`` replaces the name in the log, for the files named after a person.
+    """
+    with _noted(logged or f"{stem}{suffix}"), _temporary(folder, text) as temporary:
         number = 1
         while True:
             path = folder / (f"{stem}{suffix}" if number == 1 else f"{stem}-{number}{suffix}")

@@ -84,6 +84,7 @@ Razones de "Omitida":
 - [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)
 - [Nivel Avanzado](nivel-avanzado.md) (solo Técnico)
+- [Identidad del equipo](identidad-del-equipo.md)
 - [Escaneo en la terminal](terminal.md)
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)
 - [Causa raíz y problema principal](causa-raiz.md) (solo Técnico)

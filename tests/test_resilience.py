@@ -27,6 +27,7 @@ from cruzdiag import (
     tech,
     windows,
 )
+from cruzdiag.identity import Identity
 from cruzdiag.model import Check, Context, Skipped, Step
 
 
@@ -205,7 +206,9 @@ def test_tcp_fallback_when_ping_is_missing(monkeypatch, reachable):
 def test_parallel_saves_with_the_same_name_keep_every_report(tmp_path):
     result = scan.ScanResult("slow_pc", 0)
     with ThreadPoolExecutor(6) as pool:
-        paths = list(pool.map(lambda i: report.save(str(i), result, tmp_path), range(15)))
+        paths = list(
+            pool.map(lambda i: report.save(str(i), result, tmp_path, Identity()), range(15))
+        )
     assert [p.read_text() for p in paths] == [str(i) for i in range(15)]
     assert set(tmp_path.iterdir()) == set(paths)
 
@@ -257,6 +260,7 @@ def test_only_a_brief_sharing_violation_is_retried(tmp_path, monkeypatch):
 
 def test_repeated_save_from_the_window_writes_one_file(tmp_path):
     api = app.Api(tmp_path / "settings.json", tmp_path)
+    api.accept()
     api._session = scan.ScanSession("no_internet", (Step("adapter", good, 1, 1),))
     api._session.wait()
     with ThreadPoolExecutor(4) as pool:
@@ -294,7 +298,9 @@ def test_sample_and_cached_texts_are_independent():
     session = scan.ScanSession("no_audio", scan.PC_SAMPLE[:1])
     session.wait()
     assert session.result.sample and session.result.complete
-    assert i18n.load("en")["app.sample"] in report.render(session.result, i18n.load("en"), "en")
+    assert i18n.load("en")["app.sample"] in report.render(
+        session.result, i18n.load("en"), "en", Identity()
+    )
 
 
 def test_only_status_and_time_are_logged_for_device_parts(caplog):

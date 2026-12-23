@@ -5,8 +5,6 @@ Technician only: the client edition does not include this module. Unlike a ``Che
 """
 
 import ctypes
-import os
-import socket
 import time
 import winreg
 from collections.abc import Callable, Sequence
@@ -16,8 +14,9 @@ from datetime import datetime
 
 import psutil
 
-from cruzdiag import disk, performance, windows
+from cruzdiag import disk, identity, performance, windows
 from cruzdiag.crash import Problem, log
+from cruzdiag.identity import clean
 from cruzdiag.model import Check, Context, Limits, Skipped
 from cruzdiag.network import CABLE, CONNECTED, ENABLED, WIFI
 
@@ -48,24 +47,7 @@ $n = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=TRUE' 
 @{ bios = @($b); networks = @($n); complete = $Error.Count -eq 0 }"""
     + windows.TO_JSON
 )
-# What makers leave when nobody writes the real name.
-EMPTY = {
-    "",
-    "default string",
-    "invalid",
-    "none",
-    "not applicable",
-    "not specified",
-    "o.e.m.",
-    "system manufacturer",
-    "system product name",
-    "system serial number",
-    "system version",
-    "to be filled by o.e.m.",
-    "undefined",
-    "unknown",
-}
-PERSONAL = ("device.pc_name", "device.user", "device.ip", "device.mac", "device.serial")
+PERSONAL = ("device.ip", "device.mac", "device.serial")
 
 
 @dataclass(frozen=True)
@@ -142,16 +124,6 @@ def _first(rows: list[dict]) -> dict:
     return rows[0]
 
 
-def _clean(text: str | None) -> str:
-    text = " ".join((text or "").split())
-    return "" if text.casefold() in EMPTY else text
-
-
-def _full_name(maker: str, model: str) -> str:
-    """Some makers already write their name in the model."""
-    return model if model.casefold().startswith(maker.casefold()) else f"{maker} {model}"
-
-
 def _from_check(check: Check) -> Fact:
     return Fact(f"check.{check.name}", f"data.{check.data}", check.values, check.status)
 
@@ -160,7 +132,7 @@ def system(context: Context) -> list[Fact]:
     found = _first(_ask(context, "system"))
     path = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
     more = windows.values(winreg.HKEY_LOCAL_MACHINE, path)
-    name, version = _clean(found["Caption"]), more.get("DisplayVersion", "")
+    name, version = clean(found["Caption"]), more.get("DisplayVersion", "")
     build = ".".join(str(part) for part in (found["BuildNumber"], more.get("UBR")) if part)
     values = {"name": f"{name} {version}".strip(), "build": build, "bits": found["OSArchitecture"]}
     return [Fact("device.system", "device.system_data", values)]
@@ -169,17 +141,11 @@ def system(context: Context) -> list[Fact]:
 def computer(context: Context) -> list[Fact]:
     """The model, or the motherboard in a PC built from parts."""
     found = _first(_ask(context, "computer"))
-    maker, model = _clean(found["Manufacturer"]), _clean(found["Model"])
-    if model:
-        name, family = _full_name(maker, model), _clean(found["SystemFamily"])
-        # Lenovo writes a code as the model and the name people know as the family.
-        if maker.casefold() == "lenovo" and family:
-            name += f" ({family})"
-        return [Fact("device.computer", "device.is", {"name": name.strip()})]
+    name = identity.model_name(found["Manufacturer"], found["Model"], found["SystemFamily"])
+    if name:
+        return [Fact("device.computer", "device.is", {"name": name})]
     board = (_ask(context, "board") or [{"Manufacturer": "", "Product": ""}])[0]
-    maker, product = _clean(board["Manufacturer"]), _clean(board["Product"])
-    if product:
-        name = _full_name(maker, product).strip()
+    if name := identity.model_name(board["Manufacturer"], board["Product"]):
         return [Fact("device.computer", "device.board", {"name": name})]
     return [Fact("device.computer", "device.no_model")]
 
@@ -187,7 +153,7 @@ def computer(context: Context) -> list[Fact]:
 def processor(context: Context) -> list[Fact]:
     found = _ask(context, "processors")
     values = {
-        "name": _clean(_first(found)["Name"]),
+        "name": clean(_first(found)["Name"]),
         "cores": sum(item["NumberOfCores"] or 0 for item in found),
         "threads": sum(item["NumberOfLogicalProcessors"] or 0 for item in found),
     }
@@ -234,7 +200,7 @@ def networks(context: Context) -> list[Fact]:
         else:
             connected = adapter["MediaConnectState"] == CONNECTED
             state = "connected" if connected else "disconnected"
-        name = _clean(adapter["InterfaceDescription"])
+        name = clean(adapter["InterfaceDescription"])
         facts.append(Fact(f"device.{kind}", f"device.{state}", {"name": name}))
     # The connected ones first.
     facts.sort(key=lambda fact: fact.data != "device.connected")
@@ -326,11 +292,11 @@ def _shown(name: str, texts: list[str]) -> list[Fact]:
 
 
 def pc_name(context: Context) -> list[Fact]:
-    return _shown("device.pc_name", [socket.gethostname()])
+    return _shown("device.pc_name", [identity.pc_name()])
 
 
 def user(context: Context) -> list[Fact]:
-    return _shown("device.user", [os.environ.get("USERNAME", "")])
+    return _shown("device.user", [identity.user_name()])
 
 
 def ip(context: Context) -> list[Fact]:
@@ -344,11 +310,13 @@ def mac(context: Context) -> list[Fact]:
 
 def serial(context: Context) -> list[Fact]:
     return _shown(
-        "device.serial", [_clean(b["SerialNumber"]) for b in _ask_personal(context, "bios")]
+        "device.serial", [clean(b["SerialNumber"]) for b in _ask_personal(context, "bios")]
     )
 
 
 PARTS = (
+    ("device.pc_name", pc_name),
+    ("device.user", user),
     ("device.system", system),
     ("device.computer", computer),
     ("check.processor", processor),
@@ -362,4 +330,4 @@ PARTS = (
     ("device.screen", screens),
     ("device.time", clock),
 )
-PERSONAL_PARTS = tuple(zip(PERSONAL, (pc_name, user, ip, mac, serial), strict=True))
+PERSONAL_PARTS = tuple(zip(PERSONAL, (ip, mac, serial), strict=True))

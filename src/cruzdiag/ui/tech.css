@@ -150,7 +150,9 @@ summary b { font-weight: 600; }
 
 /* Reports: the page keeps the colors that it has when it is printed or sent. */
 .paper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 20px; }
-.paper .msg { margin: 0; }
+.paper .msg, .paper .names { margin: 0; }
+.paper .names { font-size: 14px; gap: 10px; }
+.detail .who { margin: 0 0 10px; }
 .paper > .btn { align-self: flex-start; }
 .paper iframe { flex: 1; min-height: 0; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 7px; }
 

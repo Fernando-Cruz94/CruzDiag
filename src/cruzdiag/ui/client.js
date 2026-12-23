@@ -32,18 +32,18 @@ const CLIENT_SCREENS = {
 
   done: () => {
     const { offline } = S.result;
-    return { step: 3, settings: true, main: `${title("done.title")}<p class="lead">${found(S.result)}</p>
-    <p class="note">${t(offline ? "done.offline" : "done.note")}</p><div class="acts">${share(offline)}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` };
+    return { step: 3, settings: true, main: `${title("done.title")}<p class="lead">${found(S.result)}</p>${who()}
+    <p class="note">${t(offline ? "done.offline" : S.result.identity.hidden ? "done.note_hidden" : "done.note")}</p><div class="acts">${share(offline)}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` };
   },
 
-  incomplete: () => ({ step: 3, settings: true, main: `${title("incomplete.title")}<p class="lead">${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>
+  incomplete: () => ({ step: 3, settings: true, main: `${title("incomplete.title")}<p class="lead">${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>${who()}
     <p class="note">${t("incomplete.note")}</p><div class="acts">${button("retry", "incomplete.retry", { icon: ICON.retry, main: true })}${button("email", "done.email", { icon: ICON.mail })}${button("save", "done.save", { icon: ICON.save })}</div>${link("preview", "done.preview")}${programError()}${message()}${sample()}` }),
 
   preview: () => ({ step: 3, settings: true, top: true, main: `${back()}${title("report.title")}<p class="note" style="margin-top:6px">${t("report.lead")}</p>
-    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${!S.result.complete ? `<p class="st warning">${t("incomplete.title")}. ${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>` : ""}${S.result.sample ? `<p class="st warning">${t("app.sample")}</p>` : ""}<p>${t("report.hidden")}</p>${S.result.problems.length ? `<p class="st warning">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
+    <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2>${!S.result.complete ? `<p class="st warning">${t("incomplete.title")}. ${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>` : ""}${S.result.sample ? `<p class="st warning">${t("app.sample")}</p>` : ""}${who()}${S.result.problems.length ? `<p class="st warning">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
     <table><thead><tr><th>${t("report.check")}</th><th>${t("report.data")}</th><th>${t("report.result")}</th></tr></thead><tbody>${S.result.checks.map((c) =>
       `<tr><td>${t(`check.${c.name}`)}</td><td class="muted">${t(`data.${c.data}`, c.values)}</td><td><span class="st ${c.status}">${icon(ICON[c.status])}${t(`status.${c.status}`)}</span></td></tr>`).join("")}</tbody></table></section>
-    <div class="acts fixed">${share(S.result.offline)}</div>${S.message ? message() : ""}` }),
+    ${hideNames()}<div class="acts fixed">${share(S.result.offline)}</div>${S.message ? message() : ""}` }),
 
   email: () => ({ step: 3, settings: true, main: `${title("email.title")}<p class="lead">${t("email.not_sent")}</p><p class="note">${t("email.note")}</p>
     ${steps([`<b>${t("email.attach")}</b><span class="muted">${t("email.attach_text")}</span>${box(S.saved.name, "folder", "email.folder")}`,

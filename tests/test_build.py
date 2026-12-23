@@ -17,6 +17,7 @@ MODULES = {
     "crash",
     "disk",
     "i18n",
+    "identity",
     "model",
     "network",
     "performance",

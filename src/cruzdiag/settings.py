@@ -22,6 +22,7 @@ THEMES = ("dark", "light")
 LEVELS = ("basic", "advanced")
 DNS_SERVERS = PUBLIC_IPS
 MAX_SERVERS, MAX_SITES = 3, 5
+NOTICE = 2  # Goes up when the first notice says something new, so it is shown again.
 SAVING = threading.Lock()
 TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
 INVALID = (ValueError, TypeError, AttributeError, RecursionError)
@@ -41,6 +42,7 @@ class Settings:
     dns_servers: list[str] = field(default_factory=lambda: list(DNS_SERVERS))
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
+    notice: int = 0  # The last one that was accepted.
 
     _known = None  # What this program last read or saved. It is not an option.
     _reset_pending = False
@@ -51,11 +53,19 @@ class Settings:
             and self.theme in THEMES
             and self.level in LEVELS
             and isinstance(self.accepted, bool)
+            and type(self.notice) is int
             and isinstance(self.reports_folder, str)
             and "\0" not in self.reports_folder
             and (not self.reports_folder or Path(self.reports_folder).is_absolute())
             and self._valid_tests()
         )
+
+    @property
+    def agreed(self) -> bool:
+        return self.accepted and self.notice >= NOTICE
+
+    def agree(self) -> None:
+        self.accepted, self.notice = True, NOTICE
 
     def _valid_tests(self) -> bool:
         try:

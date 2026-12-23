@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from cruzdiag import i18n, performance, report, scan
+from cruzdiag.identity import Identity
 from cruzdiag.model import Context, Skipped
 
 GB = performance.GB
@@ -81,7 +82,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
         ("processor", "critical"),
     ]
     assert result.complete and not result.sample and not result.offline
-    html = report.render(result, i18n.load("es"), "es")
+    html = report.render(result, i18n.load("es"), "es", Identity())
     assert "90 % en uso (1 GB libres de 16 GB)" in html and "Mecánico (HDD)" in html
 
 

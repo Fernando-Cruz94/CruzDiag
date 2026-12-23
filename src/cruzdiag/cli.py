@@ -28,6 +28,7 @@ from cruzdiag import (
     device,
     explain,
     i18n,
+    identity,
     last_report,
     processes,
     report,
@@ -198,12 +199,19 @@ def build(path: Path) -> typer.Typer:
             Symptom, typer.Argument(help=texts["tech.symptom_help"], show_default=True)
         ] = Symptom.NO_INTERNET,
         save: Annotated[bool, typer.Option("--save", help=texts["tech.save_help"])] = False,
+        hide_names: Annotated[
+            bool, typer.Option("--hide-names", help=texts["tech.hide_names_help"])
+        ] = False,
         level: Annotated[
             Level, typer.Option("--level", help=texts["tech.level_help"], show_default=True)
         ] = saved_level,
     ) -> None:
         name = symptom.replace("-", "_")
+        who = identity.read()
+        if hide_names:
+            who = who.without_names()
         say(texts[f"symptom.{name}"], "bold")
+        say("\n".join(f"{label}: {value}" for label, value in who.lines(texts)))
         sites = current.test_sites if symptom is Symptom.NO_INTERNET else []
         steps = tech.plan(name, level=level)
         seconds = scan.seconds(steps) + bool(sites)
@@ -231,7 +239,7 @@ def build(path: Path) -> typer.Typer:
             show_programs(usage)
             show_startup(session.facts)
         if save:
-            save_report(result)
+            save_report(result, who)
         if not result.complete:
             raise typer.Exit(1)
 
@@ -407,10 +415,10 @@ def build(path: Path) -> typer.Typer:
             say(name)
         say(texts["tech.startup_note"], "dim")
 
-    def save_report(result: scan.ScanResult) -> None:
-        html = report.render(result, texts, current.language)
+    def save_report(result: scan.ScanResult, who: identity.Identity) -> None:
+        html = report.render(result, texts, current.language, who)
         try:
-            saved = report.save(html, result, settings.reports_folder(current))
+            saved = report.save(html, result, settings.reports_folder(current), who)
         except OSError as error:
             raise stop("done.save_error", reason=crash.reason(error)) from None
         last_report.remember(result, saved, path.parent)
