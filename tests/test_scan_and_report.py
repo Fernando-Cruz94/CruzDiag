@@ -71,12 +71,6 @@ def test_cancel_stops_soon_and_leaves_an_incomplete_result():
     assert not session.result.complete
 
 
-def test_real_and_sample_symptoms():
-    assert not finished().result.sample
-    assert all(finished(OFFLINE, symptom).result.sample for symptom in scan.SAMPLES)
-    assert set(scan.PLANS) == {"no_internet", "slow_pc", "low_disk", "apps_closing", *scan.SAMPLES}
-
-
 @pytest.mark.parametrize("language", i18n.LANGUAGES)
 def test_client_report_has_results_and_no_diagnosis(language):
     texts, result = i18n.load(language), finished().result
@@ -85,15 +79,7 @@ def test_client_report_has_results_and_no_diagnosis(language):
     for check in result.checks:
         assert texts[f"check.{check.name}"] in html
         assert texts[f"data.{check.data}"].format(**check.values) in html
-    assert texts["app.sample"] not in html
     assert not re.search(r"root cause|causa raíz|how to fix|cómo arreglar|ipconfig", html, re.I)
-
-
-def test_sample_report_says_so():
-    texts = i18n.load("en")
-    assert texts["app.sample"] in report.render(
-        finished(OFFLINE, "no_audio").result, texts, "en", WHO
-    )
 
 
 def test_saving_twice_never_overwrites(tmp_path):

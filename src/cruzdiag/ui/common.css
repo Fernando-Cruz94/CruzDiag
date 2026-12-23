@@ -91,4 +91,3 @@ button.link, .back { padding: 0; text-align: left; }
 h1:focus { outline: none; }
 .msg { margin-top: 16px; overflow-wrap: anywhere; }
 .msg.bad, .note.bad { color: var(--crit); }
-.sample { margin-top: 14px; color: var(--warn); font-size: 14px; font-weight: 600; }

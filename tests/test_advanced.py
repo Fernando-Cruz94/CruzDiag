@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import admin, cause, cli, health, i18n, report, scan, settings, tech
+from cruzdiag import admin, cause, cli, health, i18n, report, scan, settings, tech, temporary
 from cruzdiag.identity import Identity
 from cruzdiag.model import Context, Skipped
 
@@ -179,7 +179,7 @@ def test_the_terminal_option_wins_over_the_settings(tmp_path, monkeypatch):
 
     def shown(*options):
         # One quick check is enough besides the advanced one.
-        monkeypatch.setitem(scan.PLANS, "slow_pc", (tech.temp.STEP,))
+        monkeypatch.setitem(scan.PLANS, "slow_pc", (temporary.STEP,))
         done = CliRunner().invoke(cli.build(path), ["scan", "slow-pc", *options])
         assert done.exit_code == 0, done.output
         return "Needs CruzDiag open as administrator" in done.output

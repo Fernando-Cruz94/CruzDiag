@@ -64,5 +64,6 @@
 - **Salud de los discos (Técnico, Avanzado):** avisa si un disco dice que va a fallar o está muy gastado. Va en "El equipo va lento" y en el diagnóstico completo.
 - **"Programas que se cierran" ya revisa el equipo de verdad:** fallos de los últimos 7 días, espacio del disco de Windows y memoria. Avisa si el mismo programa falló 3 veces o más. Los nombres solo salen en la pantalla del Técnico, nunca en el informe. En la terminal: `cruzdiag-tech scan apps-closing`.
 - **El informe dice de qué equipo es:** nombre, usuario, marca y modelo, en pantalla, en el informe, en el nombre del archivo y en el asunto del correo. Una casilla oculta los nombres; en la terminal, `--hide-names`. Las direcciones de red y el número de serie siguen ocultos. El primer aviso lo explica, y quien ya lo aceptó lo ve una vez más.
+- **"No hay sonido" ya revisa el equipo de verdad:** servicio de audio, salida que usa Windows, y volumen o silencio. No lee el nombre de los dispositivos ni reproduce ningún sonido. En la terminal: `cruzdiag-tech scan no-audio`. El diagnóstico completo lo incluye.
+- **"No lo sé" ya revisa el equipo de verdad:** hace las 17 revisiones básicas en unos 27 segundos. **Ya no queda ningún resultado de ejemplo.**
 - Wiki en español de las seis revisiones y de los informes de fallo.
-- **"No hay sonido" y "No lo sé" todavía dan resultados de ejemplo**, y la ventana y el informe lo dicen.

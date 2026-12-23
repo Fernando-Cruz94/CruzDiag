@@ -41,12 +41,11 @@ from cruzdiag.model import Limits
 
 
 class Symptom(StrEnum):
-    """The others still give sample data, which a technician could take for real."""
-
     NO_INTERNET = "no-internet"
     SLOW_PC = "slow-pc"
     LOW_DISK = "low-disk"
     APPS_CLOSING = "apps-closing"
+    NO_AUDIO = "no-audio"
 
 
 class Level(StrEnum):

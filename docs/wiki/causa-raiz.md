@@ -14,7 +14,7 @@
 
 ## Cómo elige el problema principal del equipo
 
-En "El equipo va lento", "Poco espacio en disco" y "Programas que se cierran" las revisiones no dependen unas de otras. Por eso no se habla de causa y consecuencia:
+En "El equipo va lento", "Poco espacio en disco", "Programas que se cierran" y "No hay sonido" las revisiones se tratan como problemas separados. Por eso no se habla de causa y consecuencia:
 
 1. El problema principal es el primero en "Crítico", en el orden del escaneo. Por ejemplo: salud de los discos (solo Avanzado), espacio en disco, memoria, procesador.
 2. Si no hay ninguno en "Crítico", es el primero en "Atención".
@@ -58,6 +58,9 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Sitios propios | Hay internet, pero un sitio no abre | `curl.exe -I` y la dirección del sitio |
 | Memoria | Está casi llena | `taskmgr` |
 | Procesador | Está ocupado todo el tiempo | `taskmgr` |
+| Servicio de audio | Está detenido o desactivado | `services.msc` |
+| Salida de sonido | No hay ninguna activa | `mmsys.cpl` |
+| Volumen | Está en silencio o a cero | `start ms-settings:sound` |
 
 **CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento.
 

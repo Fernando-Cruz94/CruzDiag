@@ -19,8 +19,6 @@ Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windo
 | Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo |
 | Este equipo | Nombre, usuario, sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
 
-"No hay sonido" sale como **Todavía no disponible**: no se ofrece con datos de ejemplo.
-
 "Este equipo" se lee una vez, al abrir la ventana, y tarda unos 2 segundos. No se actualiza sola.
 
 ## Nuevo escaneo

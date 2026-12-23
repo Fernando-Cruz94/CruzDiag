@@ -24,7 +24,7 @@ Todas están en `src/cruzdiag/`.
 | Pieza | Archivos | Edición |
 | --- | --- | --- |
 | Motor | `scan.py` ejecuta las revisiones; `model.py` tiene sus piezas y los límites | Las dos |
-| Revisiones | `network.py`, `disk.py`, `performance.py`, `startup.py`, `temporary.py`, `closings.py` | Las dos |
+| Revisiones | `network.py`, `disk.py`, `performance.py`, `startup.py`, `temporary.py`, `closings.py`, `audio.py` | Las dos |
 | Datos de Windows | `windows.py` | Las dos |
 | Identidad del equipo | `identity.py`: nombre, usuario, marca y modelo | Las dos |
 | Informe | `report.py` y `templates/` | Las dos |

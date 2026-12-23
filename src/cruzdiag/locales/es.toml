@@ -3,7 +3,6 @@
 [app]
 back = "Volver"
 copy_error = "No se pudo copiar. Haz clic en esta ventana e inténtalo otra vez."
-sample = "Versión de prueba: estos resultados son de ejemplo, no de este equipo."
 
 [step]
 choose = "Elegir"
@@ -26,10 +25,9 @@ continue = "Continuar"
 title = "¿Qué está pasando?"
 lead = "Elige lo que más se parece a tu problema."
 pick = "Elige una opción para continuar"
-time = "Unos {seconds} segundos"
+time = "Tiempo estimado: {seconds} s"
 safe = "Nada cambiará en tu equipo."
 start = "Empezar"
-sample = "Versión de prueba: \"No hay sonido\" y \"No lo sé\" todavía dan resultados de ejemplo. Las demás revisan este equipo."
 
 [symptom]
 no_internet = "No hay internet"
@@ -70,6 +68,8 @@ temporary = "Mirando los archivos temporales…"
 startup = "Mirando los programas que arrancan con Windows…"
 closings = "Buscando programas que fallaron…"
 audio = "Mirando el sonido…"
+audio_output = "Buscando altavoces o audífonos…"
+audio_volume = "Mirando el volumen…"
 
 [check]
 adapter = "Adaptador de red"
@@ -88,6 +88,8 @@ temporary = "Archivos temporales"
 startup = "Programas de inicio"
 closings = "Fallos de programas"
 audio = "Servicio de audio"
+audio_output = "Salida de sonido"
+audio_volume = "Volumen"
 
 [data]
 wifi_connected = "Wi-Fi conectado"
@@ -115,7 +117,6 @@ windows_no_answer = "Windows no entregó los datos"
 check_failed = "Esta revisión falló dentro de CruzDiag"
 cpu_use = "{n} % en uso de promedio en {seconds} segundos"
 memory_use = "{n} % en uso ({free} GB libres de {size} GB)"
-disk_free = "{n} % libre"
 drive_free = "{drive}: {free} GB libres de {size} GB ({n} %)"
 drives_free = "{low} de {total} con poco espacio. El que menos tiene: {drive}: {free} GB de {size} GB ({n} %)"
 no_other_disks = "Este equipo no tiene otros"
@@ -128,6 +129,16 @@ temporary_gb = "Al menos {n} GB"
 closings_none = "Ninguno. Días revisados: {days}"
 closings_found = "Fallos: {n}. Máximo de un mismo programa: {most}. Días revisados: {days}"
 audio_running = "En marcha"
+audio_stopped = "Detenido"
+audio_disabled = "Desactivado en Windows"
+output_speakers = "Altavoces. Salidas: {outputs}. Micrófonos: {microphones}"
+output_headphones = "Audífonos. Salidas: {outputs}. Micrófonos: {microphones}"
+output_display = "Monitor o TV. Salidas: {outputs}. Micrófonos: {microphones}"
+output_digital = "Salida digital. Salidas: {outputs}. Micrófonos: {microphones}"
+output_other = "Otro tipo. Salidas: {outputs}. Micrófonos: {microphones}"
+output_none = "Ninguna salida activa"
+volume_level = "{n} %"
+volume_muted = "En silencio (volumen al {n} %)"
 
 [status]
 ok = "OK"

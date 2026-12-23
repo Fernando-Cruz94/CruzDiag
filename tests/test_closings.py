@@ -87,7 +87,6 @@ def test_the_names_never_reach_the_client_window_or_the_report(windows_says):
 def test_the_symptom_looks_at_failures_memory_and_disk():
     steps = [step.name for step in scan.PLANS["apps_closing"]]
     assert steps == ["closings", "windows_disk", "memory"]
-    assert "apps_closing" not in scan.SAMPLES
 
 
 def test_the_technician_window_gets_the_names_and_the_cause(windows_says, tmp_path):

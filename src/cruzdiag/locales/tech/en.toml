@@ -91,7 +91,6 @@ low_disk = "Free space, disk type and temporary files."
 apps_closing = "Recent app crashes, memory and disk space."
 no_audio = "Service, devices, volume and mute."
 full = "Every available check, for when the cause is unclear."
-not_available = "Not available yet"
 last = "Last report"
 no_report = "There are no saved reports yet. Choose a symptom to make the first scan."
 date = "Date"
@@ -116,7 +115,7 @@ search = "Search symptoms and checks"
 none = "Nothing matches \"{query}\"."
 clear = "Clear search"
 pick = "Choose a symptom or some checks."
-total = "Checks: {n}. About {seconds} s."
+total = "Checks: {n}. Estimated time: {seconds} s."
 start = "Start scan"
 by_hand = "Or choose the checks"
 network = "Network"
@@ -248,6 +247,7 @@ none_manual = "The checks that were done found no problems. If something still f
 none_full = "If something still fails, scan again while it happens. This scan does not detect overheating."
 none_slow_pc = "If the PC is still slow, scan again while it is slow. This scan does not detect overheating or a single slow program."
 none_apps_closing = "Windows recorded no repeated failures, and there is enough memory and space. If a program still closes, look for its own error message, and scan again right after it happens."
+none_no_audio = "Windows is sending sound to the output shown above, and it is not muted. If nothing is heard, choose another output, check the cable and the power of the speakers, and look for the program in the volume mixer."
 none_low_disk = "There is enough space. If Windows still warns, check whether it means an external or a network drive."
 none_no_internet = "If the problem continues, try another browser, and another device on the same network."
 
@@ -478,3 +478,31 @@ Look at which program uses it. Updates, an antivirus scan or a video export are 
 If that program should not be working, save your work, close it and scan again.
 If it comes back after a restart, update or uninstall it. If you do not know it, scan the PC with the antivirus."""
 command = "To see the processor use of each program, open Task Manager with:"
+
+[audio]
+title = "The Windows audio service is not running"
+why = "Without it, no program can play or record sound."
+steps = """
+In Services, look for "Windows Audio Endpoint Builder" and "Windows Audio", in that order. Open each one, choose Automatic and press Start.
+Restart the PC and scan again.
+If it stops again, install the pending Windows updates and the sound driver from the page of the PC maker."""
+command = "To see the services, open Services with:"
+
+[audio_output]
+title = "Windows has no active sound output"
+why = "Without speakers, headphones or a display with sound, Windows has nowhere to send it."
+steps = """
+Plug in the speakers or headphones again, or connect them by Bluetooth. Try another port.
+In the Playback tab, right-click the list and show the disabled devices. If yours is there, enable it.
+If the list is empty, open Device Manager and look for a warning in the sound devices.
+Install the sound driver from the page of the PC maker, and scan again."""
+command = "To see the sound devices, open the Sound panel with:"
+
+[audio_volume]
+title = "The sound is muted or at zero"
+why = "Windows works, but nothing is heard until the volume goes up."
+steps = """
+Click the speaker icon, next to the clock. Remove the mute and raise the volume.
+Check also the mute key of the keyboard, and the volume of the speakers or headphones.
+If it mutes itself again, look at which program or device does it."""
+command = "To see the volume and the output, open the sound settings with:"

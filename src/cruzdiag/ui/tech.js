@@ -24,9 +24,7 @@ const heads = (keys) => `<thead><tr>${keys.map((key) => `<th scope="col">${t(key
 
 const symptomRow = ({ name, steps, seconds, level }) => {
   const text = `<b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span>`;
-  return steps.length
-    ? `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${t("home.seconds", { n: seconds })}</td><td>${t(`home.${level}`)}</td></tr>`
-    : `<tr class="off"><td>${text}</td><td colspan="3">${t("home.not_available")}</td></tr>`;
+  return `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${t("home.seconds", { n: seconds })}</td><td>${t(`home.${level}`)}</td></tr>`;
 };
 
 const lastReport = (last) => {
@@ -74,11 +72,9 @@ const matches = (...keys) => {
   return simple(S.query).split(/\s+/).every((word) => text.includes(word));
 };
 
-const symptomChoice = ({ name, steps, seconds }) => {
+const symptomChoice = ({ name, seconds }) => {
   const text = `<span><b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span></span>`;
-  return steps.length
-    ? `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${t("home.seconds", { n: seconds })}</td></tr>`
-    : `<tr class="off"><td><div class="pick"><input type="radio" disabled aria-label="${t(symptomKey(name))}">${text}</div></td><td>${t("home.not_available")}</td></tr>`;
+  return `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${t("home.seconds", { n: seconds })}</td></tr>`;
 };
 const moduleChoice = (m) => `<tr${usable(m) ? "" : ' class="off"'}><td><label class="pick"><input type="checkbox" name="module" value="${m.name}"${S.picks.has(m.name) ? " checked" : ""}${usable(m) ? "" : " disabled"}>${t(`check.${m.name}`)}</label></td><td>${t(`home.${m.level}`)}</td><td>${t(`scan.${m.cost}`)}</td></tr>`;
 const levels = () => `<fieldset class="level"><legend>${t("home.level")}</legend>${["basic", "advanced"].map((level) =>

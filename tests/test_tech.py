@@ -65,9 +65,9 @@ def test_home_counts_the_real_checks(api):
     rows = {row["name"]: row for row in api.home()["symptoms"]}
     assert list(rows) == [*tech.SYMPTOMS, "full"]
     assert len(rows["no_internet"]["steps"]) == 6
-    assert rows["apps_closing"]["steps"] and rows["no_audio"]["steps"] == []
+    assert all(row["steps"] for row in rows.values())
     full = [step.name for step in tech.FULL]
-    real = {s.name for name in scan.PLANS.keys() - set(scan.SAMPLES) for s in scan.PLANS[name]}
+    real = {s.name for name in scan.PLANS for s in scan.PLANS[name]}
     assert full == rows["full"]["steps"] and len(full) == len(set(full)) and set(full) == real
 
 
@@ -100,11 +100,11 @@ def test_each_check_can_be_chosen_alone(api):
 
 
 def test_a_symptom_runs_the_same_checks_as_the_terminal():
-    for symptom in scan.PLANS.keys() - set(scan.SAMPLES):
+    for symptom in scan.PLANS:
         assert tech.plan(symptom) == scan.PLANS[symptom]
 
 
-@pytest.mark.parametrize("choice", (("manual", []), ("manual", ["x"]), ("no_audio", []), ("x", [])))
+@pytest.mark.parametrize("choice", (("manual", []), ("manual", ["x"]), ("x", [])))
 def test_nothing_starts_without_real_checks(api, choice):
     with pytest.raises((ValueError, KeyError)):
         api.start_checks(*choice)
@@ -219,7 +219,7 @@ def test_mechanical_disk_is_said_when_the_pc_may_be_slow(api, monkeypatch):
 
 def test_every_scan_of_the_window_has_its_advice():
     texts = i18n.load("en", technician=True)
-    for symptom in ("full", "manual", *(scan.PLANS.keys() - set(scan.SAMPLES))):
+    for symptom in ("full", "manual", *(scan.PLANS.keys() - {"not_sure"})):
         assert f"root.none_{symptom}" in texts
 
 
