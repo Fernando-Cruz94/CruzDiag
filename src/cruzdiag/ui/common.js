@@ -6,7 +6,7 @@ const root = document.getElementById("app");
 const S = { screen: "", symptom: "", result: null, progress: null, saved: null, message: null, accepted: false, back: "" };
 let boot, api, timer, edition;
 
-const ICON = { check: "E73E", back: "E72B", eye: "E890", lock: "E72E", mail: "E715", save: "E74E", retry: "E72C", ok: "E73E", warning: "E7BA", critical: "E711", not_tested: "E738", skipped: "E893" };
+const ICON = { check: "E73E", back: "E72B", eye: "E890", pc: "E977", mail: "E715", save: "E74E", retry: "E72C", ok: "E73E", warning: "E7BA", critical: "E711", not_tested: "E738", skipped: "E893" };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const t = (key, values = {}) => {
@@ -29,6 +29,16 @@ const radios = (name, key, options, chosen) => `<fieldset class="lang"><legend>$
 const language = () => radios("lang", "settings.language", boot.languages, boot.language);
 const about = () => `<section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
   `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>`;
+
+/* Which PC it is. Hidden names never arrive here. */
+const nameOf = (value) => (S.result.identity.hidden ? t("identity.hidden") : value ? esc(value) : t("identity.unknown"));
+const modelOf = ({ model, board }) => (!model ? t("identity.unknown") : board ? t("identity.board", { name: model }) : esc(model));
+const who = () => {
+  const { pc, user, model, board } = S.result.identity;
+  return `<dl class="who">${[["pc", nameOf(pc)], ["user", nameOf(user)], ["model", modelOf({ model, board })]].map(([key, html]) =>
+    `<div><dt>${t(`identity.${key}`)}</dt><dd>${html}</dd></div>`).join("")}</dl>`;
+};
+const hideNames = () => `<label class="agree names"><input type="checkbox" name="names" value="names"${S.result.identity.hidden ? " checked" : ""}>${t("identity.hide")}</label>`;
 
 /* Frame with the brand on the left and one task on the right. */
 const brand = () => `<img src="mark-${boot.theme}.png" alt="Cruz Tech Support"><b>CruzDiag</b>`;
@@ -58,7 +68,7 @@ const progress = (p) => `<div class="bar" role="progressbar" aria-valuemin="0" a
 /* Screens and actions of both editions. */
 const SCREENS = {
   first: () => ({ aside: language(), main: `${title("first.title")}<p class="lead">${t("first.lead")}</p>
-    <ul class="facts">${[["read", ICON.eye], ["hide", ICON.lock], ["send", ICON.mail]].map(([k, c]) =>
+    <ul class="facts">${[["read", ICON.eye], ["name", ICON.pc], ["send", ICON.mail]].map(([k, c]) =>
       `<li>${icon(c)}<div><b>${t(`first.${k}`)}</b><span class="muted">${t(`first.${k}_text`)}</span></div></li>`).join("")}</ul>
     <label class="agree"><input type="checkbox" name="agree"${S.accepted ? " checked" : ""}>${t("first.agree")}</label>
     <div class="acts">${button("accept", "first.continue", { main: true, disabled: !S.accepted })}</div>${message()}` }),
@@ -129,6 +139,12 @@ const ACTIONS = {
 const CHANGES = {
   agree: (field) => { S.accepted = field.checked; draw(false); root.querySelector("[name=agree]").focus(); },
   symptom: (field) => { S.symptom = field.value; draw(false); },
+  names: async (field) => {
+    S.result.identity = await api.hide_names(field.checked);
+    await edition.renamed?.();
+    S.message = null; // The file that was saved had the other names.
+    draw(false);
+  },
   lang: async (field) => {
     boot.language = field.value;
     const r = await api.set_language(field.value);
@@ -159,7 +175,7 @@ root.addEventListener("click", guard(async (event) => {
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 
-/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn() is optional. */
+/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn() and renamed() are optional. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
   const begin = guard(async () => {

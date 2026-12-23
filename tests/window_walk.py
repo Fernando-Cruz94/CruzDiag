@@ -16,7 +16,7 @@ from pathlib import Path
 
 import webview
 
-from cruzdiag import app, last_report, scan
+from cruzdiag import app, identity, last_report, scan
 from cruzdiag.model import Check, Step
 
 # Size of the smallest window where every screen must fit (AC-0.5).
@@ -25,6 +25,7 @@ gate = threading.Event()  # Closed while a screen with a running scan is being r
 reading = threading.Event()  # Closed while the device sheet is being read.
 asking = threading.Event()  # Closed while the other DNS servers have not answered.
 INVENTED = "INVENTED-PERSONAL-DATA-0123456789"
+WHO = identity.Identity("FAMILY-LAPTOP-IN-THE-LIVING-ROOM", "José", "Maker Laptop 5")
 SITE = "https://intranet.a-very-long-name-for-a-company.example.com/start"
 
 SNAPSHOT = """(() => {
@@ -36,6 +37,7 @@ SNAPSHOT = """(() => {
     screen: S.screen,
     title: document.querySelector("h1").textContent,
     text: document.getElementById("app").innerText,
+    page: document.querySelector("iframe")?.srcdoc || "",
     focus: document.activeElement.tagName,
     language: document.documentElement.lang,
     theme: document.documentElement.dataset.theme,
@@ -155,6 +157,18 @@ class Walk:
         self.click("[type=checkbox]")
         self.press("accept", self.home)
 
+    def names(self, screen: str) -> None:
+        """Hides the names and shows them again."""
+        self.click("[name=names]")
+        self.until("S.result.identity.hidden && document.querySelector('[name=names]').checked")
+        self.see("no_names", screen)
+        if screen == "preview":
+            self.press("back", "done", "done_hidden")
+            self.click("[data-do=preview]")
+            self.until("S.screen === 'preview'")
+        self.click("[name=names]")
+        self.until("!S.result.identity.hidden && !document.querySelector('[name=names]').checked")
+
     def every_screen(self) -> None:
         self.js("go('choose')")
         self.press("settings", "settings")
@@ -165,6 +179,7 @@ class Walk:
         self.press("problem", "problem")
         self.press("back", "done")
         self.press("preview", "preview")
+        self.names("preview")
         self.press("email", "email")
         self.press("fallback", "fallback")
         self.scan("no_internet")
@@ -200,7 +215,7 @@ class TechWalk(Walk):
         self.levels()
         self.scans()
         self.press("home", "home")
-        self.until("S.pc && document.querySelectorAll('#pc dt').length === 5")
+        self.until("S.pc && document.querySelectorAll('#pc dt').length === 6")
         self.see("home_pc", "home")
         self.click(".pick[value=low_disk]")
         self.see("symptom", "scan")
@@ -361,6 +376,7 @@ class TechWalk(Walk):
         """The preview, a folder where it cannot be saved, and another one."""
         self.press("reports", "reports")
         self.pages.append(self.js("document.querySelector('iframe').srcdoc"))
+        self.names("reports")
         folder = self.api._folder
         blocked = self.folder / "blocked"
         blocked.touch()
@@ -452,7 +468,12 @@ def tech_window(folder: Path) -> webview.Window:
         "low_disk": (step("temporary", "temporary_gb", "ok", n=2),),
     }
 
+    names = [
+        device.Fact("device.pc_name", "device.is", {"name": WHO.pc}),
+        device.Fact("device.user", "device.is", {"name": WHO.user}),
+    ]
     facts = [
+        *names,
         device.Fact(
             "device.system", "", {"name": "Microsoft Windows 11 Pro for Workstations 25H2"}
         ),
@@ -462,7 +483,8 @@ def tech_window(folder: Path) -> webview.Window:
     ]
     tech.FULL = tuple(invented(step, n) for n, step in enumerate(tech.FULL))
     sheet = [
-        *facts[1:3],
+        *names,
+        *facts[3:5],
         device.Fact("device.system", "device.system_data", dict(name="W", build="1", bits="64")),
         device.Fact("device.computer", "device.is", {"name": "A maker with a very long name " * 5}),
         device.Fact("device.other_disk", "data.no_other_disks"),
@@ -494,6 +516,7 @@ def client_window(folder: Path) -> webview.Window:
 
 def main(folder: Path, edition: str, theme: str) -> None:
     opened: list[str] = []
+    identity.read = lambda: WHO
     app.os.startfile = lambda target: opened.append(str(target))
     app.subprocess.Popen = lambda command: opened.append(" ".join(command))
     create = webview.create_window

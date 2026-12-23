@@ -7,6 +7,7 @@ from pathlib import Path
 from jinja2 import Environment, Template
 
 from cruzdiag import __version__, storage
+from cruzdiag.identity import Identity
 from cruzdiag.scan import ScanResult
 
 
@@ -17,7 +18,11 @@ def _template() -> Template:
 
 
 def render(
-    result: ScanResult, texts: dict[str, str], language: str, heading: str | None = None
+    result: ScanResult,
+    texts: dict[str, str],
+    language: str,
+    who: Identity,
+    heading: str | None = None,
 ) -> str:
     """``heading`` replaces the name of the symptom, for the scans that have none."""
     return _template().render(
@@ -25,11 +30,14 @@ def render(
         t=texts,
         language=language,
         version=__version__,
+        who=who.lines(texts),
+        name=who.pc,
         heading=heading or texts[f"symptom.{result.symptom}"],
     )
 
 
-def save(html: str, result: ScanResult, folder: Path) -> Path:
+def save(html: str, result: ScanResult, folder: Path, who: Identity) -> Path:
     """Save under a new name; an earlier report is never overwritten."""
-    stem = f"CruzDiag-report-{result.finished_at:%Y-%m-%d-%H%M%S}"
-    return storage.save_new(html, folder, stem, ".html")
+    parts = ("CruzDiag", who.file_part(), f"{result.finished_at:%Y-%m-%d}")
+    # The log must not have the names.
+    return storage.save_new(html, folder, "_".join(filter(None, parts)), ".html", "report.html")

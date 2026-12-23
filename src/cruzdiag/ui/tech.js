@@ -4,12 +4,14 @@
 const MENU = [["home", "E80F"], ["scan", "E768"], ["device", "E977"], ["reports", "E8A5"], ["settings", "E713"]];
 /* How each line of "This PC" is written, by the name of its fact. */
 const PC = {
+  "device.pc_name": (v) => ["home.name", {}, esc(v.name)],
+  "device.user": (v) => ["device.user", {}, esc(v.name)],
   "device.system": (v) => ["home.system", {}, esc(v.name.replace(/^Microsoft /, ""))],
   "check.memory": (v) => ["home.memory", {}, t("home.gb", { n: v.size })],
   "check.windows_disk": (v) => ["home.disk", { drive: v.drive }, t("home.used", { n: 100 - v.n })],
   "device.restart": (v) => ["home.restarted", {}, v.days === 0 ? t("home.today") : v.days === 1 ? t("home.day") : t("home.days", { n: v.days })],
 };
-const PC_NAMES = { "device.system": "home.system", "check.memory": "home.memory", "check.windows_disk": "check.windows_disk", "device.restart": "home.restarted" };
+const PC_NAMES = { "device.pc_name": "home.name", "device.user": "device.user", "device.system": "home.system", "check.memory": "home.memory", "check.windows_disk": "check.windows_disk", "device.restart": "home.restarted" };
 
 const symptomKey = (name) => ({ full: "home.full_name", manual: "scan.manual" }[name] || `symptom.${name}`);
 const bar = (key, action = "") => `<div class="top">${title(key)}${action}</div>`;
@@ -38,11 +40,10 @@ const lastReport = (last) => {
 const thisPc = () => {
   if (!S.pc) return `<p class="muted" role="status">${t("home.reading")}</p>`;
   const lines = S.pc.map((fact) => {
-    if (fact.skipped) return line(t(PC_NAMES[fact.name]), `<span class="muted">${t(fact.data)}</span>`);
+    if (fact.skipped || fact.data === "device.not_present") return line(t(PC_NAMES[fact.name]), `<span class="muted">${t(fact.data)}</span>`);
     const [key, values, html] = PC[fact.name](fact.values);
     return line(t(key, values), html);
   });
-  lines.splice(1, 0, line(t("home.name"), t("device.hidden")));
   return `<dl>${lines.join("")}</dl>`;
 };
 
@@ -166,8 +167,8 @@ const extras = () => {
   ].join("");
 };
 
-/* Device info. The personal data arrives only when the technician asks for it. */
-const PERSONAL = ["device.pc_name", "device.user", "device.ip", "device.mac", "device.serial"];
+/* Device info. The network addresses and the serial number arrive only when the technician asks for it. */
+const PERSONAL = ["device.ip", "device.mac", "device.serial"];
 const factRow = ({ name, data, values, status }) => `<tr><th scope="row">${t(name)}</th><td>${t(data, values)}</td><td>${status ? badge(status, t(`status.${status}`)) : ""}</td></tr>`;
 const deviceSheet = () => (S.sheet ? `<table class="tight facts-table"><tbody>${S.sheet.facts.map(factRow).join("")}</tbody></table>`
   : `<p class="wait muted" id="doing" role="status">${t("home.reading")}</p>`);
@@ -241,7 +242,7 @@ const TECH_SCREENS = {
   },
 
   results: () => ({ main: `${bar(symptomKey(S.result.symptom), `<div class="counts">${counts()}</div>${button("scan", "home.menu_scan", { main: true })}`)}
-    <div class="split half">${checkList()}<div class="detail"><section><p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
+    <div class="split half">${checkList()}<div class="detail"><section>${who()}<p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
       ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
 
@@ -250,7 +251,7 @@ const TECH_SCREENS = {
 
   /* The report opens in its own frame, without permission to run anything. */
   reports: () => ({ main: S.result ? `${bar("home.menu_reports", `${button("results", "reports.results")}${button("folder", "reports.open_folder")}${button("save", "done.save", { main: true })}`)}
-    <div class="paper"><p class="muted">${t("reports.preview")}</p>${message()}${S.blocked ? button("chooseFolder", "reports.other_folder") : ""}
+    <div class="paper"><p class="muted">${t("reports.preview")}</p>${hideNames()}${message()}${S.blocked ? button("chooseFolder", "reports.other_folder") : ""}
     <iframe sandbox="" title="${t(symptomKey(S.result.symptom))}" srcdoc="${esc(S.preview)}"></iframe></div>`
     : `${bar("home.menu_reports", button("scan", "home.menu_scan", { main: true }))}<div class="body"><p>${t("reports.none")}</p><p class="muted">${t("reports.none_note")}</p>
     <div class="acts">${button("folder", "reports.open_folder")}</div>${message()}</div>` }),
@@ -416,6 +417,7 @@ launch({
   frame: (view) => (S.screen === "first" || S.screen === "failure" ? `<div class="wide">${wide(view)}</div>` : dense(view)),
   drawn: () => root.querySelector("table .now")?.scrollIntoView({ block: "nearest" }),
   finished,
+  renamed: async () => { S.preview = await api.preview(); },
   screens: TECH_SCREENS,
   actions: TECH_ACTIONS,
   changes: TECH_CHANGES,

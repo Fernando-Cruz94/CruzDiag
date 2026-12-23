@@ -99,6 +99,7 @@ def test_interface_only_sees_public_methods(api):
         "cancel_scan",
         "result",
         "save_report",
+        "hide_names",
         "open_folder",
         "send_email",
         "window_failed",

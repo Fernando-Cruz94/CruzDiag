@@ -8,7 +8,7 @@
 
 ## Primer uso
 
-Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windows. Hasta entonces, la ventana no lee nada del equipo.
+Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windows, y vuelve a salir si una versión nueva cambia lo que dice. Hasta entonces, la ventana no lee nada del equipo.
 
 ## Inicio
 
@@ -17,11 +17,11 @@ Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windo
 | Síntomas | Qué revisa cada uno, cuántas revisiones hace y cuánto tarda |
 | Diagnóstico completo | Todas las revisiones que ya existen, sin repetir ninguna. Las de red van al final, para que un fallo de red no impida las demás |
 | Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo |
-| Este equipo | Sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
+| Este equipo | Nombre, usuario, sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
 
 "No hay sonido" sale como **Todavía no disponible**: no se ofrece con datos de ejemplo.
 
-"Este equipo" se lee una vez, al abrir la ventana, y tarda unos 2 segundos. No se actualiza sola. El nombre del equipo sale como **[oculto]** y ni siquiera se lee.
+"Este equipo" se lee una vez, al abrir la ventana, y tarda unos 2 segundos. No se actualiza sola.
 
 ## Nuevo escaneo
 
@@ -84,11 +84,11 @@ La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el
 
 La misma [ficha](ficha-del-equipo.md) que en la terminal. Se lee al entrar por primera vez, en unos 2 segundos, y dice qué parte está leyendo. Es una foto con su fecha: solo cambia al pulsar **Actualizar**.
 
-Los datos personales salen ocultos y no se leen hasta pulsar **Mostrar datos personales**. Se ocultan otra vez al pulsar el botón, al actualizar o al salir de la pantalla.
+Las direcciones IP y MAC y el número de serie salen ocultos y no se leen hasta pulsar **Mostrar datos privados**. Se ocultan otra vez al pulsar el botón, al actualizar o al salir de la pantalla.
 
 ## Informes
 
-Muestra el informe del último escaneo antes de guardarlo. Lo que se ve es lo mismo que se guarda.
+Muestra el informe del último escaneo antes de guardarlo. Lo que se ve es lo mismo que se guarda. Una casilla permite [ocultar los nombres](identidad-del-equipo.md) del equipo y del usuario.
 
 | Botón | Qué hace |
 | --- | --- |
@@ -98,7 +98,7 @@ Muestra el informe del último escaneo antes de guardarlo. Lo que se ve es lo mi
 
 Si no se puede guardar, dice la razón y permite elegir otra carpeta. Si no hay ningún escaneo desde que se abrió el programa, lo dice y ofrece hacer uno.
 
-El informe lleva los resultados, sin la causa ni los pasos.
+El informe lleva la [identidad del equipo](identidad-del-equipo.md) y los resultados, sin la causa ni los pasos.
 
 ## Ajustes
 
@@ -106,7 +106,7 @@ Idioma, tema, carpeta de informes, límites, servidores DNS y sitios de prueba. 
 
 ## De dónde sale "Último informe"
 
-Al guardar un informe en esta ventana o con `cruzdiag-tech scan --save`, CruzDiag anota en `%LOCALAPPDATA%\CruzDiag\last_report.json` el síntoma, la fecha, cuántos resultados hubo de cada tipo y dónde está el archivo. No copia el contenido y no se envía.
+Al guardar un informe en esta ventana o con `cruzdiag-tech scan --save`, CruzDiag anota en `%LOCALAPPDATA%\CruzDiag\last_report.json` el síntoma, la fecha, cuántos resultados hubo de cada tipo y dónde está el archivo, cuyo nombre puede llevar el del equipo y el del usuario. No copia el contenido y no se envía.
 
 Si el informe se borró o se movió, Inicio dice que no hay informes.
 

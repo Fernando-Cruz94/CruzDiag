@@ -156,7 +156,7 @@ def test_the_scan_of_the_terminal_uses_the_limits(path, monkeypatch):
 def test_the_client_always_uses_the_default_limits(path, tmp_path, monkeypatch):
     run(path, "--limit", "memory=1,2")
     current = load(path)
-    current.accepted = True
+    current.agree()
     settings.save(current, path)
     monkeypatch.setitem(scan.PLANS, "slow_pc", ())
     api = app.Api(path, tmp_path)

@@ -5,7 +5,10 @@ from pathlib import Path
 import pytest
 
 from cruzdiag import i18n, report, scan
+from cruzdiag.identity import Identity
 from cruzdiag.model import Check, Skipped, Step
+
+WHO = Identity("TEST-PC", "test-user", "Maker Laptop 5")
 
 
 def step(name, status="ok", data="connected", layer=True, **options):
@@ -78,7 +81,7 @@ def test_real_and_sample_symptoms():
 def test_client_report_has_results_and_no_diagnosis(language):
     texts, result = i18n.load(language), finished().result
     result.checks[0] = Check("router", "replies", "warning", {"n": 2, "total": 4})
-    html = report.render(result, texts, language)
+    html = report.render(result, texts, language, WHO)
     for check in result.checks:
         assert texts[f"check.{check.name}"] in html
         assert texts[f"data.{check.data}"].format(**check.values) in html
@@ -88,13 +91,15 @@ def test_client_report_has_results_and_no_diagnosis(language):
 
 def test_sample_report_says_so():
     texts = i18n.load("en")
-    assert texts["app.sample"] in report.render(finished(OFFLINE, "no_audio").result, texts, "en")
+    assert texts["app.sample"] in report.render(
+        finished(OFFLINE, "no_audio").result, texts, "en", WHO
+    )
 
 
 def test_saving_twice_never_overwrites(tmp_path):
     result = finished().result
-    first = report.save("one", result, tmp_path)
-    second = report.save("two", result, tmp_path)
+    first = report.save("one", result, tmp_path, WHO)
+    second = report.save("two", result, tmp_path, WHO)
     assert first != second
     assert first.read_text("utf-8") == "one"
     assert len(list(tmp_path.iterdir())) == 2
@@ -107,7 +112,7 @@ def test_a_failed_save_leaves_no_file(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "write_text", disk_full)
     with pytest.raises(OSError):
-        report.save("whole report", finished().result, tmp_path)
+        report.save("whole report", finished().result, tmp_path, WHO)
     assert list(tmp_path.iterdir()) == []
 
 
@@ -115,6 +120,6 @@ def test_a_report_that_cannot_be_saved_is_logged(tmp_path, caplog):
     folder = tmp_path / "private"
     folder.write_text("a file, not a folder")
     with pytest.raises(OSError):
-        report.save("", scan.ScanResult("slow_pc", 0), folder)
+        report.save("", scan.ScanResult("slow_pc", 0), folder, WHO)
     (line,) = caplog.messages
-    assert re.fullmatch(r"CruzDiag-report-[\d-]+\.html not written: FileExistsError 17", line)
+    assert line == "report.html not written: FileExistsError 17"

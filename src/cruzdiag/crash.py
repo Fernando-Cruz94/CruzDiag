@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import socket
 import sys
 import threading
 import traceback
@@ -76,6 +77,8 @@ def hide(text: str) -> str:
     for pattern in PRIVATE:
         text = pattern.sub(HIDDEN, text)
     names = {os.environ.get("USERNAME"), os.environ.get("COMPUTERNAME")}
+    with contextlib.suppress(OSError):
+        names.add(socket.gethostname())  # COMPUTERNAME only has 15 letters.
     with contextlib.suppress(RuntimeError, OSError):
         names.add(Path.home().name)
     for name in names - {None, ""}:

@@ -21,7 +21,7 @@ from urllib.parse import quote
 import webview
 from webview.guilib import initialize
 
-from cruzdiag import __version__, crash, i18n, report, scan, settings, storage
+from cruzdiag import __version__, crash, i18n, identity, report, scan, settings, storage
 from cruzdiag.model import Limits, Step
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
@@ -77,6 +77,8 @@ class Api:
         self._theme = theme or self._settings.theme
         self._session: scan.ScanSession | None = None
         self._saved: Path | None = None
+        self._who: identity.Identity | None = None  # Read after the consent, only once.
+        self._hide_names = False
         self._report_lock = threading.Lock()
 
     @reported
@@ -85,7 +87,7 @@ class Api:
             "version": __version__,
             "language": self._language,
             "theme": self._theme,
-            "accepted": self._settings.accepted,
+            "accepted": self._settings.agreed,
             "restored": self._restored,
             "email": SUPPORT_EMAIL,
             "languages": i18n.LANGUAGES,
@@ -107,7 +109,7 @@ class Api:
 
     @reported
     def accept(self) -> dict:
-        self._settings.accepted = True
+        self._settings.agree()
         return self._save_settings()
 
     @reported
@@ -128,7 +130,7 @@ class Api:
             return self._state()
 
     def _need_consent(self) -> None:
-        if not self._settings.accepted:
+        if not self._settings.agreed:
             raise PermissionError("Consent is required before reading this PC")
 
     @reported
@@ -146,7 +148,22 @@ class Api:
 
     @reported
     def result(self) -> dict:
-        return self._current().result.to_dict()
+        return self._current().result.to_dict() | {"identity": asdict(self._identity())}
+
+    def _identity(self) -> identity.Identity:
+        self._need_consent()
+        if self._who is None:
+            self._who = identity.read()
+        return self._who.without_names() if self._hide_names else self._who
+
+    @reported
+    def hide_names(self, hide: bool) -> dict:
+        """Hide or show the names of the PC and the user, on screen and in the next report."""
+        with self._report_lock:
+            if self._hide_names != bool(hide):
+                self._hide_names = bool(hide)
+                self._saved = None  # The next one is another file.
+        return asdict(self._identity())
 
     @reported
     def save_report(self) -> dict:
@@ -160,14 +177,16 @@ class Api:
                 if self._current().progress()["running"]:
                     return {"ok": False, "reason": i18n.load(self._language)["scanning.title"]}
                 result = self._current().result
-                self._saved = report.save(self._report(result), result, self._folder)
+                self._saved = report.save(
+                    self._report(result), result, self._folder, self._identity()
+                )
                 self._was_saved(result)
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True, "name": self._saved.name, "folder": str(self._saved.parent)}
 
     def _report(self, result: scan.ScanResult) -> str:
-        return report.render(result, i18n.load(self._language), self._language)
+        return report.render(result, i18n.load(self._language), self._language, self._identity())
 
     def _was_saved(self, result: scan.ScanResult) -> None:
         """The technician window remembers it for Home."""
@@ -192,8 +211,11 @@ class Api:
             return saved
         texts = i18n.load(self._language)
         body = texts["email.body"].format(file=saved["name"])
+        who = self._identity()
+        names = ", ".join(filter(None, (who.pc, who.user)))
+        subject = texts["email.subject"] + (f": {names}" if names else "")
         try:
-            os.startfile(email_link(texts["email.subject"], body))
+            os.startfile(email_link(subject, body))
             opened = True
         except OSError:
             opened = False

@@ -264,12 +264,11 @@ def test_the_record_only_opens_reports(tmp_path):
     assert last_report.read(tmp_path) is None
 
 
-def test_this_pc_needs_consent_and_never_reads_personal_data(api, monkeypatch):
+def test_this_pc_needs_consent_and_never_reads_private_data(api, monkeypatch):
     def broken(*args):
         raise AssertionError("It must not be read")
 
     monkeypatch.setattr(device, "_ask_personal", broken)
-    monkeypatch.setattr(device.socket, "gethostname", broken)
     row = {"Caption": "Microsoft Windows 11 Pro", "BuildNumber": "1", "OSArchitecture": "64-bit"}
     monkeypatch.setattr(device, "_ask", lambda context, part: [row])
     facts = api.this_pc()
@@ -279,7 +278,7 @@ def test_this_pc_needs_consent_and_never_reads_personal_data(api, monkeypatch):
         api.this_pc()
 
 
-def test_the_sheet_never_reads_the_personal_data_until_it_is_asked(api, monkeypatch):
+def test_the_sheet_never_reads_the_private_data_until_it_is_asked(api, monkeypatch):
     def broken(*args):
         raise AssertionError("It must not be read")
 
@@ -291,11 +290,11 @@ def test_the_sheet_never_reads_the_personal_data_until_it_is_asked(api, monkeypa
         return [named]
 
     monkeypatch.setattr(device, "PARTS", (("device.system", part),))
-    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.user", broken),))
+    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.mac", broken),))
     sheet = api.device_sheet()
     assert [fact["name"] for fact in sheet["facts"]] == seen == ["device.system"]
-    user = device.Fact("device.user", "device.is", {"name": "invented"})
-    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.user", lambda context: [user]),))
+    mac = device.Fact("device.mac", "device.is", {"name": "invented"})
+    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.mac", lambda context: [mac]),))
     assert [fact["values"] for fact in api.personal_data()] == [{"name": "invented"}]
     api._settings.accepted = False
     for method in (api.device_sheet, api.personal_data):
@@ -365,7 +364,7 @@ def test_reset_removes_tests_added_by_the_terminal_after_the_window_opened(api):
     )
     assert answer.exit_code == 0
     assert api.reset_tests()["ok"]
-    assert settings.load(api._path)[0] == settings.Settings(accepted=True)
+    assert settings.load(api._path)[0] == settings.Settings(accepted=True, notice=settings.NOTICE)
     # A later unrelated save must not repeat the reset.
     answer = CliRunner().invoke(cli.build(api._path), ["settings", "--add-site", "b.test"])
     assert answer.exit_code == 0
@@ -382,7 +381,7 @@ def test_settings_saves_what_is_right_as_it_was_understood(api):
     assert saved.dns_servers == ["9.9.9.9"] and saved.test_sites == ["https://a.test"]
     assert api.set_sites([""] * 5)["ok"] and api.options()["sites"] == []
     assert api.reset_tests()["ok"]
-    assert settings.load(api._path)[0] == settings.Settings(accepted=True)
+    assert settings.load(api._path)[0] == settings.Settings(accepted=True, notice=settings.NOTICE)
 
 
 @pytest.mark.parametrize(

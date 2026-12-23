@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from cruzdiag import app, crash, i18n, network, report, scan
+from cruzdiag.identity import Identity
 from cruzdiag.model import Check, Step
 
 
@@ -131,7 +132,7 @@ def test_broken_check_is_reported_and_the_others_finish(crashes):
     (problem,) = session.result.problems
     assert (problem.kind, problem.step, problem.count) == ("ValueError", "dns", 1)
     texts = i18n.load("en")
-    assert problem.code in report.render(session.result, texts, "en")
+    assert problem.code in report.render(session.result, texts, "en", Identity())
 
 
 def test_error_inside_the_dns_check_is_not_a_dns_failure(crashes, monkeypatch):

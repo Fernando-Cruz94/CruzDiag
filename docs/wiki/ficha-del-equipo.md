@@ -6,13 +6,14 @@
 
 | Comando | Qué hace |
 | --- | --- |
-| `cruzdiag-tech device` | Muestra la ficha con los datos personales ocultos |
-| `cruzdiag-tech device --show-personal` | Muestra también los datos personales |
+| `cruzdiag-tech device` | Muestra la ficha con los datos privados ocultos |
+| `cruzdiag-tech device --show-personal` | Muestra también los datos privados |
 
 ## Qué muestra y de dónde sale
 
 | Dato | De dónde sale |
 | --- | --- |
+| Nombre del equipo y usuario | Como en [Identidad del equipo](identidad-del-equipo.md) |
 | Sistema, versión y compilación | `Win32_OperatingSystem` y el registro |
 | Fabricante y modelo | `Win32_ComputerSystem`. En un equipo armado por piezas, la placa base (`Win32_BaseBoard`) |
 | Procesador, núcleos e hilos | `Win32_Processor` |
@@ -26,9 +27,9 @@
 
 Solo la memoria y el espacio en disco llevan estado (OK, Atención o Crítico). Lo que no se pudo leer sale como **Omitida**, con su razón. Lo que el equipo no tiene, como la batería en uno de escritorio, sale como **No tiene**.
 
-## Datos personales
+## Datos privados
 
-El nombre del equipo, el usuario, las direcciones IP y MAC y el número de serie salen como **[oculto]**. CruzDiag ni siquiera los pide para la ficha hasta que se usa `--show-personal` o el botón **Mostrar datos personales** de la ventana.
+Las direcciones IP y MAC y el número de serie salen como **[oculto]**. CruzDiag ni siquiera los pide para la ficha hasta que se usa `--show-personal` o el botón **Mostrar datos privados** de la ventana.
 
 La ficha solo sale en pantalla: no se guarda en el informe ni en el registro, y no se envía.
 
@@ -38,4 +39,4 @@ La ficha solo sale en pantalla: no se guarda en el informe ni en el registro, y 
 - La hora se muestra, pero no se compara con la de internet.
 - No salen los discos externos ni los adaptadores virtuales (VPN, máquinas virtuales).
 - La IP y la MAC son las del adaptador con salida a la red. Si ninguno la tiene, salen las de todos los que tienen dirección.
-- Si CruzDiag se abre con la cuenta de otra persona, el usuario que sale es el de esa cuenta.
+- El usuario es quien inició la sesión de Windows, aunque CruzDiag se abra con el permiso de otra cuenta.

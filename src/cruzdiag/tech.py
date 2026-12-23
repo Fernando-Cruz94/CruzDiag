@@ -51,7 +51,14 @@ ADVANCED = (health.STEP,)
 ADDED = {"slow_pc": ("disk_health",)}
 # These scans are not a symptom, so their report needs another heading.
 HEADINGS = {"full": "home.full_name", "manual": "reports.by_hand"}
-PC_SUMMARY = ("device.system", "check.memory", "check.windows_disk", "device.restart")
+PC_SUMMARY = (
+    "device.pc_name",
+    "device.user",
+    "device.system",
+    "check.memory",
+    "check.windows_disk",
+    "device.restart",
+)
 
 
 def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Sequence[Step]:
@@ -217,7 +224,7 @@ class TechApi(app.Api):
 
     @app.reported
     def this_pc(self) -> list[dict]:
-        """Short summary for Home. The personal data is not even read."""
+        """Short summary for Home. The network addresses are not even read."""
         self._need_consent()
         parts = [part for part in device.PARTS if part[0] in PC_SUMMARY]
         sheet = device.read(
@@ -264,7 +271,7 @@ class TechApi(app.Api):
     def _report(self, result: scan.ScanResult) -> str:
         texts = i18n.load(self._language, technician=True)
         heading = texts[HEADINGS[result.symptom]] if result.symptom in HEADINGS else None
-        return report.render(result, texts, self._language, heading)
+        return report.render(result, texts, self._language, self._identity(), heading)
 
     def _was_saved(self, result: scan.ScanResult) -> None:
         last_report.remember(result, self._saved, self._path.parent)

@@ -6,6 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from cruzdiag import admin, cause, cli, health, i18n, report, scan, settings, tech
+from cruzdiag.identity import Identity
 from cruzdiag.model import Context, Skipped
 
 SATA, USB = 11, 7
@@ -73,7 +74,7 @@ def test_without_permission_it_is_skipped_and_windows_is_not_asked(monkeypatch):
     assert not session.result.problems
     for language in i18n.LANGUAGES:
         texts = i18n.load(language, technician=True)
-        html = report.render(session.result, texts, language)
+        html = report.render(session.result, texts, language, Identity())
         assert texts["check.disk_health"] in html and texts["data.needs_admin"] in html
 
 
