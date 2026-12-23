@@ -26,6 +26,8 @@
 
 Todas van también en el **diagnóstico completo** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
 
+La [Ficha del equipo](ficha-del-equipo.md) también muestra los resultados de casi todas. La excepción son los servicios esenciales.
+
 ## El permiso de administrador
 
 Si CruzDiag no lo tiene, Nuevo escaneo lo avisa y hay dos caminos:

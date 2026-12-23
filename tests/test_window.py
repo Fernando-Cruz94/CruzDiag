@@ -59,6 +59,9 @@ SCREENS = {
         "personal",
         "left",
         "hidden_again",
+        "reading_advanced",
+        "device_advanced",
+        "basic_again",
         "reports_empty",
         "reports",
         "no_names",
@@ -290,6 +293,18 @@ def test_technician_sees_private_data_only_after_asking(walk):
         assert view["text"].count(texts["device.hidden"]) == 3 and "03:04" in view["text"]
         for text in ("status.ok", "status.skipped", "device.not_present"):
             assert texts[text] in view["text"]
+
+
+def test_the_advanced_part_of_the_sheet_follows_the_level(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician has the device sheet")
+    for view in views(walk, "device", "reading_advanced", "device_advanced", "basic_again"):
+        texts, name = i18n.load(view["language"], technician=True), view["name"]
+        advanced = name in ("reading_advanced", "device_advanced")
+        assert (texts["check.firewall"] in view["text"]) == advanced
+        assert (texts["data.needs_admin"] in view["text"]) == advanced
+        reading = texts["device.reading"].format(name=texts["check.updates"]) in view["text"]
+        assert reading == (name == "reading_advanced")
 
 
 def test_technician_report_is_shown_saved_and_never_lost(walk):

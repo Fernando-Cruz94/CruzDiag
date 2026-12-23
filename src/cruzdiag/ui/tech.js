@@ -170,7 +170,12 @@ const extras = () => {
 /* Device info. The network addresses and the serial number arrive only when the technician asks for it. */
 const PERSONAL = ["device.ip", "device.mac", "device.serial"];
 const factRow = ({ name, data, values, status }) => `<tr><th scope="row">${t(name)}</th><td>${t(data, values)}</td><td>${status ? badge(status, t(`status.${status}`)) : ""}</td></tr>`;
-const deviceSheet = () => (S.sheet ? `<table class="tight facts-table"><tbody>${S.sheet.facts.map(factRow).join("")}</tbody></table>`
+const factTable = (facts) => `<table class="tight facts-table"><tbody>${facts.map(factRow).join("")}</tbody></table>`;
+/* The advanced part arrives little by little, below the rest. */
+const isAdvanced = () => S.home.level === "advanced";
+const advancedFacts = () => (S.advanced?.groups || []).map(({ title, facts }) => `<section class="facts-group"><h2>${t(title)}</h2>${factTable(facts)}</section>`).join("")
+  + (S.advanced?.running ? `<p class="wait muted" role="status">${t("device.reading", { name: plain(`check.${S.advanced.current}`) })} ${t("scanning.left", { seconds: S.advanced.seconds_left })}</p>` : "");
+const deviceSheet = () => (S.sheet ? `${factTable(S.sheet.facts)}${isAdvanced() ? `<div id="advanced">${advancedFacts()}</div>` : ""}`
   : `<p class="wait muted" id="doing" role="status">${t("home.reading")}</p>`);
 const personal = () => `<section><h2>${t("device.personal")}</h2><dl>${(S.personal || PERSONAL.map((name) => ({ name, data: "device.hidden", values: {} })))
   .map(({ name, data, values }) => line(t(name), t(data, values))).join("")}</dl>
@@ -246,7 +251,7 @@ const TECH_SCREENS = {
       ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
 
-  device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet })}`)}
+  device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet || S.readingAdvanced })}`)}
     <div class="split"><div>${deviceSheet()}</div><aside class="info">${personal()}${message()}</aside></div>` }),
 
   /* The report opens in its own frame, without permission to run anything. */
@@ -284,7 +289,26 @@ const readSheet = guard(async () => {
     };
     [S.sheet] = await Promise.all([answer, tell()]);
   } finally { S.reading = false; }
-  if (S.screen === "device") draw(false);
+  if (S.screen !== "device") return;
+  draw(false);
+  readAdvanced();
+});
+/* Only in the Advanced level, and only when it is not complete yet. */
+const readAdvanced = guard(async () => {
+  if (S.readingAdvanced || !isAdvanced() || S.advanced?.complete) return;
+  S.readingAdvanced = true;
+  const refreshButton = () => { const e = root.querySelector("[data-do=refresh]"); if (e) e.disabled = !S.sheet || S.readingAdvanced; };
+  refreshButton();
+  try {
+    S.advanced = await api.start_advanced();
+    while (true) {
+      const place = document.getElementById("advanced");
+      if (place) place.innerHTML = advancedFacts();
+      if (!S.advanced.running) break;
+      await new Promise((next) => setTimeout(next, 300));
+      S.advanced = await api.advanced_facts();
+    }
+  } finally { S.readingAdvanced = false; refreshButton(); }
 });
 /* The results are shown at once. Asking other DNS servers or opening the own sites takes longer. */
 const finished = async () => {
@@ -305,8 +329,8 @@ const newScan = (name) => { S.query = ""; choose(name); go("scan"); };
 const TECH_ACTIONS = {
   scan: () => newScan(""),
   results: show("results"),
-  device: () => { S.personalRequest = S.personal = null; go("device"); if (!S.sheet) readSheet(); },
-  refresh: () => { S.personalRequest = S.personal = null; readSheet(); },
+  device: () => { S.personalRequest = S.personal = null; go("device"); if (S.sheet) readAdvanced(); else readSheet(); },
+  refresh: () => { S.personalRequest = S.personal = S.advanced = null; readSheet(); },
   showPersonal: async () => {
     const request = S.personalRequest = {};
     const facts = await api.personal_data();

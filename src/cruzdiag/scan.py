@@ -81,6 +81,47 @@ class ScanResult:
         }
 
 
+class Cancelled(Exception):
+    """The scan was stopped before this work ended."""
+
+
+def attempt[T](work: Callable[[Context], T], shared: Context, limit: float) -> T:
+    """Do ``work`` for ``limit`` seconds at most. Its errors come out as they are.
+
+    A late worker may still be inside Windows, so it has its own context, and what it learned
+    only reaches ``shared`` when it ends in time.
+    """
+    context, answer = Context(shared.limits), []
+    context.facts = deepcopy(shared.facts)
+
+    def run() -> None:
+        try:
+            answer.append((work(context), None))
+        except Exception as error:
+            answer.append((None, error))
+
+    worker = threading.Thread(target=run, daemon=True)
+    end = time.monotonic() + limit
+    worker.start()
+    while worker.is_alive() and not shared.cancel.is_set():
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            break
+        worker.join(min(0.05, remaining))
+    if shared.cancel.is_set():
+        context.cancel.set()
+        raise Cancelled
+    if worker.is_alive() or not answer:
+        context.cancel.set()
+        raise Skipped("too_long")
+    result, error = answer[0]
+    if error is None or isinstance(error, Skipped):
+        shared.facts = context.facts
+    if error is not None:
+        raise error
+    return result
+
+
 @dataclass(frozen=True)
 class Event:
     """A line of the scan log that the technician sees. It has no personal data: see ``Check``."""
@@ -163,41 +204,18 @@ class ScanSession:
 
     def _do(self, step: Step) -> Check | None:
         """Result of one step, or None if the scan was cancelled. A failure never stops it."""
-        answer: list[Check | Exception] = []
-        # A late worker may still be inside Windows. Only publish a finished step's cache.
-        context = Context(self._context.limits)
-        context.facts = deepcopy(self._context.facts)
-
-        def work() -> None:
-            try:
-                result = step.run(context)
-                if not isinstance(result, Check) or result.name != step.name:
-                    raise ValueError("Invalid check result")
-                answer.append(result)
-            except Skipped as skipped:
-                answer.append(Check(step.name, skipped.reason, "skipped"))
-            except Exception as error:  # One broken check must not end the scan.
-                answer.append(error)
-
-        worker = threading.Thread(target=work, daemon=True)
-        end = time.monotonic() + step.limit
-        worker.start()
-        while worker.is_alive() and not self._context.cancel.is_set():
-            remaining = end - time.monotonic()
-            if remaining <= 0:
-                break
-            worker.join(min(0.05, remaining))
-        if self._context.cancel.is_set():
-            context.cancel.set()
+        try:
+            check = attempt(step.run, self._context, step.limit)
+            if not isinstance(check, Check) or check.name != step.name:
+                raise ValueError("Invalid check result")
+            return check
+        except Cancelled:
             return None
-        if worker.is_alive() or not answer:
-            context.cancel.set()
-            return Check(step.name, "too_long", "skipped")
-        if isinstance(answer[0], Exception):
-            self._report(answer[0], step.name)
+        except Skipped as skipped:
+            return Check(step.name, skipped.reason, "skipped")
+        except Exception as error:  # One broken check must not end the scan.
+            self._report(error, step.name)
             return Check(step.name, "check_failed", "skipped")
-        self._context.facts = context.facts
-        return answer[0]
 
     @property
     def facts(self) -> dict:

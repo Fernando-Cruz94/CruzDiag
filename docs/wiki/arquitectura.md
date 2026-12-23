@@ -36,7 +36,7 @@ Todas están en `src/cruzdiag/`.
 | Ventana del Técnico | `tech.py`, `last_report.py` y `ui/tech.*` | Técnico |
 | Terminal | `cli.py` | Técnico |
 | Textos del Técnico | `locales/tech/` | Técnico |
-| Nivel Avanzado | `admin.py` (permiso de administrador) y `health.py` | Técnico |
+| Nivel Avanzado | `admin.py` (permiso de administrador), `health.py`, `events.py`, `services.py`, `devices.py`, `updates.py`, `security.py` y `firmware.py` | Técnico |
 | Diagnóstico | `explain.py`, `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
 
 El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) no las lleva. Las pruebas comprueban las dos cosas.

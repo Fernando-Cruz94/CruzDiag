@@ -86,6 +86,8 @@ La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el
 
 La misma [ficha](ficha-del-equipo.md) que en la terminal. Se lee al entrar por primera vez, en unos 2 segundos, y dice qué parte está leyendo. Es una foto con su fecha: solo cambia al pulsar **Actualizar**.
 
+En el [nivel Avanzado](nivel-avanzado.md), los [datos avanzados](ficha-del-equipo.md#qué-añade-el-nivel-avanzado) aparecen debajo poco a poco, en unos 15 segundos.
+
 Las direcciones IP y MAC y el número de serie salen ocultos y no se leen hasta pulsar **Mostrar datos privados**. Se ocultan otra vez al pulsar el botón, al actualizar o al salir de la pantalla.
 
 ## Informes

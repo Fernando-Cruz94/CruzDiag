@@ -38,6 +38,8 @@ def test_only_the_technician_has_these_methods():
         "explain",
         "device_sheet",
         "device_reading",
+        "start_advanced",
+        "advanced_facts",
         "personal_data",
         "preview",
         "options",

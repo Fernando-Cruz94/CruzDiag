@@ -145,6 +145,10 @@ summary b { font-weight: 600; }
 .facts-table th { width: 1%; padding: 7px 10px; font-size: 13px; white-space: nowrap; vertical-align: top; }
 .facts-table td:last-child { width: 1%; white-space: nowrap; }
 .facts-table .badge { margin: 0; }
+.facts-group h2 { padding: 20px 20px 6px; }
+/* With more than one table, their columns start at the same place. */
+.split:has(#advanced) .facts-table th { width: 200px; }
+.split:has(#advanced) .facts-table td:last-child { width: 110px; }
 .info dd { overflow-wrap: anywhere; }
 .info section > .btn { width: 100%; margin: 14px 0 10px; }
 
