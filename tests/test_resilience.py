@@ -292,15 +292,9 @@ def test_invalid_sites_are_not_silently_changed(site):
         settings.clean_site(site)
 
 
-def test_sample_and_cached_texts_are_independent():
-    texts = i18n.load("en")
-    texts.clear()
-    session = scan.ScanSession("no_audio", scan.PC_SAMPLE[:1])
-    session.wait()
-    assert session.result.sample and session.result.complete
-    assert i18n.load("en")["app.sample"] in report.render(
-        session.result, i18n.load("en"), "en", Identity()
-    )
+def test_cached_texts_are_independent():
+    i18n.load("en").clear()
+    assert i18n.load("en")["app.back"]
 
 
 def test_only_status_and_time_are_logged_for_device_parts(caplog):

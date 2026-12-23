@@ -8,6 +8,7 @@ from cruzdiag import i18n, scan
 
 CHECK_FILES = (
     "network.py",
+    "audio.py",
     "disk.py",
     "performance.py",
     "startup.py",
@@ -49,7 +50,7 @@ def test_data_texts_and_code_match():
     folder = Path(scan.__file__).parent
     code = "".join((folder / name).read_text("utf-8") for name in CHECK_FILES)
     keys = {key.removeprefix("data.") for key in i18n.load("en") if key.startswith("data.")}
-    used = set(re.findall(r'(?:Check\([\w".]+, |Skipped\(|_sample\("\w+", )"(\w+)"', code))
+    used = set(re.findall(r'(?:Check\([\w".]+, |Skipped\()"(\w+)"', code))
     assert used and used <= keys
     assert not [key for key in keys if f'"{key}"' not in code]
 

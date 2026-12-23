@@ -81,7 +81,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
         ("memory", "warning"),
         ("processor", "critical"),
     ]
-    assert result.complete and not result.sample and not result.offline
+    assert result.complete and not result.offline
     html = report.render(result, i18n.load("es"), "es", Identity())
     assert "90 % en uso (1 GB libres de 16 GB)" in html and "Mecánico (HDD)" in html
 

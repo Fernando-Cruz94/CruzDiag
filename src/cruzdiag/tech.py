@@ -14,37 +14,20 @@ from cruzdiag import (
     closings,
     crash,
     device,
-    disk,
     explain,
     health,
     i18n,
     last_report,
-    network,
-    performance,
     processes,
     report,
     scan,
     settings,
     startup,
 )
-from cruzdiag import temporary as temp
 from cruzdiag.model import Limits, Step
 
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
-# Every real check once. The network goes last: when one of its layers fails, the rest is
-# not tested, and that must not reach the checks of the PC.
-FULL = tuple(
-    {
-        step.name: step
-        for step in (
-            *performance.STEPS,
-            closings.STEP,
-            *disk.STEPS,
-            temp.STEP,
-            *network.STEPS,
-        )
-    }.values()
-)
+FULL = scan.EVERY
 # Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
 ADVANCED = (health.STEP,)
 # Which of them each symptom adds. The full diagnosis adds them all.
@@ -74,8 +57,6 @@ def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Seque
     if symptom == "full":
         return every
     if symptom != "manual":
-        if symptom in scan.SAMPLES:
-            return ()
         if symptom not in scan.PLANS:
             raise ValueError("Unknown symptom")
         added = tuple(step for step in advanced if step.name in ADDED.get(symptom, ()))
@@ -91,7 +72,6 @@ def _level(step: Step) -> str:
 
 
 def _row(name: str, extra: int, level: str) -> dict:
-    """A symptom to choose. Without steps it is not available yet."""
     steps = plan(name, level=level)
     names = [step.name for step in steps]
     return {

@@ -42,6 +42,9 @@ COMMANDS = {
     "other_disks": "explorer.exe shell:MyComputerFolder",
     "memory": "taskmgr",
     "processor": "taskmgr",
+    "audio": "services.msc",
+    "audio_output": "mmsys.cpl",
+    "audio_volume": "start ms-settings:sound",
 }
 
 

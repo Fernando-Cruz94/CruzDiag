@@ -1,8 +1,4 @@
-"""Scan engine. It knows nothing about the window: a terminal can use it the same way.
-
-The symptoms in ``SAMPLES`` still give SAMPLE DATA, and the window and the report say so. The
-others check this PC.
-"""
+"""Scan engine. It knows nothing about the window: a terminal can use it the same way."""
 
 import threading
 import time
@@ -11,27 +7,25 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import __version__, closings, disk, network, performance, temporary
+from cruzdiag import __version__, audio, closings, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
 from cruzdiag.model import Check, Context, Limits, Skipped, Step
 
-
-def _sample(name: str, data: str, status: str, **values: int) -> Step:
-    def run(context: Context) -> Check:
-        context.cancel.wait(1.2)
-        return Check(name, data, status, values)
-
-    return Step(name, run, seconds=1.2, limit=10)
-
-
-PC_SAMPLE = (
-    _sample("processor", "cpu_use", "ok", n=12, seconds=10),
-    _sample("memory", "memory_use", "warning", n=86, free=1, size=8),
-    _sample("disk", "disk_free", "critical", n=4),
-    _sample("startup", "startup_apps", "ok", n=5),
-    _sample("audio", "audio_running", "ok"),
+# Every check of the Basic level once. The network goes last: when one of its layers fails, the
+# rest is not tested, and that must not reach the checks of the PC.
+EVERY = tuple(
+    {
+        step.name: step
+        for step in (
+            *performance.STEPS,
+            closings.STEP,
+            *disk.STEPS,
+            temporary.STEP,
+            *audio.STEPS,
+            *network.STEPS,
+        )
+    }.values()
 )
-SAMPLES = ("no_audio", "not_sure")
 PLANS: dict[str, Sequence[Step]] = {
     "no_internet": network.STEPS,
     "slow_pc": performance.STEPS,
@@ -41,8 +35,10 @@ PLANS: dict[str, Sequence[Step]] = {
         closings.STEP,
         *(step for step in performance.STEPS if step.name in ("memory", "windows_disk")),
     ),
-    **dict.fromkeys(SAMPLES, PC_SAMPLE),
+    "no_audio": audio.STEPS,
+    "not_sure": EVERY,
 }
+NETWORK = {step.name for step in network.STEPS}
 
 
 @dataclass
@@ -60,13 +56,9 @@ class ScanResult:
         return len(self.checks) == self.total and not any(p.step == "scan" for p in self.problems)
 
     @property
-    def sample(self) -> bool:
-        return self.symptom in SAMPLES
-
-    @property
     def offline(self) -> bool:
         """True when a network layer failed, so email cannot go out from this PC."""
-        return self.symptom == "no_internet" and self.count("critical") > 0
+        return any(c.name in NETWORK and c.status == "critical" for c in self.checks)
 
     @property
     def to_review(self) -> int:
@@ -78,7 +70,6 @@ class ScanResult:
     def to_dict(self) -> dict:
         return {
             "symptom": self.symptom,
-            "sample": self.sample,
             "total": self.total,
             "completed": len(self.checks),
             "complete": self.complete,

@@ -107,10 +107,10 @@ def test_an_error_that_stops_the_scan_says_so(path, monkeypatch):
     assert i18n.load("en")["failure.title_scan"] in answer.output
 
 
-def test_only_the_real_symptoms_are_offered(path):
+def test_every_symptom_but_not_sure_is_offered(path):
     offered = {symptom.replace("-", "_") for symptom in cli.Symptom}
-    assert offered == scan.PLANS.keys() - set(scan.SAMPLES)
-    assert CliRunner().invoke(cli.build(path), ["scan", "no-audio"]).exit_code == 2
+    assert offered == scan.PLANS.keys() - {"not_sure"}
+    assert CliRunner().invoke(cli.build(path), ["scan", "not-sure"]).exit_code == 2
 
 
 class FakeUsage:

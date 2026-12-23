@@ -150,7 +150,7 @@ def test_a_full_disk_does_not_stop_the_other_checks(monkeypatch):
     session.wait()
     result = session.result
     assert [c.status for c in result.checks] == ["critical", "ok", "ok", "ok"]
-    assert result.complete and not result.sample and not result.offline
+    assert result.complete and not result.offline
     html = report.render(result, i18n.load("es"), "es", Identity())
     assert "C: 1 GB libres de 500 GB (0 %)" in html and "de ejemplo" not in html
 

@@ -55,6 +55,22 @@ Sin memoria o sin espacio, los programas también se cierran. Por eso se miran l
 
 **Tiempo:** unos 3 segundos. No usa internet.
 
+## No hay sonido
+
+Se revisa en este orden. Si falla el servicio, las otras dos salen como **"No probada"**. Si no hay salida, el volumen también.
+
+1. [Servicio de audio](servicio-de-audio.md)
+2. [Dispositivos de sonido](dispositivos-de-sonido.md)
+3. [Volumen y silencio](volumen-y-silencio.md)
+
+**Tiempo:** alrededor de 1 segundo. No reproduce ningún sonido y no usa internet.
+
+## No lo sé
+
+Solo en la edición Cliente. Hace **todas** las revisiones de esta página una vez: 17 en total. Las de red van al final, para que un fallo de red no impida las demás. Si la red falla, avisa de que el correo podría no salir.
+
+**Tiempo:** unos 27 segundos. En el Técnico, su equivalente es el **diagnóstico completo** de la [ventana](ventana-del-tecnico.md).
+
 ## Estados
 
 | Estado | Significa |
@@ -63,7 +79,7 @@ Sin memoria o sin espacio, los programas también se cierran. Por eso se miran l
 | Atención | Funciona, pero con algún problema o cerca del límite |
 | Crítico | No funciona o está casi agotado |
 | Omitida | No se pudo revisar; el informe dice la razón |
-| No probada | Falló una capa anterior |
+| No probada | Falló una revisión anterior de la que depende |
 
 Razones de "Omitida":
 

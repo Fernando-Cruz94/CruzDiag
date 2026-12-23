@@ -91,7 +91,6 @@ low_disk = "Espacio libre, tipo de disco y archivos temporales."
 apps_closing = "Cierres recientes, memoria y espacio en disco."
 no_audio = "Servicio, dispositivos, volumen y silencio."
 full = "Todas las revisiones disponibles, para cuando la causa no está clara."
-not_available = "Todavía no disponible"
 last = "Último informe"
 no_report = "Todavía no hay informes guardados. Elige un síntoma para hacer el primer escaneo."
 date = "Fecha"
@@ -116,7 +115,7 @@ search = "Buscar síntomas y revisiones"
 none = "Nada coincide con \"{query}\"."
 clear = "Borrar búsqueda"
 pick = "Elige un síntoma o algunas revisiones."
-total = "Revisiones: {n}. Unos {seconds} s."
+total = "Revisiones: {n}. Tiempo estimado: {seconds} s."
 start = "Iniciar escaneo"
 by_hand = "O elige las revisiones"
 network = "Red"
@@ -248,6 +247,7 @@ none_manual = "Las revisiones que se hicieron no encontraron problemas. Si algo 
 none_full = "Si algo sigue fallando, escanea otra vez mientras ocurre. Esta revisión no detecta el exceso de calor."
 none_slow_pc = "Si el equipo sigue lento, revisa otra vez mientras va lento. Esta revisión no detecta el exceso de calor ni un solo programa lento."
 none_apps_closing = "Windows no anotó fallos repetidos, y hay memoria y espacio suficientes. Si un programa se sigue cerrando, busca su propio mensaje de error y revisa otra vez justo después de que ocurra."
+none_no_audio = "Windows envía el sonido a la salida que aparece arriba y no está en silencio. Si no se oye nada, elige otra salida, revisa el cable y la corriente de los altavoces, y busca el programa en el mezclador de volumen."
 none_low_disk = "Hay espacio suficiente. Si Windows sigue avisando, mira si se refiere a un disco externo o de red."
 none_no_internet = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
 
@@ -478,3 +478,31 @@ Mira qué programa lo usa. Una actualización, un análisis del antivirus o expo
 Si ese programa no debería estar trabajando, guarda tu trabajo, ciérralo y revisa otra vez.
 Si vuelve después de reiniciar, actualízalo o desinstálalo. Si no lo conoces, analiza el equipo con el antivirus."""
 command = "Para ver el uso del procesador de cada programa, abre el Administrador de tareas con:"
+
+[audio]
+title = "El servicio de audio de Windows no está en marcha"
+why = "Sin él, ningún programa puede reproducir ni grabar sonido."
+steps = """
+En Servicios, busca "Windows Audio Endpoint Builder" y "Windows Audio", en ese orden. Abre cada uno, elige Automático y pulsa Iniciar.
+Reinicia el equipo y revisa otra vez.
+Si se detiene de nuevo, instala las actualizaciones pendientes de Windows y el driver de sonido desde la página del fabricante."""
+command = "Para ver los servicios, abre Servicios con:"
+
+[audio_output]
+title = "Windows no tiene ninguna salida de sonido activa"
+why = "Sin altavoces, audífonos o una pantalla con sonido, Windows no tiene a dónde enviarlo."
+steps = """
+Conecta otra vez los altavoces o audífonos, por cable o por Bluetooth. Prueba otro puerto.
+En la pestaña Reproducción, haz clic derecho en la lista y muestra los dispositivos deshabilitados. Si el tuyo está ahí, habilítalo.
+Si la lista está vacía, abre el Administrador de dispositivos y busca un aviso en los dispositivos de sonido.
+Instala el driver de sonido desde la página del fabricante y revisa otra vez."""
+command = "Para ver los dispositivos de sonido, abre el panel Sonido con:"
+
+[audio_volume]
+title = "El sonido está en silencio o a cero"
+why = "Windows funciona, pero no se oirá nada hasta que suba el volumen."
+steps = """
+Haz clic en el icono del altavoz, junto al reloj. Quita el silencio y sube el volumen.
+Revisa también la tecla de silencio del teclado y el volumen de los altavoces o audífonos.
+Si se vuelve a silenciar solo, mira qué programa o dispositivo lo hace."""
+command = "Para ver el volumen y la salida, abre los ajustes de sonido con:"

@@ -93,7 +93,6 @@ class Api:
             "languages": i18n.LANGUAGES,
             "texts": {code: i18n.load(code, self._technician) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
-            "samples": scan.SAMPLES,
         }
         self._ready = True
         return answer

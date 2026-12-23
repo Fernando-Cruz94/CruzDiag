@@ -177,6 +177,9 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
         "closings",
         "other_disks",
         "temporary",
+        "audio",
+        "audio_output",
+        "audio_volume",
     ]
     assert len(walk["facts"]) == 4
     for facts in walk["facts"]:
@@ -189,7 +192,7 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "found": ["memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 15,  # The advanced one is in the list, but turned off.
+            "cleared": 18,  # The advanced one is in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
 
@@ -200,7 +203,7 @@ def test_technician_chooses_the_level(walk):
     assert len(walk["levels"]) == 4
     for facts in walk["levels"]:
         everything = facts["advanced"]
-        assert everything[0] == "disk_health" and len(everything) == 15 and facts["off"]
+        assert everything[0] == "disk_health" and len(everything) == 18 and facts["off"]
         assert facts["basic"] == [n for n in everything if n not in ("disk_health", "memory")]
     for view in views(walk, "advanced", "declined", "scan"):
         texts = i18n.load(view["language"], technician=True)
@@ -213,11 +216,11 @@ def test_technician_sees_each_check_while_it_scans(walk):
         pytest.skip("The client only sees the progress")
     for view in views(walk, "scanning", "kept"):
         english = view["language"] == "en"
-        assert ("4 of 14" if english else "4 de 14") in view["text"]
-        assert view["text"].count("Waiting" if english else "En espera") == 10
+        assert ("4 of 17" if english else "4 de 17") in view["text"]
+        assert view["text"].count("Waiting" if english else "En espera") == 13
         assert len(re.findall(r"\d\d:\d\d:\d\d", view["text"])) == 3
     for view in views(walk, "incomplete"):
-        assert ("3 of 14" if view["language"] == "en" else "3 de 14") in view["text"]
+        assert ("3 of 17" if view["language"] == "en" else "3 de 17") in view["text"]
 
 
 def test_technician_results_count_every_check(walk):
@@ -228,7 +231,7 @@ def test_technician_results_count_every_check(walk):
     for view in seen:
         head = view["text"].split("CruzDiag", 1)[1]
         counts = re.findall(r"^(\d+) [^\d\n]+$", head, re.M)
-        assert sum(map(int, counts)) == 14, view["text"]
+        assert sum(map(int, counts)) == 17, view["text"]
     corrected = [v["text"].count("correct" if v["language"] == "en" else "corregido") for v in seen]
     assert sorted(corrected) == [0] * 4 + [1] * 4  # The internet layer cleared the router.
 
@@ -239,9 +242,9 @@ def test_technician_results_explain_each_problem(walk):
     assert len(walk["results"]) == 4
     for facts in walk["results"]:
         # The Windows disk is the main problem. The first of the others is the network.
-        assert facts["copied"] == "ipconfig /all" and facts["open"] == 5
+        assert facts["copied"] == "ipconfig /all" and facts["open"] == 6
         assert facts["button"] in ("Copied", "Copiado")
-        assert facts["main"].startswith("1. ") and len(facts["titles"]) == 6
+        assert facts["main"].startswith("1. ") and len(facts["titles"]) == 7
     for view in walk["seen"]:
         texts = i18n.load(view["language"], technician=True)
         shown = {

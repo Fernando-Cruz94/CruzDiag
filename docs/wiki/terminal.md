@@ -11,6 +11,7 @@
 | `cruzdiag-tech scan slow-pc` | Revisa "El equipo va lento" |
 | `cruzdiag-tech scan low-disk` | Revisa "Poco espacio en disco" |
 | `cruzdiag-tech scan apps-closing` | Revisa "Programas que se cierran" |
+| `cruzdiag-tech scan no-audio` | Revisa "No hay sonido" |
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
 | `cruzdiag-tech scan --save --hide-names` | Guarda el informe [sin los nombres](identidad-del-equipo.md) del equipo y del usuario |
 | `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
@@ -48,5 +49,5 @@ Para quien lo use en un script:
 
 ## Límites
 
-- "No hay sonido" todavía no revisa el equipo de verdad, y aquí no se ofrece.
+- "No lo sé" es del Cliente y aquí no se ofrece. El diagnóstico completo está en la [ventana](ventana-del-tecnico.md).
 - El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.
