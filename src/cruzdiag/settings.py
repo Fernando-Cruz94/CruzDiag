@@ -1,12 +1,16 @@
 """User settings, stored as JSON in the user's folder."""
 
+import _winapi
 import contextlib
+import ctypes
+import hashlib
 import ipaddress
 import json
 import os
 import re
 import shutil
 import threading
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -23,6 +27,8 @@ LEVELS = ("basic", "advanced")
 DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MAX_SERVERS, MAX_SITES = 3, 5
 SAVING = threading.Lock()
+LOCK_WAIT_MS = 5_000
+TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
 UNREADABLE = (OSError, ValueError, TypeError, AttributeError)  # Missing or damaged.
 
 
@@ -41,6 +47,7 @@ class Settings:
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
 
     _known = None  # What this program last read or saved. It is not an option.
+    _reset_pending = False
 
     def is_valid(self) -> bool:
         return (
@@ -74,7 +81,10 @@ def limits(settings: Settings) -> Limits:
 
 def reset_tests(settings: Settings) -> None:
     """The default limits and DNS servers, and no sites."""
-    settings.dns_servers, settings.test_sites, settings.limits = list(DNS_SERVERS), [], {}
+    with SAVING:
+        settings.dns_servers, settings.test_sites, settings.limits = list(DNS_SERVERS), [], {}
+        # Even defaults that already show in this window must replace changes on disk.
+        settings._reset_pending = True
 
 
 def clean_server(text: str) -> str:
@@ -120,6 +130,23 @@ def prepare_folder(folder: Path) -> None:
     trial.unlink()
 
 
+@contextlib.contextmanager
+def _locked(path: Path) -> Iterator[None]:
+    """Share one Windows mutex per settings file, including across processes."""
+    key = hashlib.sha256(os.fsencode(os.path.normcase(path.absolute()))).hexdigest()
+    handle = _winapi.CreateMutexW(0, False, rf"Global\CruzDiag-settings-{key}")
+    try:
+        # An abandoned mutex also gives us ownership. Replacement is atomic.
+        if _winapi.WaitForSingleObject(handle, LOCK_WAIT_MS) == _winapi.WAIT_TIMEOUT:
+            raise ctypes.WinError(1460)  # ERROR_TIMEOUT, in the user's language.
+        try:
+            yield
+        finally:
+            _winapi.ReleaseMutex(handle)
+    finally:
+        _winapi.CloseHandle(handle)
+
+
 def load(path: Path) -> tuple[Settings, bool]:
     """Return the settings and whether a damaged file was replaced by defaults.
 
@@ -128,14 +155,19 @@ def load(path: Path) -> tuple[Settings, bool]:
     """
     settings, damaged = Settings(), False
     try:
-        settings = _read(path)
+        # Windows can refuse a replacement while a reader has the file open.
+        with _locked(path):
+            try:
+                settings = _read(path)
+            except (ValueError, TypeError, AttributeError):
+                with contextlib.suppress(OSError):  # The program must still open.
+                    shutil.copyfile(path, damaged_copy(path))
+                raise
     except FileNotFoundError:
         pass
     except UNREADABLE as error:
         damaged = True
         log.warning("%s not read: %s", path.name, storage.kind(error))
-        with contextlib.suppress(OSError):  # Without a copy, the program must still open.
-            shutil.copyfile(path, damaged_copy(path))
     settings._known = asdict(settings)
     return settings, damaged
 
@@ -158,19 +190,36 @@ def save(settings: Settings, path: Path) -> None:
 
     One at a time: the window may ask for the next one before this one ends.
     """
-    with SAVING:
+    with SAVING, _locked(path):
         own = asdict(settings)
-        data = own | _changed_by_others(own, settings._known, path)
+        data = _merge(settings, own, path)
         storage.replace(path, json.dumps(data, indent=2))
         settings._known = own
+        settings._reset_pending = False
 
 
-def _changed_by_others(own: dict, known: dict | None, path: Path) -> dict:
-    """Options of the file that this program did not touch. They are seen when it opens again."""
+def _merge(settings: Settings, own: dict, path: Path) -> dict:
+    """Apply local edits to the latest file without changing what the window displays."""
+    known = settings._known
     if known is None:
-        return {}
+        return own
     try:
         saved = asdict(_read(path))
-    except UNREADABLE:
-        return {}
-    return {name: value for name, value in saved.items() if own[name] == known[name]}
+    except (FileNotFoundError, ValueError, TypeError, AttributeError):
+        return own
+    except OSError as error:
+        log.warning("%s not read: %s", path.name, storage.kind(error))
+        raise  # Never overwrite another program's changes after a transient read failure.
+    for name, value in own.items():
+        if settings._reset_pending and name in TEST_OPTIONS:
+            saved[name] = value
+        elif name == "limits":
+            previous = known[name]
+            for key in previous.keys() - value.keys():
+                saved[name].pop(key, None)
+            for key, pair in value.items():
+                if pair != previous.get(key):
+                    saved[name][key] = pair
+        elif value != known[name]:
+            saved[name] = value
+    return saved

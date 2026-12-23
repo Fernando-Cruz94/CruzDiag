@@ -3,7 +3,9 @@
 The client edition does not include this module.
 """
 
+import errno
 import os
+import stat
 import sys
 import time
 from collections.abc import Sequence
@@ -445,19 +447,26 @@ def build(path: Path) -> typer.Typer:
     return cli
 
 
-def output_closed() -> bool:
-    """True if the program that was reading the output ended, as ``more`` when it is closed.
-
-    It is not a failure of CruzDiag. Python would complain once more at the end, so what is left
-    goes nowhere.
-    """
+def output_closed(error: OSError) -> bool:
+    """Windows can report EINVAL when the reader of a pipe exits early."""
+    if error.errno not in (errno.EPIPE, errno.EINVAL):
+        return False
     try:
-        print(flush=True)
+        if not stat.S_ISFIFO(os.fstat(sys.stdout.fileno()).st_mode):
+            return False
     except OSError:
-        nowhere = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(nowhere, sys.stdout.fileno())
-        return True
+        return False
+    try:
+        print(flush=True)  # The original error could have come from another operation.
+    except OSError as failure:
+        return failure.errno in (errno.EPIPE, errno.EINVAL)
     return False
+
+
+def _discard_output() -> None:
+    """Prevent a second failure when Python flushes buffered output at exit."""
+    with open(os.devnull, "wb") as sink:
+        os.dup2(sink.fileno(), sys.stdout.fileno())
 
 
 def main() -> None:
@@ -468,11 +477,17 @@ def main() -> None:
         sys.stdout.reconfigure(errors="replace")
         build(path)()
     except Exception as error:
-        if isinstance(error, OSError) and output_closed():
+        if isinstance(error, OSError) and output_closed(error):
+            _discard_output()
             sys.exit(1)
         problem = crash.CrashLog(crash.default_folder()).record(error, "terminal")
         texts = i18n.load(settings.load(path)[0].language)
-        print(texts["failure.lead"], crash.as_text([problem], texts), sep="\n\n")
+        message = texts["failure.lead"] + "\n\n" + crash.as_text([problem], texts)
         if problem.write_error:
-            print(texts["failure.not_written"].format(reason=problem.write_error))
+            message += "\n" + texts["failure.not_written"].format(reason=problem.write_error)
+        try:
+            print(message, flush=True)
+        except OSError:
+            _discard_output()
+            print(message, file=sys.stderr)
         sys.exit(1)

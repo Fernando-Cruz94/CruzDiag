@@ -358,6 +358,21 @@ def test_a_folder_that_does_not_work_or_no_answer_changes_nothing(api, tmp_path,
     assert api.options() == before
 
 
+def test_reset_removes_tests_added_by_the_terminal_after_the_window_opened(api):
+    answer = CliRunner().invoke(
+        cli.build(api._path),
+        ["settings", "--add-site", "a.test", "--dns-server", "9.9.9.9", "--limit", "memory=70,80"],
+    )
+    assert answer.exit_code == 0
+    assert api.reset_tests()["ok"]
+    assert settings.load(api._path)[0] == settings.Settings(accepted=True)
+    # A later unrelated save must not repeat the reset.
+    answer = CliRunner().invoke(cli.build(api._path), ["settings", "--add-site", "b.test"])
+    assert answer.exit_code == 0
+    assert api.set_theme("light")["ok"]
+    assert settings.load(api._path)[0].test_sites == ["https://b.test"]
+
+
 def test_settings_saves_what_is_right_as_it_was_understood(api):
     assert api.set_limit("memory", ["70", " 80 "])["clean"] == ["70", "80"]
     assert api.set_servers(["9.9.9.9", "", " 9.9.9.9"])["clean"] == ["9.9.9.9", "", "9.9.9.9"]

@@ -60,6 +60,7 @@ Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, la
 ## Límites
 
 - Si otro programa corta la salida de la terminal, como `more` al cerrarlo antes del final, no es un fallo de CruzDiag y no deja informe.
+- Si rediriges la salida a un archivo y se llena el disco, CruzDiag intenta guardar el informe de fallo y muestra el aviso por la salida de errores de la terminal.
 - Dos errores distintos del mismo tipo, en la misma revisión y versión, comparten archivo. Se conservan los datos del último.
 - Si el informe no se puede escribir, CruzDiag lo avisa y no lo intenta otra vez hasta que se abra de nuevo. Copiar y Guardar siguen disponibles.
 - Un cierre brusco de Windows o del proceso no deja informe.
