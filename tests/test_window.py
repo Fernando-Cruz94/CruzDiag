@@ -50,9 +50,22 @@ SCREENS = {
         "check_failed",
         "problem",
         "back",
+        "reading",
         "device",
+        "personal",
+        "left",
+        "hidden_again",
+        "reports_empty",
         "reports",
+        "not_saved",
+        "saved",
+        "results_again",
         "settings",
+        "invalid",
+        "still_invalid",
+        "corrected",
+        "ask_reset",
+        "reset",
         "failure",
     },
 }
@@ -84,7 +97,7 @@ def walk(request, tmp_path_factory) -> dict:
         pytest.skip("This PC has no WebView2")
     joined = {
         key: [item for answer in answers for item in answer[key]]
-        for key in ("opened", "seen", "facts", "results")
+        for key in ("opened", "seen", "facts", "results", "pages", "saved")
     }
     error = "".join(answer["error"] for answer in answers)
     return joined | {"error": error, "edition": request.param}
@@ -112,7 +125,8 @@ def test_no_text_is_left_unfilled(walk):
 
 def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
-    stayed = {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
+    stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
+    stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -126,7 +140,8 @@ def test_technician_window_has_both_themes_with_the_same_structure(walk):
     for name in SCREENS["tech"] - {"first", "home_empty"}:
         for language in ("en", "es"):
             dark, light = (
-                next(v for v in views(walk, name) if (v["theme"], v["language"]) == (t, language))
+                # The last visit: the first run is always dark.
+                [v for v in views(walk, name) if (v["theme"], v["language"]) == (t, language)][-1]
                 for t in ("dark", "light")
             )
             assert dark["background"] != light["background"]
@@ -238,6 +253,45 @@ def test_technician_sees_other_servers_sites_and_programs(walk):
     for view in views(walk, "own_site"):
         assert view["text"].count("intranet.") == 2  # The site, and the command to copy.
     assert not any("intranet." in view["text"] for view in views(walk, "clean", "results"))
+
+
+def test_technician_sees_personal_data_only_after_asking(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician has the device sheet")
+    assert {v["name"] for v in walk["seen"] if "INVENTED" in v["text"]} == {"personal"}
+    for view in views(walk, "device", "hidden_again"):
+        texts = i18n.load(view["language"], technician=True)
+        assert view["text"].count(texts["device.hidden"]) == 5 and "03:04" in view["text"]
+        for text in ("status.ok", "status.skipped", "device.not_present"):
+            assert texts[text] in view["text"]
+
+
+def test_technician_report_is_shown_saved_and_never_lost(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client has its own preview")
+    assert len(walk["pages"]) == 4 and all("<table>" in page for page in walk["pages"])
+    for view in views(walk, "saved"):
+        assert "chosen" in view["text"]
+    for view in views(walk, "results_again"):
+        before = next(
+            v for v in views(walk, "back") if all(v[k] == view[k] for k in ("theme", "language"))
+        )
+        assert view["text"] == before["text"]
+
+
+def test_technician_settings_marks_what_is_wrong(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client only chooses the language")
+    for view in views(walk, "invalid", "still_invalid", "corrected", "reset", "settings"):
+        texts = i18n.load(view["language"], technician=True)
+        shown = [f"bad_{k}" for k in ("used", "free_gb", "server", "site")]
+        found = [texts[f"options.{key}"] in view["text"] for key in shown]
+        assert found == [view["name"] in ("invalid", "still_invalid")] * 4, view["name"]
+    assert len(walk["saved"]) == 4
+    for kept, corrected in walk["saved"]:
+        assert kept["limits"]["memory"] == [85, 95] and "9.9.9.9" not in kept["servers"]
+        assert corrected["limits"]["memory"] == [80, 95] and "9.9.9.9" in corrected["servers"]
+        assert len(kept["sites"]) == 1
 
 
 def test_window_starts_with_the_color_of_its_theme():

@@ -7,10 +7,17 @@
 | --- | --- | --- |
 | Idioma | Sí, en la ventana | Sí, en su [ventana](ventana-del-tecnico.md) |
 | Tema | No: siempre Oscuro | Sí, en su ventana |
-| Carpeta de informes | No: siempre `Documentos\CruzDiag` | Sí, en la terminal |
-| Servidores DNS para comparar | No los usa | Sí, en la terminal |
-| Sitios de prueba propios | No los usa | Sí, en la terminal |
-| Límites de Atención y Crítico | No: siempre los predeterminados | Sí, en la terminal |
+| Carpeta de informes | No: siempre `Documentos\CruzDiag` | Sí, en la ventana o la terminal |
+| Servidores DNS para comparar | No los usa | Sí, en la ventana o la terminal |
+| Sitios de prueba propios | No los usa | Sí, en la ventana o la terminal |
+| Límites de Atención y Crítico | No: siempre los predeterminados | Sí, en la ventana o la terminal |
+
+## En la ventana del Técnico
+
+- Cada cambio se guarda al salir del campo o con `Enter`. No hay botón de guardar.
+- Un valor que no sirve sale en rojo, con la razón al lado, y no se guarda. Sigue ahí al volver a Ajustes, para corregirlo. En los servidores y en los sitios, un error en una línea impide guardar los cambios de toda la lista.
+- Deja vacías las líneas que no uses. Tiene que haber al menos un servidor DNS.
+- **Volver a los valores predeterminados** cambia los límites y los servidores DNS, y quita tus sitios. Pide confirmación. No toca el idioma, el tema ni la carpeta.
 
 ## Comandos del Técnico
 
@@ -36,7 +43,7 @@
 
 Se escribe primero Atención y después Crítico. En el disco, Crítico es el menor, porque es espacio libre; en los otros dos, el mayor. El disco avisa solo cuando está por debajo de **los dos**: el % y los GB.
 
-Se usan en `cruzdiag-tech scan` y en `cruzdiag-tech device`. El informe de `--save` lleva el estado, pero no dice que los límites se cambiaron.
+Se usan en los escaneos y en la ficha, en la ventana y en la terminal. El informe lleva el estado, pero no dice que los límites se cambiaron.
 
 Si algo está mal escrito, CruzDiag dice la razón y no cambia nada.
 

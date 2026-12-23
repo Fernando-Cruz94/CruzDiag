@@ -77,4 +77,4 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 - `pytest` ejecuta todas y `ruff check .` revisa el estilo.
 - Las revisiones se prueban con datos inventados, sin tocar la red.
 - `test_window.py` abre las dos ventanas reales, ocultas, y las recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.
-- `test_build.py` construye el .exe del Cliente en una carpeta temporal y revisa lo que lleva dentro.
+- `test_build.py` construye los dos .exe en una carpeta temporal y revisa lo que llevan dentro.

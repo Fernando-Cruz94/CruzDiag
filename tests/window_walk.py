@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 
 import webview
@@ -21,12 +22,16 @@ from cruzdiag.model import Check, Step
 # Size of the smallest window where every screen must fit (AC-0.5).
 SIZE = {"width": 1040, "height": 680, "hidden": True}
 gate = threading.Event()  # Closed while a screen with a running scan is being read.
+reading = threading.Event()  # Closed while the device sheet is being read.
 asking = threading.Event()  # Closed while the other DNS servers have not answered.
+INVENTED = "INVENTED-PERSONAL-DATA-0123456789"
 SITE = "https://intranet.a-very-long-name-for-a-company.example.com/start"
 
 SNAPSHOT = """(() => {
   const all = [...document.querySelectorAll("#app *")];
-  const cut = (e) => getComputedStyle(e).display !== "inline" && e.scrollWidth > e.clientWidth + 1;
+  // The text of a field moves with the cursor, so it is never lost.
+  const cut = (e) => e.tagName !== "INPUT" && getComputedStyle(e).display !== "inline"
+    && e.scrollWidth > e.clientWidth + 1;
   return {
     screen: S.screen,
     title: document.querySelector("h1").textContent,
@@ -109,6 +114,7 @@ class Walk:
 
     def __init__(self, window: webview.Window) -> None:
         self.window, self.seen, self.facts, self.results = window, [], [], []
+        self.pages, self.saved = [], []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -184,8 +190,11 @@ class TechWalk(Walk):
 
     def every_screen(self) -> None:
         self.press("home", "home", "home_empty")
-        for name in ("scan", "device", "reports", "settings"):
-            self.press(name, name)
+        self.press("scan", "scan")
+        self.sheet()
+        self.js("S.result = null")
+        self.press("reports", "reports", "reports_empty")
+        self.options()
         self.choices()
         self.scans()
         self.press("home", "home")
@@ -307,6 +316,79 @@ class TechWalk(Walk):
         self.explained("check_failed")
         self.press("problem", "problem")
         self.press("back", "results", "back")
+        self.report()
+
+    def message(self) -> None:
+        self.until("document.querySelector('.msg').textContent !== ''")
+
+    def sheet(self) -> None:
+        reading.clear()
+        self.js("S.sheet = null")
+        self.click("[data-do=device]")
+        self.until("document.getElementById('doing')?.textContent.endsWith('…')")
+        self.until("document.getElementById('doing').textContent.includes(':')")
+        self.see("reading", "device")
+        reading.set()
+        self.until("Boolean(S.sheet)")
+        self.see("device", "device")
+        self.click("[data-do=showPersonal]")
+        self.until("Boolean(S.personal)")
+        self.see("personal", "device")
+        self.press("home", "home", "left")
+        self.press("device", "device", "hidden_again")
+
+    def report(self) -> None:
+        """The preview, a folder where it cannot be saved, and another one."""
+        self.press("reports", "reports")
+        self.pages.append(self.js("document.querySelector('iframe').srcdoc"))
+        folder = self.api._folder
+        blocked = self.folder / "blocked"
+        blocked.touch()
+        self.api._folder = blocked
+        self.click("[data-do=save]")
+        self.message()
+        self.see("not_saved", "reports")
+        self.api._folder = folder
+        self.click("[data-do=chooseFolder]")
+        self.until("!S.blocked")
+        self.click("[data-do=save]")
+        self.until("document.querySelector('.msg').textContent.includes('.html')")
+        self.see("saved", "reports")
+        self.press("results", "results", "results_again")
+
+    def write(self, key: str, n: int, text: str) -> None:
+        self.js(
+            f'(() => {{ const e = document.querySelector(\'[data-key="{key}"][data-n="{n}"]\');'
+            f" e.focus(); e.value = {json.dumps(text)};"
+            " e.dispatchEvent(new Event('change', { bubbles: true })); })()"
+        )
+
+    def options(self) -> None:
+        self.press("settings", "settings")
+        for key, n, text in (
+            ("memory", 0, "99"),
+            ("disk_gb", 1, "x"),
+            ("server.1", 1, "dns.example.com"),
+            ("site.4", 4, "https://user:secret@a.test"),
+        ):
+            self.write(key, n, text)
+            self.until(f"S.wrong.has('{key}')")
+        self.see("invalid", "settings")
+        self.press("home", "home", "left")
+        self.press("settings", "settings", "still_invalid")
+        kept = self.api.options()
+        self.write("memory", 0, "80")
+        self.write("disk_gb", 1, "10")
+        self.write("server.1", 1, "9.9.9.9")
+        self.write("site.4", 4, "")
+        self.until("S.wrong.size === 0 && document.getElementById('kept').textContent !== ''")
+        self.see("corrected", "settings")
+        self.saved.append([kept, self.api.options()])
+        self.press("askReset", "settings", "ask_reset")
+        self.click("[data-do=resetTests]")
+        self.until("!S.resetting")
+        self.see("reset", "settings")
+        self.api.set_sites([SITE])
 
     def everything(self) -> None:
         self.first_run()
@@ -357,7 +439,27 @@ def tech_window(folder: Path) -> webview.Window:
         device.Fact("device.restart", "", {"days": 123}),
     ]
     tech.FULL = tuple(invented(step, n) for n, step in enumerate(tech.FULL))
-    tech.device.read = lambda **options: device.Sheet(None, facts)
+    sheet = [
+        *facts[1:3],
+        device.Fact("device.system", "device.system_data", dict(name="W", build="1", bits="64")),
+        device.Fact("device.computer", "device.is", {"name": "A maker with a very long name " * 5}),
+        device.Fact("device.other_disk", "data.no_other_disks"),
+        *[device.Fact("device.wifi", "device.disconnected", {"name": f"Wi-Fi {n}"}) for n in "123"],
+        device.Fact("device.battery", "device.not_present"),
+    ]
+    personal = [device.Fact(name, "device.is", {"name": INVENTED}) for name in device.PERSONAL]
+
+    def read(doing=lambda name: None, parts=None, **options):
+        if options.get("personal"):
+            return device.Sheet(None, personal)
+        if parts is not None:
+            return device.Sheet(None, facts)
+        doing("check.windows_disk")
+        reading.wait(20)
+        return device.Sheet(datetime(2026, 1, 2, 3, 4), sheet)
+
+    tech.device.read = read
+    tech.ask_folder = lambda start: str(folder / "chosen")
     api = tech.TechApi(folder / "settings.json", folder / "reports")
     api._settings.test_sites = [SITE]
     return app.create_window(api)
@@ -376,7 +478,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
     technician = edition == "tech"
     window = tech_window(folder) if technician else client_window(folder)
     walk, error = (TechWalk if technician else Walk)(window), []
-    walk.folder, walk.theme = folder, theme
+    walk.folder, walk.theme, walk.api = folder, theme, window._js_api
 
     def visit() -> None:
         try:
@@ -387,6 +489,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
         finally:
             gate.set()
             asking.set()
+            reading.set()
             window.destroy()
 
     webview.start(visit)
@@ -397,6 +500,8 @@ def main(folder: Path, edition: str, theme: str) -> None:
         "seen": walk.seen,
         "facts": walk.facts,
         "results": walk.results,
+        "pages": walk.pages,
+        "saved": walk.saved,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 

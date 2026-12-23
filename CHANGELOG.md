@@ -38,6 +38,11 @@
 - **Nuevo escaneo en la ventana del Técnico:** por síntoma, diagnóstico completo o revisiones elegidas a mano, con buscador y tiempo estimado siempre a la vista.
 - **Escaneo en curso en la ventana del Técnico:** progreso, estado de cada revisión y registro con hora. Cancelar pide confirmación y conserva lo ya revisado.
 - **Resultados en la ventana del Técnico:** problema principal con su porqué, sus pasos y un comando para copiar; los demás problemas se despliegan. Incluye la comparación de DNS, los sitios propios, los programas que más consumen y los que arrancan con Windows.
+- **Ficha del equipo en la ventana del Técnico:** los datos personales no se leen hasta que se pide mostrarlos.
+- **Informes en la ventana del Técnico:** vista previa del último escaneo, guardar, abrir la carpeta y elegir otra si no se puede guardar. Desde ahí se vuelve a los resultados sin repetir el escaneo.
+- **Ajustes completos en la ventana del Técnico:** carpeta, límites, servidores DNS y sitios. Un valor que no sirve muestra su error junto al campo.
+- **Primer .exe del Técnico:** la ventana y los comandos de la terminal en un solo archivo. Es solo para pruebas.
+- Si se cambia el idioma después de guardar un informe, al guardar otra vez se crea uno en el idioma nuevo, en las dos ediciones.
 - **Diagnóstico completo:** da una causa por problema.
 - Si el router no responde y nada pudo aclarar si funciona, CruzDiag lo dice en vez de callarlo, también en la terminal.
 - Durante un escaneo, el teclado ya no pierde su sitio cada vez que termina una revisión, en las dos ediciones.

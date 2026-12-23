@@ -1,9 +1,11 @@
 """Technician window. The client edition does not include this module."""
 
 import os
-from collections.abc import Sequence
-from dataclasses import asdict
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, fields
 from pathlib import Path
+
+import webview
 
 from cruzdiag import (
     app,
@@ -11,16 +13,18 @@ from cruzdiag import (
     device,
     disk,
     explain,
+    i18n,
     last_report,
     network,
     performance,
     processes,
+    report,
     scan,
     settings,
     startup,
 )
 from cruzdiag import temporary as temp
-from cruzdiag.model import Skipped, Step
+from cruzdiag.model import Limits, Skipped, Step
 
 SYMPTOMS = ("no_internet", "slow_pc", "low_disk", "apps_closing", "no_audio")
 # Every real check once. The network goes last: when one of its layers fails, the rest is
@@ -30,6 +34,8 @@ FULL = tuple(
         step.name: step for step in (*performance.STEPS, *disk.STEPS, temp.STEP, *network.STEPS)
     }.values()
 )
+# These scans are not a symptom, so their report needs another heading.
+HEADINGS = {"full": "home.full_name", "manual": "reports.by_hand"}
 PC_SUMMARY = ("device.system", "check.memory", "check.windows_disk", "device.restart")
 
 
@@ -60,12 +66,21 @@ def _row(name: str, extra: int) -> dict:
     }
 
 
+def ask_folder(start: Path) -> str | None:
+    """Let the technician choose a folder. None if the question was cancelled."""
+    chosen = webview.windows[0].create_file_dialog(
+        webview.FileDialog.FOLDER, directory=str(start) if start.is_dir() else ""
+    )
+    return chosen[0] if chosen else None
+
+
 class TechApi(app.Api):
     """Methods only the technician's interface can call."""
 
     _page = "tech.html"
     _technician = True
     _usage: processes.Usage | None = None  # Measures the programs during a scan.
+    _reading = ""  # Part of the device sheet that is being read.
 
     @app.reported
     def set_theme(self, theme: str) -> dict:
@@ -156,8 +171,7 @@ class TechApi(app.Api):
     @app.reported
     def this_pc(self) -> list[dict]:
         """Short summary for Home. The personal data is not even read."""
-        if not self._settings.accepted:
-            raise PermissionError("Consent is required before reading this PC")
+        self._need_consent()
         parts = [part for part in device.PARTS if part[0] in PC_SUMMARY]
         sheet = device.read(
             record=self._crashes.record, limits=settings.limits(self._settings), parts=parts
@@ -167,6 +181,123 @@ class TechApi(app.Api):
             {"name": f.name, "data": f.data, "values": f.values, "skipped": f.status == "skipped"}
             for f in shown
         ]
+
+    @app.reported
+    def device_sheet(self) -> dict:
+        """The whole sheet, without the personal data, which is not even read."""
+        self._need_consent()
+
+        def doing(name: str) -> None:
+            self._reading = name
+
+        sheet = device.read(
+            record=self._crashes.record, doing=doing, limits=settings.limits(self._settings)
+        )
+        return {
+            "date": f"{sheet.taken_at:%Y-%m-%d %H:%M}",
+            "facts": [asdict(fact) for fact in sheet.facts if fact.name not in device.PERSONAL],
+        }
+
+    @app.reported
+    def device_reading(self) -> str:
+        return self._reading
+
+    @app.reported
+    def personal_data(self) -> list[dict]:
+        """Only when the technician asks to see it. It is not kept here."""
+        self._need_consent()
+        sheet = device.read(personal=True, record=self._crashes.record, parts=())
+        return [asdict(fact) for fact in sheet.facts]
+
+    @app.reported
+    def preview(self) -> str:
+        """The same report that ``save_report`` writes."""
+        return self._report(self._current().result)
+
+    def _report(self, result: scan.ScanResult) -> str:
+        texts = i18n.load(self._language, technician=True)
+        heading = texts[HEADINGS[result.symptom]] if result.symptom in HEADINGS else None
+        return report.render(result, texts, self._language, heading)
+
+    def _was_saved(self, result: scan.ScanResult) -> None:
+        last_report.remember(result, self._saved, self._path.parent)
+
+    @app.reported
+    def options(self) -> dict:
+        """What Settings shows, besides the language and the theme."""
+        return {
+            "folder": str(self._folder),
+            "default_folder": not self._settings.reports_folder,
+            "limits": asdict(settings.limits(self._settings)),
+            "servers": self._settings.dns_servers,
+            "sites": self._settings.test_sites,
+            "max_servers": settings.MAX_SERVERS,
+            "max_sites": settings.MAX_SITES,
+        }
+
+    @app.reported
+    def choose_folder(self) -> dict:
+        chosen = ask_folder(self._folder)
+        if chosen is None:
+            return {"ok": True, "changed": False}
+        try:
+            settings.prepare_folder(Path(chosen))
+        except (OSError, ValueError) as error:
+            return {"ok": False, "folder_error": crash.reason(error)}
+        return self._use_folder(chosen)
+
+    @app.reported
+    def reset_folder(self) -> dict:
+        return self._use_folder("")
+
+    def _use_folder(self, folder: str) -> dict:
+        self._settings.reports_folder = folder
+        self._folder = settings.reports_folder(self._settings)
+        self._saved = None  # The next report goes to the new folder.
+        return {"changed": True, **self._save_settings()}
+
+    @app.reported
+    def set_limit(self, name: str, texts: list[str]) -> dict:
+        """``texts`` are Warning and Critical as they were written."""
+        if name not in {field.name for field in fields(Limits)}:
+            raise ValueError("Unknown limit")
+        try:
+            values = [int(text) for text in texts]
+            Limits(**{name: tuple(values)})
+        except ValueError:
+            return {"ok": False, "wrong": 0}
+        self._settings.limits[name] = values
+        return {"clean": [str(value) for value in values], **self._save_settings()}
+
+    @app.reported
+    def set_servers(self, texts: list[str]) -> dict:
+        return self._set_list("dns_servers", texts, settings.clean_server, settings.MAX_SERVERS)
+
+    @app.reported
+    def set_sites(self, texts: list[str]) -> dict:
+        return self._set_list("test_sites", texts, settings.clean_site, settings.MAX_SITES)
+
+    def _set_list(
+        self, name: str, texts: list[str], clean: Callable[[str], str], most: int
+    ) -> dict:
+        """Save the lines that are not empty. ``wrong`` is the first one that does not work."""
+        cleaned = []
+        for number, text in enumerate(texts[:most]):
+            try:
+                cleaned.append(clean(text) if text.strip() else "")
+            except ValueError:
+                return {"ok": False, "wrong": number}
+        values = list(dict.fromkeys(filter(None, cleaned)))
+        if name == "dns_servers" and not values:
+            return {"ok": False, "wrong": 0}
+        setattr(self._settings, name, values)
+        return {"clean": cleaned, **self._save_settings()}
+
+    @app.reported
+    def reset_tests(self) -> dict:
+        """The default limits and DNS servers, and no sites."""
+        settings.reset_tests(self._settings)
+        return self._save_settings()
 
 
 def open_window(path: Path) -> int:

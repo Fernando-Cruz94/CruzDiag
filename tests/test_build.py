@@ -1,5 +1,6 @@
-"""Builds the real client .exe in a temporary folder and looks inside it."""
+"""Builds the two real .exe in a temporary folder and looks inside them."""
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,7 +8,8 @@ from pathlib import Path
 import pytest
 from PyInstaller.archive.readers import CArchiveReader
 
-SPEC = Path(__file__).parents[1] / "exe" / "client.spec"
+ROOT = Path(__file__).parents[1]
+NAMES = {"client": "CruzDiag.exe", "tech": "CruzDiag-Tech.exe"}
 # A new file is out of the client .exe until someone decides that the client needs it.
 MODULES = {
     "app",
@@ -56,27 +58,69 @@ LIBRARIES = {
 
 
 @pytest.fixture(scope="module")
-def inside(tmp_path_factory) -> tuple[set[str], set[str]]:
+def built(tmp_path_factory) -> dict[str, Path]:
+    """The two programs, built at the same time."""
+    folders = {edition: tmp_path_factory.mktemp(edition) for edition in NAMES}
+    running = [
+        subprocess.Popen(
+            [sys.executable, "-m", "PyInstaller", "--noconfirm"]
+            + [str(ROOT / "exe" / f"{edition}.spec")]
+            + ["--distpath", str(folder), "--workpath", str(folder / "work")],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for edition, folder in folders.items()
+    ]
+    errors = [process.communicate(timeout=300)[1] for process in running]
+    assert not any(process.returncode for process in running), [e[-3000:] for e in errors]
+    return {edition: folder / NAMES[edition] for edition, folder in folders.items()}
+
+
+def look(program: Path) -> tuple[set[str], set[str]]:
     """Names of the modules and of the files of the .exe."""
-    folder = tmp_path_factory.mktemp("exe")
-    command = [sys.executable, "-m", "PyInstaller", "--noconfirm", str(SPEC)]
-    command += ["--distpath", str(folder), "--workpath", str(folder / "work")]
-    done = subprocess.run(command, capture_output=True, text=True, timeout=300)
-    assert done.returncode == 0, done.stderr[-3000:]
-    archive = CArchiveReader(str(folder / "CruzDiag.exe"))
+    archive = CArchiveReader(str(program))
     modules = set(archive.open_embedded_archive("PYZ.pyz").toc)
     return modules, {name.replace("\\", "/") for name in archive.toc}
 
 
-def test_client_exe_has_only_the_client_part_of_cruzdiag(inside):
-    modules, files = inside
-    own = {name for name in modules if name.split(".")[0] == "cruzdiag"}
-    assert own == {"cruzdiag"} | {f"cruzdiag.{name}" for name in MODULES}
+def own(modules: set[str]) -> set[str]:
+    return {name.partition(".")[2] for name in modules if name.split(".")[0] == "cruzdiag"} - {""}
+
+
+def test_client_exe_has_only_the_client_part_of_cruzdiag(built):
+    modules, files = look(built["client"])
+    assert own(modules) == MODULES
     assert {name for name in files if "cruzdiag" in name} == {f"cruzdiag/{f}" for f in FILES}
 
 
-def test_client_exe_has_only_the_libraries_of_the_client(inside):
-    modules, files = inside
+def test_client_exe_has_only_the_libraries_of_the_client(built):
+    modules, files = look(built["client"])
     names = {name.split(".")[0] for name in modules}
     assert names - set(sys.stdlib_module_names) == LIBRARIES | {"cruzdiag"}
     assert not {name.split("/")[0] for name in files} & {"typer", "rich", "dns", "pydantic_core"}
+
+
+def test_technician_exe_has_everything_but_the_client_window(built):
+    package = ROOT / "src" / "cruzdiag"
+    modules, files = look(built["tech"])
+    assert own(modules) == {path.stem for path in package.glob("*.py")} - {"__init__", "__main__"}
+    data = {
+        path.relative_to(package).as_posix()
+        for folder in ("locales", "templates", "ui")
+        for path in (package / folder).rglob("*.*")
+    }
+    expected = {f"cruzdiag/{name}" for name in data if not name.startswith("ui/client.")}
+    assert {name for name in files if "cruzdiag" in name} == expected
+
+
+def test_technician_exe_runs_its_commands(built, tmp_path):
+    folders = {f"WIN_PD_OVERRIDE_{n}": str(tmp_path) for n in ("LOCAL_APPDATA", "PERSONAL")}
+    done = subprocess.run(
+        [built["tech"], "settings", "--limit", "memory=70,80"],
+        env=os.environ | folders,
+        capture_output=True,
+        timeout=60,
+    )
+    assert done.returncode == 0 and b"Warning 70, Critical 80" in done.stdout, done
+    assert (tmp_path / "CruzDiag" / "settings.json").exists()

@@ -63,6 +63,11 @@ def limits(settings: Settings) -> Limits:
     return Limits(**{name: tuple(values) for name, values in settings.limits.items()})
 
 
+def reset_tests(settings: Settings) -> None:
+    """The default limits and DNS servers, and no sites."""
+    settings.dns_servers, settings.test_sites, settings.limits = list(DNS_SERVERS), [], {}
+
+
 def clean_server(text: str) -> str:
     """The IP address of a DNS server, or ValueError. A name would need the DNS that failed."""
     address = ipaddress.ip_address(text.strip())

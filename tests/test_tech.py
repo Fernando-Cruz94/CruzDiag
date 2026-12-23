@@ -27,7 +27,25 @@ def report(folder, *statuses, total=None):
 
 def test_only_the_technician_has_these_methods():
     public = {name for name in vars(tech.TechApi) if not name.startswith("_")}
-    assert public == {"set_theme", "home", "open_last", "this_pc", "start_checks", "explain"}
+    assert public == {
+        "set_theme",
+        "home",
+        "open_last",
+        "this_pc",
+        "start_checks",
+        "explain",
+        "device_sheet",
+        "device_reading",
+        "personal_data",
+        "preview",
+        "options",
+        "choose_folder",
+        "reset_folder",
+        "set_limit",
+        "set_servers",
+        "set_sites",
+        "reset_tests",
+    }
     assert not any(hasattr(app.Api, name) for name in public)
 
 
@@ -257,6 +275,116 @@ def test_this_pc_needs_consent_and_never_reads_personal_data(api, monkeypatch):
     api._settings.accepted = False
     with pytest.raises(PermissionError):
         api.this_pc()
+
+
+def test_the_sheet_never_reads_the_personal_data_until_it_is_asked(api, monkeypatch):
+    def broken(*args):
+        raise AssertionError("It must not be read")
+
+    named = device.Fact("device.system", "device.is", {"name": "Windows"})
+    seen = []
+
+    def part(context):
+        seen.append(api.device_reading())
+        return [named]
+
+    monkeypatch.setattr(device, "PARTS", (("device.system", part),))
+    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.user", broken),))
+    sheet = api.device_sheet()
+    assert [fact["name"] for fact in sheet["facts"]] == seen == ["device.system"]
+    user = device.Fact("device.user", "device.is", {"name": "invented"})
+    monkeypatch.setattr(device, "PERSONAL_PARTS", (("device.user", lambda context: [user]),))
+    assert [fact["values"] for fact in api.personal_data()] == [{"name": "invented"}]
+    api._settings.accepted = False
+    for method in (api.device_sheet, api.personal_data):
+        with pytest.raises(PermissionError):
+            method()
+
+
+def scanned(api, symptom="full"):
+    api._session = scan.ScanSession(symptom, ())
+    api._session.wait()
+    api._session.result.checks, api._session.result.total = [DISK_C], 1
+
+
+DISK_C = Check("windows_disk", "drive_free", "critical", dict(drive="C", free=4, size=9, n=1))
+
+
+@pytest.mark.parametrize("language, full", (("en", "Full diagnosis"), ("es", "Diagnóstico")))
+def test_the_report_says_which_scan_it_was(api, language, full):
+    api.set_language(language)
+    for symptom in ("full", "manual", "no_internet", "slow_pc", "low_disk"):
+        scanned(api, symptom)
+        html = api.preview()
+        assert "<h1></h1>" not in html and "4 GB" in html
+        assert (f"<h1>{full}" in html) == (symptom == "full")
+
+
+def test_what_is_saved_is_the_preview_and_home_remembers_it(api):
+    scanned(api)
+    saved = api.save_report()
+    assert saved["ok"] and api.save_report() == saved
+    (file,) = api._folder.iterdir()
+    assert file.read_text("utf-8") == api.preview()
+    last = api.home()["last"]
+    assert last["symptom"] == "full" and last["counts"]["critical"] == 1
+
+
+def test_after_changing_the_language_or_the_folder_the_report_is_saved_again(
+    api, tmp_path, monkeypatch
+):
+    scanned(api)
+    first = api.save_report()
+    api.set_language("es")
+    assert api.save_report()["name"] != first["name"]
+    monkeypatch.setattr(tech, "ask_folder", lambda start: str(tmp_path / "other"))
+    assert api.choose_folder()["ok"]
+    assert api.save_report()["folder"] == str(tmp_path / "other")
+    assert settings.load(api._path)[0].reports_folder == str(tmp_path / "other")
+    monkeypatch.setattr(settings, "default_reports_folder", lambda: tmp_path / "default")
+    assert api.reset_folder()["ok"] and api.options()["folder"] == str(tmp_path / "default")
+    assert api.options()["default_folder"] and not settings.load(api._path)[0].reports_folder
+
+
+def test_a_folder_that_does_not_work_or_no_answer_changes_nothing(api, tmp_path, monkeypatch):
+    before, blocked = api.options(), tmp_path / "file"
+    blocked.touch()
+    monkeypatch.setattr(tech, "ask_folder", lambda start: str(blocked))
+    assert api.choose_folder()["folder_error"]
+    monkeypatch.setattr(tech, "ask_folder", lambda start: None)
+    assert api.choose_folder() == {"ok": True, "changed": False}
+    assert api.options() == before
+
+
+def test_settings_saves_what_is_right_as_it_was_understood(api):
+    assert api.set_limit("memory", ["70", " 80 "])["clean"] == ["70", "80"]
+    assert api.set_servers(["9.9.9.9", "", " 9.9.9.9"])["clean"] == ["9.9.9.9", "", "9.9.9.9"]
+    assert api.set_sites(["", "A.test", "", "", ""])["clean"][1] == "https://a.test"
+    saved, restored = settings.load(api._path)
+    assert not restored and saved.limits == {"memory": [70, 80]}
+    assert saved.dns_servers == ["9.9.9.9"] and saved.test_sites == ["https://a.test"]
+    assert api.set_sites([""] * 5)["ok"] and api.options()["sites"] == []
+    assert api.reset_tests()["ok"]
+    assert settings.load(api._path)[0] == settings.Settings(accepted=True)
+
+
+@pytest.mark.parametrize(
+    "method, arguments, wrong",
+    (
+        ("set_limit", ("memory", ["90", "80"]), 0),
+        ("set_limit", ("memory", ["", "80"]), 0),
+        ("set_limit", ("processor", ["80.5", "101"]), 0),
+        ("set_limit", ("disk_gb", ["10", "50"]), 0),
+        ("set_servers", (["9.9.9.9", "dns.example.com", ""],), 1),
+        ("set_servers", (["", " ", ""],), 0),
+        ("set_sites", (["a.test", "", "https://user:secret@a.test", "", ""],), 2),
+    ),
+)
+def test_settings_says_which_field_is_wrong_and_saves_nothing(api, method, arguments, wrong):
+    before = api._path.read_text("utf-8")
+    assert getattr(api, method)(*arguments) == {"ok": False, "wrong": wrong}
+    assert api._path.read_text("utf-8") == before
+    assert settings.load(api._path) == (api._settings, False)
 
 
 def test_the_command_alone_opens_the_window(tmp_path, monkeypatch):

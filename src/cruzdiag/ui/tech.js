@@ -159,8 +159,60 @@ const extras = () => {
   ].join("");
 };
 
-/* Screens of the next steps of v0.5. The terminal already does their work. */
-const soon = (key, text) => ({ main: `${bar(key)}<div class="body"><p class="note">${t("home.soon")}</p>${command(text)}${message()}</div>` });
+/* Device info. The personal data arrives only when the technician asks for it. */
+const PERSONAL = ["device.pc_name", "device.user", "device.ip", "device.mac", "device.serial"];
+const factRow = ({ name, data, values, status }) => `<tr><th scope="row">${t(name)}</th><td>${t(data, values)}</td><td>${status ? badge(status, t(`status.${status}`)) : ""}</td></tr>`;
+const deviceSheet = () => (S.sheet ? `<table class="tight facts-table"><tbody>${S.sheet.facts.map(factRow).join("")}</tbody></table>`
+  : `<p class="wait muted" id="doing" role="status">${t("home.reading")}</p>`);
+const personal = () => `<section><h2>${t("device.personal")}</h2><dl>${(S.personal || PERSONAL.map((name) => ({ name, data: "device.hidden", values: {} })))
+  .map(({ name, data, values }) => line(t(name), t(data, values))).join("")}</dl>
+  ${button(S.personal ? "hidePersonal" : "showPersonal", S.personal ? "device.hide" : "device.show")}
+  <p class="${S.personal ? "hint" : "muted"}">${t(S.personal ? "device.personal_shown" : "device.personal_note")}</p></section>`;
+
+/* Settings. S.typed has what is written in each field, also when it is wrong and was not saved.
+   S.wrong has the fields with an error. A change is saved at once and the page is not drawn
+   again, so the next field keeps its cursor. */
+const BAD = { disk_percent: "options.bad_free", disk_gb: "options.bad_free_gb", memory: "options.bad_used", processor: "options.bad_used", server: "options.bad_server", site: "options.bad_site" };
+const badText = (key) => (S.wrong.has(key) ? plain(BAD[key.split(".")[0]]) : "");
+const field = (name, key, n, value, label) => `<input class="field" name="${name}" data-key="${key}" data-n="${n}" value="${esc(value)}" aria-label="${label}" aria-describedby="${key}" aria-invalid="${S.wrong.has(key)}" autocomplete="off" spellcheck="false">`;
+const wrong = (key) => `<small class="wrong" id="${key}" role="alert">${esc(badText(key))}</small>`;
+const limitRow = ([name, pair]) => `<tr><td>${t(`tech.limit_${name}`)}${wrong(name)}</td>${["warning", "critical"].map((status, n) =>
+  `<td>${field("limit", name, n, pair[n], `${t(`tech.limit_${name}`)}, ${t(`status.${status}`)}`)}</td>`).join("")}</tr>`;
+const list = (kind, heading, note, values) => `<section class="group"><h2>${t(heading)}</h2><p class="muted">${t(note)}</p>${values.map((value, n) =>
+  field(kind, `${kind}.${n}`, n, value, t(`options.${kind}`, { n: n + 1 })) + wrong(`${kind}.${n}`)).join("")}</section>`;
+const resetTests = () => (S.resetting
+  ? `<section class="ask" role="alertdialog" aria-labelledby="ask" aria-describedby="ask_text"><h2 id="ask">${t("options.reset_title")}</h2><p id="ask_text">${t("options.reset_text")}</p>
+    <div class="acts">${button("keepTests", "options.reset_no", { main: true })}${button("resetTests", "options.reset_yes")}</div></section>`
+  : button("askReset", "options.reset"));
+const readOptions = async () => {
+  const o = S.options = await api.options();
+  const lines = (values, most) => Array.from({ length: most }, (_, n) => values[n] || "");
+  S.wrong = new Set();
+  S.typed = { limits: o.limits, server: lines(o.servers, o.max_servers), site: lines(o.sites, o.max_sites) };
+};
+const settle = (keys, typed, r) => {
+  keys.forEach((k) => S.wrong.delete(k));
+  if (r.wrong !== undefined) S.wrong.add(keys[r.wrong]);
+  /* What was saved is shown as it was understood, except where someone is writing. */
+  if (r.clean) typed.splice(0, typed.length, ...r.clean);
+  if (S.screen !== "settings") return;
+  for (const input of root.querySelectorAll(".field")) {
+    if (!keys.includes(input.dataset.key)) continue;
+    input.setAttribute("aria-invalid", S.wrong.has(input.dataset.key));
+    document.getElementById(input.dataset.key).textContent = badText(input.dataset.key);
+    if (r.clean && input !== document.activeElement) input.value = r.clean[input.dataset.n];
+  }
+  document.getElementById("kept").textContent = r.ok ? plain("tech.tests_saved") : "";
+  if (r.reason) say(plain("settings.not_saved", { reason: r.reason }), true);
+};
+const folderAnswer = async (r) => {
+  if (r.folder_error) return say(plain("options.folder_error", { reason: r.folder_error }), true);
+  if (!r.changed) return;
+  S.options = await api.options();
+  S.blocked = false;
+  if (r.ok) say(plain("tech.folder_saved", { folder: S.options.folder }));
+  else say(plain("settings.not_saved", { reason: r.reason }), true);
+};
 
 const TECH_SCREENS = {
   home: () => ({ main: `${bar("home.title", button("scan", "home.menu_scan", { main: true }))}
@@ -181,20 +233,49 @@ const TECH_SCREENS = {
   },
 
   results: () => ({ main: `${bar(symptomKey(S.result.symptom), `<div class="counts">${counts()}</div>${button("scan", "home.menu_scan", { main: true })}`)}
-    <div class="split half">${checkList()}<div class="detail"><section><p>${summary(S.result)}</p>${programError()}${message()}</section>
+    <div class="split half">${checkList()}<div class="detail"><section><p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
       ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
 
-  device: () => soon("home.menu_device", "cruzdiag-tech device"),
-  reports: () => soon("home.menu_reports", "cruzdiag-tech scan --save"),
+  device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet })}`)}
+    <div class="split"><div>${deviceSheet()}</div><aside class="info">${personal()}${message()}</aside></div>` }),
 
-  settings: () => ({ main: `${bar("settings.title")}<div class="body"><div class="group">${language()}</div>
-    <div class="group">${radios("theme", "tech.theme", { dark: t("tech.dark"), light: t("tech.light") }, boot.theme)}</div>${about()}${message()}</div>` }),
+  /* The report opens in its own frame, without permission to run anything. */
+  reports: () => ({ main: S.result ? `${bar("home.menu_reports", `${button("results", "reports.results")}${button("folder", "reports.open_folder")}${button("save", "done.save", { main: true })}`)}
+    <div class="paper"><p class="muted">${t("reports.preview")}</p>${message()}${S.blocked ? button("chooseFolder", "reports.other_folder") : ""}
+    <iframe sandbox="" title="${t(symptomKey(S.result.symptom))}" srcdoc="${esc(S.preview)}"></iframe></div>`
+    : `${bar("home.menu_reports", button("scan", "home.menu_scan", { main: true }))}<div class="body"><p>${t("reports.none")}</p><p class="muted">${t("reports.none_note")}</p>
+    <div class="acts">${button("folder", "reports.open_folder")}</div>${message()}</div>` }),
+
+  settings: () => ({ main: `${bar("settings.title", '<p class="muted" id="kept" role="status"></p>')}<div class="split even"><div class="pane">${message()}<div class="group">${language()}</div>
+    <div class="group">${radios("theme", "tech.theme", { dark: t("tech.dark"), light: t("tech.light") }, boot.theme)}</div>
+    <section class="group"><h2>${t("tech.reports_folder")}</h2><div class="box"><code>${esc(S.options.folder)}</code></div><div class="acts">${button("chooseFolder", "options.change")}${S.options.default_folder ? "" : button("resetFolder", "options.reset_folder")}</div></section>${about()}</div>
+    <div class="pane"><section class="group"><table class="limits">${heads(["options.limits", "status.warning", "status.critical"])}<tbody>${Object.entries(S.typed.limits).map(limitRow).join("")}</tbody></table></section>
+    ${list("server", "tech.dns_servers", "options.servers_note", S.typed.server)}${list("site", "tech.test_sites", "options.sites_note", S.typed.site)}${resetTests()}</div></div>` }),
 };
 
 const readPc = guard(async () => {
   S.pc = await api.this_pc();
   if (S.screen === "home") document.getElementById("pc").innerHTML = thisPc();
+});
+/* It says which part it is reading, and only one reading runs at a time. */
+const readSheet = guard(async () => {
+  if (S.reading) return;
+  S.reading = true;
+  S.sheet = null;
+  if (S.screen === "device") draw(false);
+  try {
+    const answer = api.device_sheet().finally(() => { S.reading = false; });
+    const tell = async () => {
+      while (S.reading) {
+        const name = await api.device_reading(), place = document.getElementById("doing");
+        if (place && name && S.reading) place.textContent = plain("device.reading", { name: plain(name) });
+        await new Promise((next) => setTimeout(next, 150));
+      }
+    };
+    [S.sheet] = await Promise.all([answer, tell()]);
+  } finally { S.reading = false; }
+  if (S.screen === "device") draw(false);
 });
 /* The results are shown at once. Asking other DNS servers or opening the own sites takes longer. */
 const finished = async () => {
@@ -213,12 +294,40 @@ const newScan = (name) => { S.query = ""; choose(name); go("scan"); };
 
 const TECH_ACTIONS = {
   scan: () => newScan(""),
-  device: show("device"),
-  reports: show("reports"),
-  settings: show("settings"),
+  results: show("results"),
+  device: () => { S.personal = null; go("device"); if (!S.sheet) readSheet(); },
+  refresh: () => { S.personal = null; readSheet(); },
+  showPersonal: async () => {
+    const facts = await api.personal_data();
+    if (S.screen !== "device") return;
+    S.personal = facts;
+    draw(false);
+    focusOn("hidePersonal");
+  },
+  hidePersonal: () => { S.personal = null; draw(false); focusOn("showPersonal"); },
+  reports: async () => { S.blocked = false; S.preview = S.result ? await api.preview() : ""; go("reports"); },
+  save: async () => {
+    const r = await api.save_report();
+    S.blocked = !r.ok;
+    if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` }));
+  },
+  chooseFolder: async () => folderAnswer(await api.choose_folder()),
+  resetFolder: async () => folderAnswer(await api.reset_folder()),
+  /* A value that was not saved is still there, with its error. */
+  settings: async () => { if (!S.wrong?.size) await readOptions(); S.resetting = false; go("settings"); },
+  askReset: () => { S.resetting = true; draw(false); focusOn("keepTests"); },
+  keepTests: () => { S.resetting = false; draw(false); focusOn("askReset"); },
+  resetTests: async () => {
+    const r = await api.reset_tests();
+    await readOptions();
+    S.home = await api.home();
+    S.resetting = false;
+    say(r.ok ? plain("tech.tests_saved") : plain("settings.not_saved", { reason: r.reason }), !r.ok);
+    focusOn("askReset");
+  },
   pick: (target) => newScan(target.value),
   clear: () => { S.query = root.querySelector("[name=find]").value = ""; refresh(); root.querySelector("[name=find]").focus(); },
-  start: async () => { S.asking = false; await follow(await api.start_checks(S.symptom, [...S.picks])); },
+  start: async () => { S.asking = false; S.result = null; await follow(await api.start_checks(S.symptom, [...S.picks])); },
   cancel: () => { S.asking = true; draw(false); focusOn("keep"); },
   keep: () => { S.asking = false; draw(false); focusOn("cancel"); },
   stop: async () => { clearTimeout(timer); S.result = await api.cancel_scan(); await edition.finished(); },
@@ -237,7 +346,23 @@ const TECH_ACTIONS = {
   },
 };
 
+const saveList = (kind, save) => async (field) => {
+  const typed = S.typed[kind];
+  typed[field.dataset.n] = field.value;
+  settle(typed.map((_, n) => `${kind}.${n}`), typed, await save([...typed]));
+};
+
 const TECH_CHANGES = {
+  limit: async (field) => {
+    const { key, n } = field.dataset, typed = S.typed.limits[key];
+    typed[n] = field.value;
+    settle([key], typed, await api.set_limit(key, typed.map(String)));
+  },
+  server: saveList("server", (texts) => api.set_servers(texts)),
+  site: async (field) => {
+    await saveList("site", (texts) => api.set_sites(texts))(field);
+    S.home = await api.home(); // Own sites add time to the scan.
+  },
   symptom: (field) => { choose(field.value); refresh(); },
   module: (field) => { toggle(field.value, field.checked); refresh(); },
   theme: async (field) => {
@@ -250,7 +375,11 @@ const TECH_CHANGES = {
 
 root.addEventListener("input", guard(async ({ target }) => { if (target.name === "find") { S.query = target.value; refresh(); } }));
 root.addEventListener("toggle", ({ target }) => S.open?.[target.open ? "add" : "delete"](target.dataset.name), true);
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && running() && S.asking) TECH_ACTIONS.keep(); });
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (running() && S.asking) TECH_ACTIONS.keep();
+  if (S.screen === "settings" && S.resetting) TECH_ACTIONS.keepTests();
+});
 
 /* The menu waits while there is a scan, so none is left running out of sight. */
 const inScan = () => ["scan", "scanning", "results", "problem"].includes(S.screen);

@@ -15,7 +15,7 @@ th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid #D5
 </style>
 </head>
 <body>
-<h1>{{ t["symptom." ~ result.symptom] }}</h1>
+<h1>{{ heading }}</h1>
 <p class="muted">{{ result.finished_at.strftime("%Y-%m-%d %H:%M") }}</p>
 {% if result.sample %}<p class="sample">{{ t["app.sample"] }}</p>{% endif %}
 {% if not result.complete %}<p><b>{{ t["incomplete.title"] }}.</b> {{ t["incomplete.count"].format(done=result.checks|length, total=result.total) }}</p>{% endif %}
