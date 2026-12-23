@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import threading
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -20,6 +21,7 @@ THEMES = ("dark", "light")
 LEVELS = ("basic", "advanced")
 DNS_SERVERS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MAX_SERVERS, MAX_SITES = 3, 5
+SAVING = threading.Lock()
 
 
 @dataclass
@@ -140,4 +142,6 @@ def damaged_copy(path: Path) -> Path:
 
 
 def save(settings: Settings, path: Path) -> None:
-    storage.replace(path, json.dumps(asdict(settings), indent=2))
+    """One at a time: the window may ask for the next one before this one ends."""
+    with SAVING:
+        storage.replace(path, json.dumps(asdict(settings), indent=2))
