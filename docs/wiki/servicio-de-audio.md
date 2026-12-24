@@ -3,7 +3,7 @@
 - **Qué mide:** si están en marcha los dos servicios de Windows que hacen funcionar el sonido.
 - **Cómo lo mide:** pregunta a Windows el estado de `AudioEndpointBuilder` (Windows Audio Endpoint Builder) y `Audiosrv` (Windows Audio). No los inicia ni los detiene.
 - **Por qué importa:** sin ellos ningún programa puede reproducir ni grabar sonido, aunque los altavoces funcionen.
-- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico completo del Técnico.
+- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico general del Técnico.
 
 | Dato | Estado |
 | --- | --- |

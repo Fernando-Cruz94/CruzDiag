@@ -3,7 +3,7 @@
 - **Qué mide:** si algún disco interno avisa de que va a fallar o está muy gastado (datos SMART).
 - **Cómo lo mide:** lee `Get-PhysicalDisk`, `Get-StorageReliabilityCounter` y `MSStorageDriver_FailurePredictStatus`. No hace ninguna prueba al disco ni escribe en él.
 - **Por qué importa:** un disco que avisa puede dejar de funcionar de golpe. Lo primero es copiar los archivos.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), con administrador. **Costo:** rápida (unos 3 segundos). **Edición:** solo Técnico.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), con administrador. **Costo:** rápida (unos 3 segundos). **Ediciones:** Técnico y, en [modo Completo](modo-completo.md), Cliente.
 
 | Dato | Estado |
 | --- | --- |

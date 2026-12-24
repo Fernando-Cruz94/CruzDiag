@@ -1,4 +1,4 @@
-"""Services that Windows needs. Technician only and Advanced level. It only reads their state.
+"""Services that Windows needs. Advanced level. It only reads their state.
 
 Many automatic services stop by themselves on a healthy PC, so only a closed list is checked.
 The sound, the antivirus and the firewall have their own checks.
@@ -70,4 +70,4 @@ def problems(facts: dict) -> list[tuple[str, str]]:
     return windows.known(facts, "services", "problems")
 
 
-STEP = Step("services", check_services, seconds=0.2, limit=10)
+STEP = Step("services", check_services, seconds=0.2, limit=10, level="advanced")

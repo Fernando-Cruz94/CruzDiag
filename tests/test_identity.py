@@ -75,7 +75,7 @@ def test_the_email_subject_says_which_pc_it_is(api, monkeypatch):
 def test_nothing_is_read_before_the_notice_is_accepted(tmp_path, monkeypatch):
     monkeypatch.setattr(identity, "read", lambda: pytest.fail("Read without consent"))
     api = app.Api(tmp_path / "settings.json", tmp_path)
-    for call in (lambda: api.hide_names(True), lambda: api.start_scan("no_internet")):
+    for call in (lambda: api.hide_names(True), lambda: api.start_scan("no_internet", "quick")):
         with pytest.raises(PermissionError):
             call()
 

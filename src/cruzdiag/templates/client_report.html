@@ -19,7 +19,7 @@ th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid #D5
 </head>
 <body>
 <h1>{{ heading }}</h1>
-<p class="muted">{{ result.finished_at.strftime("%Y-%m-%d %H:%M") }}</p>
+<p class="muted">{{ result.finished_at.strftime("%Y-%m-%d %H:%M") }} · {{ t["mode." ~ result.mode ~ "_scan"] }}</p>
 {% if not result.complete %}<p><b>{{ t["incomplete.title"] }}.</b> {{ t["incomplete.count"].format(done=result.checks|length, total=result.total) }}</p>{% endif %}
 <dl>{% for label, value in who %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
 {% if result.problems %}<p class="note">{{ t["report.problem"].format(codes=result.problems|map(attribute="code")|join(", ")) }}</p>{% endif %}

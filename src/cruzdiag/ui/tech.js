@@ -50,8 +50,8 @@ const thisPc = () => {
 const module = (name) => S.home.modules.find((m) => m.name === name);
 const symptomOf = (name) => S.home.symptoms.find((s) => s.name === name);
 const choose = (name) => { S.symptom = name; S.picks = new Set(symptomOf(name)?.steps); };
-/* The advanced checks are always in the list, but they are only chosen in that level. */
-const usable = (m) => m.level === "basic" || S.home.level === "advanced";
+/* Every check is always in the list, but some are only chosen in their level and mode. */
+const usable = (m) => (m.level === "basic" || S.home.level === "advanced") && (m.mode === "quick" || S.home.mode === "full");
 const toggle = (name, on) => {
   const all = S.home.modules, at = all.indexOf(module(name));
   /* Each network layer needs the ones before it. tech.plan() makes sure of it too. */
@@ -76,9 +76,11 @@ const symptomChoice = ({ name, seconds }) => {
   const text = `<span><b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span></span>`;
   return `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${t("home.seconds", { n: seconds })}</td></tr>`;
 };
-const moduleChoice = (m) => `<tr${usable(m) ? "" : ' class="off"'}><td><label class="pick"><input type="checkbox" name="module" value="${m.name}"${S.picks.has(m.name) ? " checked" : ""}${usable(m) ? "" : " disabled"}>${t(`check.${m.name}`)}</label></td><td>${t(`home.${m.level}`)}</td><td>${t(`scan.${m.cost}`)}</td></tr>`;
-const levels = () => `<fieldset class="level"><legend>${t("home.level")}</legend>${["basic", "advanced"].map((level) =>
-  `<label><input type="radio" name="level" value="${level}"${S.home.level === level ? " checked" : ""}>${t(`home.${level}`)}</label>`).join("")}</fieldset>`;
+const moduleChoice = (m) => `<tr${usable(m) ? "" : ' class="off"'}><td><label class="pick"><input type="checkbox" name="module" value="${m.name}"${S.picks.has(m.name) ? " checked" : ""}${usable(m) ? "" : " disabled"}>${t(`check.${m.name}`)}</label></td><td>${t(`home.${m.level}`)}</td><td>${t(`mode.${m.mode}`)}</td><td>${t(`scan.${m.cost}`)}</td></tr>`;
+const switcher = (name, key, options) => `<fieldset class="level"><legend>${t(key)}</legend>${options.map(([value, text]) =>
+  `<label><input type="radio" name="${name}" value="${value}"${S.home[name] === value ? " checked" : ""}>${t(text)}</label>`).join("")}</fieldset>`;
+const levels = () => switcher("mode", "mode.title", [["quick", "mode.quick"], ["full", "mode.full"]])
+  + switcher("level", "home.level", [["basic", "home.basic"], ["advanced", "home.advanced"]]);
 /* Without the permission the scan can still start, and it says what it had to skip. */
 const needsAdmin = () => (S.home.level === "advanced" && !S.home.admin ? `<section class="admin"><p>${t("scan.needs_admin")}</p>${button("restartAsAdmin", "scan.restart_admin")}</section>` : "");
 
@@ -86,16 +88,16 @@ const choices = () => {
   const symptoms = S.home.symptoms.filter(({ name }) => matches(symptomKey(name), `home.${name}`, ...(name === "full" ? [] : [`symptom.${name}_text`])));
   const group = (layer, key, note = "") => {
     const rows = S.home.modules.filter((m) => m.layer === layer && matches(`check.${m.name}`, `doing.${m.name}`, key));
-    return rows.length ? `<tr class="sub"><th colspan="3" scope="rowgroup"><b>${t(key)}</b>${note}</th></tr>${rows.map(moduleChoice).join("")}` : "";
+    return rows.length ? `<tr class="sub"><th colspan="4" scope="rowgroup"><b>${t(key)}</b>${note}</th></tr>${rows.map(moduleChoice).join("")}` : "";
   };
   const modules = group(false, "home.this_pc") + group(true, "scan.network", ` ${t("scan.order")}`);
   if (!symptoms.length && !modules) return `<div class="none" role="status"><p>${t("scan.none", { query: S.query.trim() })}</p>${link("clear", "scan.clear")}</div>`;
   return `<div>${symptoms.length ? `<table>${heads(["home.symptom", "home.time"])}<tbody>${symptoms.map(symptomChoice).join("")}</tbody></table>` : ""}</div>
-    <div>${modules ? `<table class="tight">${heads(["scan.by_hand", "home.level", "scan.cost"])}<tbody>${modules}</tbody></table>` : ""}</div>`;
+    <div>${modules ? `<table class="tight">${heads(["scan.by_hand", "home.level", "mode.title", "scan.cost"])}<tbody>${modules}</tbody></table>` : ""}</div>`;
 };
 /* Only what depends on the choice, so the search keeps its cursor and the list its place. */
 const refresh = () => {
-  const active = document.activeElement?.value;
+  const active = mark(document.activeElement);
   document.getElementById("time").innerHTML = estimate();
   root.querySelector("[data-do=start]").disabled = !S.picks.size;
   document.getElementById("choices").innerHTML = choices();
@@ -135,17 +137,22 @@ const summary = ({ complete, completed: done, total, to_review: n, skipped }) =>
 ].filter(Boolean).join(" ");
 
 /* The causes. The first is open, and each of the others opens with a click. */
-const causeSteps = (cause) => `${cause.unsure ? `<p class="hint">${t("root.unsure")}</p>` : ""}<h3>${t("root.why")}</h3><p>${t(`${cause.key}.why`)}</p>
+const seen = ({ check, data, values }) => `<li>${t(`check.${check}`)}: ${t(data, values)}</li>`;
+const causeSteps = (cause) => `<p class="sure"><b>${t(`confidence.${cause.confidence}`)}</b></p><h3>${t("root.evidence")}</h3><ul class="seen">${cause.evidence.map(seen).join("")}</ul>
+  ${cause.related ? `<p class="hint">${t("root.related", { title: plain(`${cause.related}.title`) })}</p>` : ""}${cause.unsure ? `<p class="hint">${t("root.unsure")}</p>` : ""}<h3>${t("root.why")}</h3><p>${t(`${cause.key}.why`)}</p>
   <h3>${t("root.fix")}</h3><ol class="steps">${plain(`${cause.key}.steps`).trim().split("\n").map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
   <p>${t(`${cause.key}.command`)}</p>${command(cause.command)}`;
 const details = (name, heading, body) => `<details data-name="${name}"${S.open.has(name) ? " open" : ""}><summary>${heading}</summary><div>${body}</div></details>`;
+/* Only in the Full mode: what all of it means, and advice that is not about a problem. */
+const conclusion = () => (S.found.conclusion.length ? `<section class="verdict"><h2>${t("root.conclusion")}</h2>${S.found.conclusion.map((key) => `<p>${t(`verdict.${key}`)}</p>`).join("")}</section>` : "");
+const care = () => (S.found.care.length ? `<section><h2>${t("root.care")}</h2><p class="muted">${t("root.care_note")}</p><ul class="seen">${S.found.care.map(([key, values]) => `<li>${t(`care.${key}`, values)}</li>`).join("")}</ul></section>` : "");
 const causes = () => {
   const [first, ...others] = S.found.causes;
   const advice = S.found.clean ? `root.none_${S.result.symptom}` : S.result.to_review && !S.result.complete && !first ? "root.stopped_early" : "";
-  return `${S.found.unsettled ? `<p class="hint">${t("root.unsettled")}</p>` : ""}${advice ? `<p>${t(advice)}</p>` : ""}
+  return `${conclusion()}${S.found.unsettled ? `<p class="hint">${t("root.unsettled")}</p>` : ""}${advice ? `<p>${t(advice)}</p>` : ""}
     ${first ? `<section class="cause">${badge(first.status, t(first.layer ? "root.title" : "root.main"))}<h2>${t(`${first.key}.title`)}</h2>${causeSteps(first)}</section>` : ""}
     ${others.length ? `<section><h2>${t("root.others")}</h2>${others.map((c) => details(c.key, `${badge(c.status, t(`status.${c.status}`))}<b>${t(`${c.key}.title`)}</b>`, causeSteps(c))).join("")}</section>` : ""}
-    ${S.found.mechanical ? `<p class="hint">${t("root.mechanical")}</p>` : ""}`;
+    ${S.found.mechanical ? `<p class="hint">${t("root.mechanical")}</p>` : ""}${care()}`;
 };
 
 /* Only on screen: names of servers, sites and programs never reach the report. */
@@ -153,7 +160,7 @@ const pairs = (key, rows, note = "") => `<section><h2>${t(key)}</h2>${rows.lengt
 const answer = (good, key) => `<span class="st ${good ? "ok" : "warning"}">${icon(ICON[good ? "ok" : "warning"])}${t(key)}</span>`;
 const amount = (key) => ([name, value]) => [name, t(key, { n: value.toLocaleString(boot.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })];
 const extras = () => {
-  const { servers, sites, programs, closings, services, devices, events, bios, startup } = S.found;
+  const { servers, sites, programs, closings, services, devices, events, reports, updates, drivers, cards, bios, startup } = S.found;
   return [
     servers.length ? pairs("tech.dns_title", servers.map(([name, good]) => [name, answer(good, good ? "tech.dns_yes" : "tech.dns_no")])) : "",
     sites.length ? pairs("tech.sites", sites.map(([name, state]) => [name, answer(state === "open", `tech.site_${state}`)])) : "",
@@ -161,6 +168,10 @@ const extras = () => {
     services.length ? pairs("tech.services", services.map(([name, state]) => [name, t(`tech.service_${state}`)])) : "",
     devices.length ? pairs("tech.devices", devices.map(([name, n, model]) => [name || plain("tech.device_unknown"), [t("tech.device_code", { n }), esc(model)].filter(Boolean).join(" · ")]), `<p class="muted">${t("tech.devices_note")}</p>`) : "",
     events.length ? pairs("tech.events", events.map(([name, n]) => [name, esc(n)]), `<p class="muted">${t("tech.events_note")}</p>`) : "",
+    reports.length ? pairs("tech.reports", reports.map(([name, n]) => [name, esc(n)]), `<p class="muted">${t("tech.reports_note")}</p>`) : "",
+    updates.length ? pairs("tech.updates", updates.map(([name, n]) => [name, esc(n)]), `<p class="muted">${t("tech.updates_note")}</p>`) : "",
+    drivers.length ? pairs("tech.drivers", drivers.map(([name, state]) => [name || plain("tech.device_unknown"), t(`tech.driver_${state}`)]), `<p class="muted">${t("tech.drivers_note")}</p>`) : "",
+    cards.length ? pairs("tech.cards", cards.map(([name, version]) => [name || plain("check.graphics"), esc(version)])) : "",
     bios.length ? pairs("tech.bios", bios.map(([maker, version]) => [maker || plain("check.bios"), esc(version)]), `<p class="muted">${t("tech.bios_note")}</p>`) : "",
     programs.memory || programs.processor ? `<div class="tops">${programs.memory ? pairs("tech.top_memory", programs.memory.map(amount("home.gb"))) : ""}${programs.processor ? pairs("tech.top_processor", programs.processor.map(amount("scan.percent"))) : ""}<p class="muted">${t("tech.top_note")}</p></div>` : "",
     startup?.length ? `<section>${details("startup", `<b>${t("root.startup", { n: startup.length })}</b>`, `<ul class="names">${startup.map((name) => `<li>${esc(name)}</li>`).join("")}</ul><p class="muted">${t("tech.startup_note")}</p>`)}</section>` : "",
@@ -389,6 +400,18 @@ const saveList = (kind, save) => async (field) => {
   settle(typed.map((_, n) => `${kind}.${n}`), typed, await save([...typed]));
 };
 
+/* The level and the mode decide which checks can be chosen. */
+const switched = async (field, save) => {
+  const r = await save(field.value);
+  S.home = await api.home();
+  if (symptomOf(S.symptom)) choose(S.symptom);
+  else S.home.modules.filter((m) => !usable(m)).forEach((m) => S.picks.delete(m.name));
+  if (!S.picks.size) S.symptom = "";
+  S.message = null;
+  draw(false);
+  if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true);
+};
+
 const TECH_CHANGES = {
   limit: async (field) => {
     const { key, n } = field.dataset, typed = S.typed.limits[key];
@@ -401,16 +424,8 @@ const TECH_CHANGES = {
     S.home = await api.home(); // Own sites add time to the scan.
   },
   symptom: (field) => { choose(field.value); refresh(); },
-  level: async (field) => {
-    const r = await api.set_level(field.value);
-    S.home = await api.home();
-    if (symptomOf(S.symptom)) choose(S.symptom);
-    else S.home.modules.filter((m) => !usable(m)).forEach((m) => S.picks.delete(m.name));
-    if (!S.picks.size) S.symptom = "";
-    S.message = null;
-    draw(false);
-    if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true);
-  },
+  level: (field) => switched(field, (value) => api.set_level(value)),
+  mode: (field) => switched(field, (value) => api.set_mode(value)),
   module: (field) => { toggle(field.value, field.checked); refresh(); },
   theme: async (field) => {
     boot.theme = document.documentElement.dataset.theme = field.value;
@@ -434,7 +449,7 @@ const inScan = () => ["scan", "scanning", "results", "problem"].includes(S.scree
 /* The first run and the failure notice look like the client's: nothing else to do there. */
 const dense = (view) => `<div class="console"><div class="side">${brand()}<nav aria-label="${t("home.menu")}">${MENU.map(([name, code]) =>
   `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) ? ' aria-current="page"' : ""}${running() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
-  <footer>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
+  <footer>${t("mode.title")}: ${t(`mode.${S.home.mode}`)}<br>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
 
 launch({
   home: async () => { S.home = await api.home(); go("home"); if (!S.pc) readPc(); },

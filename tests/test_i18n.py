@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cruzdiag import i18n, scan
+from cruzdiag import full, i18n, scan
 
 CHECK_FILES = (
     "network.py",
@@ -15,6 +15,8 @@ CHECK_FILES = (
     "restart.py",
     "closings.py",
     "temporary.py",
+    *("health.py", "events.py", "services.py", "devices.py", "updates.py", "security.py"),
+    *("firmware.py", "kernel.py", "drivers.py", "condition.py"),
     "windows.py",
     "scan.py",
     "model.py",
@@ -41,7 +43,7 @@ def test_every_key_used_by_the_interface_exists(names, technician):
 
 def test_every_check_has_its_texts():
     texts = i18n.load("en")
-    for symptom, steps in scan.PLANS.items():
+    for symptom, steps in (*scan.PLANS.items(), ("not_sure", full.EVERY)):
         assert f"symptom.{symptom}" in texts and f"symptom.{symptom}_text" in texts
         for step in steps:
             assert f"check.{step.name}" in texts and f"doing.{step.name}" in texts

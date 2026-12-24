@@ -3,7 +3,7 @@
    Each edition adds its own screens and actions, and starts with launch(). */
 
 const root = document.getElementById("app");
-const S = { screen: "", symptom: "", result: null, progress: null, saved: null, message: null, accepted: false, back: "" };
+const S = { screen: "", symptom: "", result: null, progress: null, saved: null, message: null, accepted: false, back: "", mode: "quick" };
 let boot, api, timer, edition;
 
 const ICON = { check: "E73E", back: "E72B", eye: "E890", pc: "E977", mail: "E715", save: "E74E", retry: "E72C", ok: "E73E", warning: "E7BA", critical: "E711", not_tested: "E738", skipped: "E893" };
@@ -80,7 +80,7 @@ const SCREENS = {
 
 function draw(focusTitle = true) {
   const view = edition.screens[S.screen]();
-  const active = document.activeElement?.dataset?.do || document.activeElement?.value;
+  const active = mark(document.activeElement);
   const atTitle = document.activeElement?.tagName === "H1";
   document.documentElement.lang = boot.language;
   root.innerHTML = edition.frame(view);
@@ -88,7 +88,9 @@ function draw(focusTitle = true) {
   if (focusTitle || atTitle) root.querySelector("h1").focus();
   else focusOn(active);
 }
-const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input")].find((e) => (e.dataset.do || e.value) === name)?.focus();
+/* What tells one button or field from the others. Two groups may have the same value. */
+const mark = (e) => e?.dataset?.do || (e?.name && `${e.name}=${e.value}`);
+const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input")].find((e) => mark(e) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 
 let generation = 0;
@@ -116,7 +118,7 @@ async function follow(progress) {
   go("scanning");
   timer = schedule(++generation);
 }
-const start = async () => follow(await api.start_scan(S.symptom));
+const start = async () => follow(await api.start_scan(S.symptom, S.mode));
 const saved = (r) => { if (!r.ok) { say(plain("done.save_error", { reason: r.reason }), true); return false; } S.saved = r; return true; };
 
 /* Windows can refuse the clipboard, for example when another window is in front. */

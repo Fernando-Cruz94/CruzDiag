@@ -28,7 +28,7 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 5. [Memoria](memoria.md)
 6. [Procesador](procesador.md)
 
-En el [nivel Avanzado](nivel-avanzado.md) se añaden antes la [salud de los discos](salud-de-los-discos.md), los [errores de Windows](errores-de-windows.md) y el [antivirus](antivirus.md), solo en la edición Técnico.
+En el [nivel Avanzado](nivel-avanzado.md) se añaden antes la [salud de los discos](salud-de-los-discos.md), los [errores de Windows](errores-de-windows.md) y el [antivirus](antivirus.md).
 
 **Tiempo:** unos 12 segundos, casi todos para medir el procesador. No usa internet. En la ventana del Cliente no mira qué programas están abiertos; la edición Técnico [sí los muestra](programas-que-mas-consumen.md).
 
@@ -48,7 +48,7 @@ Son revisiones independientes: si una encuentra un problema, las demás se hacen
 
 Son revisiones independientes: si una encuentra un problema, las demás se hacen igual.
 
-1. [Fallos de programas](fallos-de-programas.md) de los últimos 7 días
+1. [Fallos de programas](fallos-de-programas.md) de los últimos 7 días, o 30 en modo Completo
 2. [Espacio en disco](espacio-en-disco.md), solo el disco de Windows
 3. [Memoria](memoria.md)
 
@@ -70,11 +70,11 @@ Se revisa en este orden. Si falla el servicio, las otras dos salen como **"No pr
 
 Solo en la edición Cliente. Hace **todas** las revisiones de esta página una vez: 18 en total. Las de red van al final, para que un fallo de red no impida las demás. Si la red falla, avisa de que el correo podría no salir.
 
-**Tiempo:** unos 27 segundos. En el Técnico, su equivalente es el **diagnóstico completo** de la [ventana](ventana-del-tecnico.md).
+**Tiempo:** unos 27 segundos. En el Técnico, su equivalente es el **diagnóstico general** de la [ventana](ventana-del-tecnico.md).
 
 ## Solo en el nivel Avanzado
 
-Solo en la edición Técnico. El [nivel Avanzado](nivel-avanzado.md) dice en qué síntoma va cada una:
+Las elige el Técnico; el Cliente las hace en [modo Completo](modo-completo.md). El [nivel Avanzado](nivel-avanzado.md) dice en qué síntoma va cada una:
 
 1. [Salud de los discos](salud-de-los-discos.md)
 2. [Errores importantes de Windows](errores-de-windows.md)
@@ -86,6 +86,20 @@ Solo en la edición Técnico. El [nivel Avanzado](nivel-avanzado.md) dice en qu�
 8. [Cifrado del disco (BitLocker)](bitlocker.md)
 9. [TPM y Secure Boot](tpm-y-secure-boot.md)
 10. [BIOS](bios.md)
+
+## Solo en el modo Completo
+
+En las dos ediciones. El [modo Completo](modo-completo.md) dice en qué síntoma va cada una:
+
+1. [Informes de fallo de Windows](informes-de-fallo-de-windows.md)
+2. [Volcados de pantallas azules](volcados-de-memoria.md)
+3. [Actualizaciones fallidas](actualizaciones-fallidas.md)
+4. [Drivers](drivers.md)
+5. [Tarjeta gráfica](tarjeta-grafica.md)
+6. [Estabilidad](estabilidad.md)
+7. [Memoria reservada](memoria-reservada.md)
+8. [Plan de energía](plan-de-energia.md)
+9. [Salud de la batería](salud-de-la-bateria.md)
 
 ## Estados
 
@@ -101,7 +115,7 @@ Razones de "Omitida":
 
 - **Tardó demasiado:** la revisión pasó su tiempo máximo.
 - **Windows no entregó los datos:** PowerShell está bloqueado o respondió algo que no se pudo leer.
-- **Necesita abrir CruzDiag como administrador:** solo en el [nivel Avanzado](nivel-avanzado.md).
+- **Necesita abrir CruzDiag como administrador:** en el [nivel Avanzado](nivel-avanzado.md) o en el modo Completo.
 - **Esta revisión falló dentro de CruzDiag:** es un error del programa, no del equipo. Queda guardado en un [informe de fallo](informes-de-fallo.md).
 
 ## Límites comunes de "No hay internet"
@@ -115,7 +129,8 @@ Razones de "Omitida":
 - [El .exe del Cliente](exe-del-cliente.md)
 - [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)
-- [Nivel Avanzado](nivel-avanzado.md) (solo Técnico)
+- [Modo Completo](modo-completo.md)
+- [Nivel Avanzado](nivel-avanzado.md)
 - [Identidad del equipo](identidad-del-equipo.md)
 - [Escaneo en la terminal](terminal.md)
 - [Ficha del equipo](ficha-del-equipo.md) (solo Técnico)

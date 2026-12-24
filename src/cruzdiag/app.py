@@ -21,11 +21,24 @@ from urllib.parse import quote
 import webview
 from webview.guilib import initialize
 
-from cruzdiag import __version__, crash, i18n, identity, report, scan, settings, storage
-from cruzdiag.model import Limits, Step
+from cruzdiag import (
+    __version__,
+    admin,
+    crash,
+    full,
+    i18n,
+    identity,
+    report,
+    scan,
+    settings,
+    storage,
+)
+from cruzdiag.model import MODES, Limits, Step
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
 WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2"
+# Without the .exe, Python opens the window again.
+WINDOW = "import sys; from cruzdiag import app; sys.exit(app.main())"
 WARNING_ICON, ERROR_ICON = 0x30, 0x10  # Values of MessageBoxW.
 
 
@@ -50,6 +63,13 @@ def reported(method):
     return call
 
 
+def close_if(opened: bool) -> bool:
+    """Close this window when another one took its place."""
+    if opened:  # A moment later, so this answer still finds its window.
+        threading.Timer(0.5, webview.windows[0].destroy).start()
+    return opened
+
+
 class Api:
     """Methods the interface can call. Names starting with ``_`` stay private."""
 
@@ -63,6 +83,7 @@ class Api:
         language: str | None = None,
         theme: str | None = None,
         crashes: crash.CrashLog | None = None,
+        chosen: tuple[str, str] = ("", "quick"),
     ) -> None:
         # Settings, logs and crash reports share the user's folder.
         self._crashes = crashes or crash.CrashLog(settings_path.parent)
@@ -75,6 +96,7 @@ class Api:
         # Command line options win over the saved settings and are not saved.
         self._language = language or self._settings.language
         self._theme = theme or self._settings.theme
+        self._chosen = chosen  # Symptom and mode, when the window opens again for the permission.
         self._session: scan.ScanSession | None = None
         self._saved: Path | None = None
         self._who: identity.Identity | None = None  # Read after the consent, only once.
@@ -93,6 +115,9 @@ class Api:
             "languages": i18n.LANGUAGES,
             "texts": {code: i18n.load(code, self._technician) for code in i18n.LANGUAGES},
             "estimates": {name: scan.estimate_seconds(name) for name in scan.PLANS},
+            "full_seconds": scan.seconds(full.EVERY),
+            "admin": admin.is_admin(),
+            "chosen": dict(zip(("symptom", "mode"), self._chosen, strict=True)),
         }
         self._ready = True
         return answer
@@ -112,20 +137,35 @@ class Api:
         return self._save_settings()
 
     @reported
-    def start_scan(self, symptom: str) -> dict:
+    def start_scan(self, symptom: str, mode: str) -> dict:
+        """The Full mode does every check, whatever the symptom is."""
+        if symptom not in scan.PLANS or mode not in MODES:
+            raise ValueError("Unknown symptom or mode")
+        return self._start(symptom, full.EVERY if mode == "full" else None, mode=mode)
+
+    @reported
+    def ask_permission(self, symptom: str) -> bool:
+        """Windows asks for the administrator permission. If it is given, this window closes."""
+        self._need_consent()
         if symptom not in scan.PLANS:
             raise ValueError("Unknown symptom")
-        return self._start(symptom)
+        options = ["--symptom", symptom, "--mode", "full"]
+        options += ["--lang", self._language, "--theme", self._theme]
+        return close_if(admin.open_again(WINDOW, options))
 
     def _start(
-        self, symptom: str, steps: Sequence[Step] | None = None, limits: Limits | None = None
+        self,
+        symptom: str,
+        steps: Sequence[Step] | None = None,
+        limits: Limits | None = None,
+        mode: str = "quick",
     ) -> dict:
         self._need_consent()
         if self._session:
             self._session.cancel()
         with self._report_lock:
             self._saved = self._failure = None
-            self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits)
+            self._session = scan.ScanSession(symptom, steps, self._crashes.record, limits, mode)
             return self._state()
 
     def _need_consent(self) -> None:
@@ -345,6 +385,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="cruzdiag")
     parser.add_argument("--lang", choices=i18n.LANGUAGES)
     parser.add_argument("--theme", choices=settings.THEMES)
+    parser.add_argument("--symptom", choices=scan.PLANS, default="")
+    parser.add_argument("--mode", choices=MODES, default="quick")
     options = parser.parse_args()
     crash.start_log(crash.default_folder())
     return run(
@@ -354,6 +396,7 @@ def main() -> int:
             options.lang,
             options.theme,
             crashes,
+            (options.symptom, options.mode),
         ),
         options.lang or i18n.DEFAULT_LANGUAGE,
     )

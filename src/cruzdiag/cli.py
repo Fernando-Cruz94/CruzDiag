@@ -31,6 +31,7 @@ from cruzdiag import (
     tech,
 )
 from cruzdiag.cli_screen import Screen, watch
+from cruzdiag.model import LEVELS, MODES
 
 
 def options(name: str, keys: Sequence[str]) -> type[StrEnum]:
@@ -39,14 +40,15 @@ def options(name: str, keys: Sequence[str]) -> type[StrEnum]:
 
 
 Symptom = options("Symptom", (*tech.SYMPTOMS, "full"))
-Level = options("Level", settings.LEVELS)
+Level = options("Level", LEVELS)
+Mode = options("Mode", MODES)
 
 
 def build(path: Path) -> typer.Typer:
     """Commands with their texts in the language of the settings at ``path``."""
     current, restored = settings.load(path)
     texts = i18n.load(current.language, technician=True)
-    saved_level = Level(current.level)
+    saved_level, saved_mode = Level(current.level), Mode(current.mode)
     cli = typer.Typer(
         help=texts["tech.help"],
         add_completion=False,
@@ -134,6 +136,9 @@ def build(path: Path) -> typer.Typer:
         level: Annotated[
             Level, typer.Option("--level", help=texts["tech.level_help"], show_default=True)
         ] = saved_level,
+        mode: Annotated[
+            Mode, typer.Option("--mode", help=texts["tech.mode_help"], show_default=True)
+        ] = saved_mode,
     ) -> None:
         name = symptom.replace("-", "_")
         who = identity.read()
@@ -141,20 +146,24 @@ def build(path: Path) -> typer.Typer:
             who = who.without_names()
         say(last_report.heading(name, texts), "bold")
         say("\n".join(f"{label}: {value}" for label, value in who.lines(texts)))
-        steps = tech.plan(name, level=level)
+        steps = tech.plan(name, level=level, mode=mode)
         sites = current.test_sites if "web" in {step.name for step in steps} else []
         seconds = scan.seconds(steps) + bool(sites)
         say(f"{texts['choose.time'].format(seconds=seconds)}. {texts['choose.safe']}")
         say(texts["tech.stop"] + "\n")
         usage = processes.Usage() if name in ("slow_pc", "full") else None
         session = scan.ScanSession(
-            name, steps, crash.CrashLog(path.parent).record, settings.limits(current)
+            name, steps, crash.CrashLog(path.parent).record, settings.limits(current), mode.value
         )
         screen.follow(session)
         result = session.result
         with Console().status("") as status:
             found = explain.explain(
-                result, current.dns_servers, sites, lambda key: status.update(texts[key])
+                result,
+                current.dns_servers,
+                sites,
+                lambda key: status.update(texts[key]),
+                session.facts,
             )
         if found.sites:
             screen.show_sites(found.sites)
@@ -169,6 +178,7 @@ def build(path: Path) -> typer.Typer:
         if usage and result.complete:
             screen.show_programs(usage)
             screen.show_startup(session.facts)
+        screen.show_care(found)
         if save:
             save_report(result, who)
         if not result.complete:

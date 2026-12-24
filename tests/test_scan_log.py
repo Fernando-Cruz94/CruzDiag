@@ -28,7 +28,7 @@ def step(name, status="ok", **options):
 
 def test_each_check_has_its_time(lines):
     start, check, end = lines(step("adapter"))
-    assert f"no_internet, CruzDiag {__version__}, Windows" in start
+    assert f"no_internet (quick), CruzDiag {__version__}, Windows" in start
     assert re.fullmatch(r"check adapter: ok \(replies\) in \d+\.\d s", check)
     assert re.fullmatch(r"scan ended: 1 of 1 checks in \d+\.\d s", end)
 

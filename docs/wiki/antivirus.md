@@ -3,7 +3,7 @@
 - **Qué mide:** si hay un antivirus activo, si protege en tiempo real y si está al día.
 - **Cómo lo mide:** pregunta a Windows qué antivirus tiene registrados y en qué estado están. Si es Microsoft Defender, le pide sus propios datos. No analiza archivos ni cambia nada.
 - **Por qué importa:** sin él, un virus puede entrar sin que nadie lo note.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 3 segundos). **Edición:** solo Técnico, en "No hay internet", "El equipo va lento" y el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 3 segundos). **Ediciones:** Técnico, en "No hay internet", "El equipo va lento" y el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

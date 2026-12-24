@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from cruzdiag import cli, cli_screen, i18n, network, scan, settings, tech
-from cruzdiag.model import Check, Step
+from cruzdiag.model import LEVELS, Check, Step
 
 
 def step(name, status="ok", data="connected", after=None, **values):
@@ -141,7 +141,7 @@ def test_slow_pc_shows_one_main_problem_and_the_programs(path, tmp_path, monkeyp
     assert answer.output.count(texts["root.main"]) == 1
     assert texts["root.title"] not in answer.output and "consequence" not in answer.output
     assert texts["memory.title"] in answer.output
-    assert "Also worth checking: Processor." in answer.output
+    assert texts["root.others"] in answer.output and texts["processor.title"] in answer.output
     assert texts["root.mechanical"] in answer.output
     assert "3.2 GB   [browser].exe" in answer.output and texts["tech.top_none"] in answer.output
     assert "[music] player" in answer.output
@@ -161,7 +161,7 @@ def test_low_disk_without_problems_and_without_programs(path, monkeypatch):
     assert texts["root.main"] not in answer.output
 
 
-@pytest.mark.parametrize("level", settings.LEVELS)
+@pytest.mark.parametrize("level", LEVELS)
 def test_the_full_scan_does_the_same_checks_as_the_window(path, tmp_path, monkeypatch, level):
     real, asked = scan.ScanSession, []
 

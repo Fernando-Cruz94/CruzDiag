@@ -16,10 +16,9 @@ from platformdirs import user_config_path, user_documents_path
 from cruzdiag import storage
 from cruzdiag.crash import log
 from cruzdiag.i18n import DEFAULT_LANGUAGE, LANGUAGES
-from cruzdiag.model import PUBLIC_IPS, Limits
+from cruzdiag.model import LEVELS, MODES, PUBLIC_IPS, Limits
 
 THEMES = ("dark", "light")
-LEVELS = ("basic", "advanced")
 DNS_SERVERS = PUBLIC_IPS
 MAX_SERVERS, MAX_SITES = 3, 5
 NOTICE = 2  # Goes up when the first notice says something new, so it is shown again.
@@ -39,6 +38,7 @@ class Settings:
     reports_folder: str = ""  # Technician only. Empty means the default folder.
     # Technician only too: the client edition does not use them.
     level: str = "basic"
+    mode: str = "quick"
     dns_servers: list[str] = field(default_factory=lambda: list(DNS_SERVERS))
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
@@ -52,6 +52,7 @@ class Settings:
             self.language in LANGUAGES
             and self.theme in THEMES
             and self.level in LEVELS
+            and self.mode in MODES
             and isinstance(self.accepted, bool)
             and type(self.notice) is int
             and isinstance(self.reports_folder, str)

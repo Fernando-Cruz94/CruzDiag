@@ -153,7 +153,8 @@ def test_only_the_maker_and_the_model_of_a_device_are_kept(text, model):
 
 
 def log(*groups, blue=0, days=100.5):
-    rows = [dict(zip(("Source", "Id", "Level", "Count"), g, strict=True)) for g in groups]
+    keys = ("Source", "Id", "Level", "Count")
+    rows = [dict(zip(keys, g, strict=True)) | {"First": 5, "Last": 2} for g in groups]
     return {"days": days, "blue": blue, "groups": rows}
 
 

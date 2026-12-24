@@ -12,6 +12,18 @@ ROOT = Path(__file__).parents[1]
 NAMES = {"client": "CruzDiag.exe", "tech": "CruzDiag-Tech.exe"}
 # A new file is out of the client .exe until someone decides that the client needs it.
 MODULES = {
+    "admin",
+    "condition",
+    "devices",
+    "drivers",
+    "events",
+    "firmware",
+    "full",
+    "health",
+    "kernel",
+    "security",
+    "services",
+    "updates",
     "app",
     "audio",
     "closings",

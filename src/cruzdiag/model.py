@@ -9,6 +9,9 @@ from pathlib import Path
 
 from cruzdiag.crash import log
 
+LEVELS = ("basic", "advanced")
+# How far a scan looks, and how many days back it reads the logs of Windows.
+MODES = {"quick": 7, "full": 30}
 PUBLIC_IPS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MB, GB = 1024**2, 1024**3  # Windows labels binary sizes as MB and GB.
 
@@ -73,8 +76,9 @@ class Limits:
 class Context:
     """What the checks of one scan share."""
 
-    def __init__(self, limits: Limits | None = None) -> None:
+    def __init__(self, limits: Limits | None = None, days: int = MODES["quick"]) -> None:
         self.limits = limits or Limits()
+        self.days = days  # How far back to read the logs of Windows.
         self.cancel = threading.Event()
         self.facts: dict = {}
 
@@ -125,6 +129,7 @@ class Step:
     ``seconds`` is the usual time (for the estimate) and ``limit`` the longest wait. When a
     ``layer`` is critical, the steps after it are not tested. ``after`` may correct earlier
     results once this one is known. ``cost`` tells the technician how long it can take.
+    ``level`` says if it belongs to the Advanced level, and ``mode`` if only the Full scan has it.
     """
 
     name: str
@@ -134,3 +139,5 @@ class Step:
     layer: bool = False
     after: Callable[[list[Check]], None] | None = None
     cost: str = "fast"  # fast, medium or slow
+    level: str = "basic"
+    mode: str = "quick"

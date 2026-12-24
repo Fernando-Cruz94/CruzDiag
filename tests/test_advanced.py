@@ -5,7 +5,7 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from cruzdiag import admin, cause, cli, health, i18n, report, scan, settings, tech, temporary
+from cruzdiag import admin, app, cause, cli, health, i18n, report, scan, settings, tech, temporary
 from cruzdiag.identity import Identity
 from cruzdiag.model import Context, Skipped
 
@@ -119,10 +119,10 @@ def test_the_level_decides_which_checks_there_are():
 
 def test_every_advanced_check_has_its_texts_and_its_cause():
     for language in i18n.LANGUAGES:
-        client, texts = i18n.load(language), i18n.load(language, technician=True)
+        texts = i18n.load(language)
         for step in tech.ADVANCED:
             for key in (f"check.{step.name}", f"doing.{step.name}"):
-                assert key in texts and key not in client
+                assert key in texts
             # The BIOS is only information, so it is never the cause of anything.
             found = any(k.split("_")[0] == step.name.split("_")[0] for k in cause.COMMANDS)
             assert found is (step.name != "bios")
@@ -161,10 +161,10 @@ def test_the_window_only_closes_when_the_new_one_opens(api, monkeypatch):
         def destroy(self):
             closed.append(1)
 
-    monkeypatch.setattr(tech.threading, "Timer", Timer)
-    monkeypatch.setattr(tech.webview, "windows", [Window()])
+    monkeypatch.setattr(tech.app.threading, "Timer", Timer)
+    monkeypatch.setattr(tech.app.webview, "windows", [Window()])
     for opened in (False, True):
-        monkeypatch.setattr(admin, "open_again", lambda opened=opened: opened)
+        monkeypatch.setattr(admin, "open_again", lambda code, opened=opened: opened)
         assert api.restart_as_admin() is opened and closed == [1] * opened
 
 
@@ -179,13 +179,17 @@ def test_windows_is_asked_to_open_it_as_administrator(monkeypatch, code, opened)
             return code
 
     monkeypatch.setattr(admin.ctypes, "windll", type("Dll", (), {"shell32": Shell}))
-    assert admin.open_again() is opened
+    assert admin.open_again(tech.WINDOW) is opened
     ((_, verb, program, arguments, *_), reset) = asked[0]
     assert verb == "runas" and program.endswith("pythonw.exe") and reset == "1"
     assert admin.RESET not in admin.os.environ
     compile(arguments.removeprefix('-c "').removesuffix('"'), "window", "exec")
     monkeypatch.setattr(admin.sys, "frozen", True, raising=False)
-    assert admin.command() == (admin.sys.executable, "")
+    assert admin.command(tech.WINDOW) == (admin.sys.executable, "")
+    options = ["--symptom", "slow_pc", "--mode", "full"]
+    assert admin.command(app.WINDOW, options) == (admin.sys.executable, " ".join(options))
+    with pytest.raises(ValueError):
+        admin.command(app.WINDOW, ['x" & calc'])
 
 
 def test_the_terminal_option_wins_over_the_settings(tmp_path, monkeypatch):
@@ -214,5 +218,5 @@ def test_reopening_restores_the_environment_even_on_error(monkeypatch):
     monkeypatch.setenv(admin.RESET, "0")
     monkeypatch.setattr(admin.ctypes, "windll", type("Dll", (), {"shell32": Shell}))
     with pytest.raises(OSError):
-        admin.open_again()
+        admin.open_again(tech.WINDOW)
     assert admin.os.environ[admin.RESET] == "0"

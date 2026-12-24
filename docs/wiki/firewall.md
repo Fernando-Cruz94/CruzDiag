@@ -3,7 +3,7 @@
 - **Qué mide:** si el firewall de Windows está activado en los tres tipos de red: dominio (empresa), privada y pública.
 - **Cómo lo mide:** pregunta a Windows qué se aplica de verdad, con las reglas de la empresa incluidas. Mira también si su servicio está en marcha y si hay otro firewall activo. No activa ni desactiva nada.
 - **Por qué importa:** bloquea las conexiones que nadie pidió.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (unos 2 segundos). **Edición:** solo Técnico, en "No hay internet" y el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (unos 2 segundos). **Ediciones:** Técnico, en "No hay internet" y el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

@@ -2,6 +2,19 @@
 
 ## Sin publicar
 
+## 0.7.0 · 23 dic 2026
+
+Modo Completo. Es de desarrollo y todavía no se puede descargar.
+
+- **Modo Rápido o Completo en las dos ediciones.** El Completo mira los últimos 30 días y añade 9 revisiones: informes de fallo de Windows, volcados de pantallas azules, actualizaciones que fallan, drivers, tarjeta gráfica, estabilidad, memoria reservada, plan de energía y batería.
+- **El Cliente puede hacer el escaneo completo.** Explica para qué sirve el permiso de administrador y también funciona sin él. No muestra causas, pasos ni comandos.
+- **Cada causa dice qué se vio y con qué confianza:** Confirmado, Probable o A vigilar. Si dos revisiones ven el mismo problema, es una sola causa. Lo que solo está "A vigilar" va al final.
+- **Conclusión y consejos de prevención (Técnico),** solo en el modo Completo y sin prometer nada.
+- **Un fallo viejo ya no parece nuevo:** Windows repite durante meses el mismo informe de fallo. CruzDiag lo cuenta una vez y con su fecha real.
+- En la terminal, `--mode quick` o `--mode full`. Los demás problemas salen con su estado y su confianza.
+- El informe dice si el escaneo fue rápido o completo.
+- El "Diagnóstico completo" del Técnico se llama ahora **Diagnóstico general**, para no confundirlo con el modo Completo.
+
 ## 0.6.0 · 23 dic 2026
 
 Primera versión anotada con su número: reúne todo lo hecho desde el principio. Es de desarrollo y todavía no se puede descargar.

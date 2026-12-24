@@ -15,7 +15,7 @@ Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windo
 | Parte | Qué muestra |
 | --- | --- |
 | Síntomas | Qué revisa cada uno, cuántas revisiones hace y cuánto tarda |
-| Diagnóstico completo | Todas las revisiones que ya existen, sin repetir ninguna. Las de red van al final, para que un fallo de red no impida las demás |
+| Diagnóstico general | Todas las revisiones que ya existen, sin repetir ninguna. Las de red van al final, para que un fallo de red no impida las demás |
 | Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo |
 | Este equipo | Nombre, usuario, sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
 
@@ -30,9 +30,9 @@ Hay dos formas de elegir qué se revisa:
 
 Las revisiones de **red** van en orden, porque cada una necesita las anteriores. Al elegir "DNS" se eligen también adaptador, dirección IP, router e internet. Al quitar "Router" se quitan las que van después. Sin esa regla, el escaneo podría culpar a la parte equivocada.
 
-Junto al buscador se elige el **nivel**, Básico o [Avanzado](nivel-avanzado.md). En Básico, las revisiones avanzadas salen en la lista pero no se pueden marcar.
+Junto al buscador se eligen el **modo**, Rápido o [Completo](modo-completo.md), y el **nivel**, Básico o [Avanzado](nivel-avanzado.md). Las revisiones de otro modo o nivel salen en la lista, pero no se pueden marcar.
 
-Cada revisión muestra su nivel y su costo:
+Cada revisión muestra su nivel, su modo y su costo:
 
 | Costo | Qué significa |
 | --- | --- |
@@ -58,7 +58,8 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 
 | Parte | Qué muestra |
 | --- | --- |
-| Causa raíz o problema principal | Uno solo: por qué importa, los pasos para arreglarlo y un comando con el botón **Copiar**. CruzDiag no lo ejecuta |
+| Conclusión | Qué significa todo junto, solo en [modo Completo](modo-completo.md) |
+| Causa raíz o problema principal | Uno solo: su [confianza](causa-raiz.md#evidencia-y-confianza), qué se vio, por qué importa, los pasos para arreglarlo y un comando con el botón **Copiar**. CruzDiag no lo ejecuta |
 | Otros problemas | Los demás, cerrados. Al pulsar uno se ven también su porqué, sus pasos y su comando |
 | Otros servidores DNS | Si responden, solo cuando falla el [DNS](dns.md) del equipo |
 | Tus sitios | Si abren los [sitios propios](sitios-de-prueba.md), cuando se revisó la navegación web |
@@ -66,12 +67,14 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 | Servicios con un problema | Cuáles y si están detenidos o desactivados, si se revisaron los [servicios esenciales](servicios-esenciales.md) |
 | Dispositivos con error | Su nombre, código y modelo, si se revisaron los [dispositivos](dispositivos-con-error.md) |
 | Errores de Windows sin clasificar | Los 5 que más se repiten, si se revisaron los [errores de Windows](errores-de-windows.md) |
+| Informes de fallo, actualizaciones, drivers y driver gráfico | Sus nombres o códigos, si se revisaron en modo Completo |
+| Para prevenir problemas | Consejos sobre lo que hoy no es un problema, solo en modo Completo |
 | Versión de la BIOS | Su fabricante y su versión, si se revisó la [BIOS](bios.md) |
 | Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
 | Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |
 | Registro del escaneo | La hora de cada resultado |
 
-La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el mismo código. En el diagnóstico completo hay una causa por problema: la red cuenta como uno solo, y cada revisión del equipo, como otro.
+La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el mismo código. En el diagnóstico general hay una causa por problema: la red cuenta como uno solo, y cada revisión del equipo, como otro.
 
 - Las fallas que vienen de la causa dicen **consecuencia**.
 - **Sin problemas**, lo dice y sugiere qué hacer si el síntoma sigue.

@@ -27,7 +27,7 @@ def scanned(api):
 
 def test_scan_needs_consent(api):
     with pytest.raises(PermissionError):
-        api.start_scan("no_internet")
+        api.start_scan("no_internet", "quick")
 
 
 def test_command_line_wins_and_is_not_saved(tmp_path):
@@ -91,7 +91,11 @@ def test_the_window_cannot_ask_for_something_unknown(api):
     assert not api.set_language("xx")["ok"]
     assert api.boot()["language"] == "en"
     with pytest.raises(ValueError):
-        api.start_scan("other")
+        api.start_scan("other", "quick")
+    with pytest.raises(ValueError):
+        api.start_scan("slow_pc", "deep")
+    with pytest.raises(ValueError):
+        api.ask_permission("other")
 
 
 def test_email_link_has_address_subject_and_body():
@@ -119,6 +123,7 @@ def test_interface_only_sees_public_methods(api):
         "set_language",
         "accept",
         "start_scan",
+        "ask_permission",
         "progress",
         "cancel_scan",
         "result",

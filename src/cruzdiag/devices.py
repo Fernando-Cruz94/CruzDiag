@@ -1,4 +1,4 @@
-"""Devices that do not work, as Device Manager marks them. Technician only, Advanced level.
+"""Devices that do not work, as Device Manager marks them. Advanced level.
 
 It only reads. The check gives how many there are. A name may say who owns the device, so names
 are only for the screen of the technician and never reach the report or the log.
@@ -59,4 +59,4 @@ def problems(facts: dict) -> list[tuple[str, int, str]]:
     return windows.known(facts, "devices", "devices")[:TOP]
 
 
-STEP = Step("devices", check_devices, seconds=1.5, limit=25)
+STEP = Step("devices", check_devices, seconds=1.5, limit=25, level="advanced")

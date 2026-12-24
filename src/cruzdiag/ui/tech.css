@@ -118,6 +118,9 @@ tr.off label.pick { cursor: default; }
 .box .btn { flex: none; padding: 4px 10px; min-width: 96px; }
 .hint { padding: 9px 12px; background: var(--card); border: 1px solid var(--warn); border-radius: 7px; }
 .cause .hint { margin-top: 12px; }
+.sure { margin: 4px 0 0; color: var(--muted); }
+.seen { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.verdict p { margin: 4px 0 0; font-weight: 600; }
 details { border-top: 1px solid var(--line); }
 details:last-of-type { border-bottom: 1px solid var(--line); }
 details > div { padding: 0 0 14px 21px; }

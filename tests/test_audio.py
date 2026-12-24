@@ -159,7 +159,7 @@ def test_both_editions_offer_it(windows_says, tmp_path):
     windows_says(SPEAKERS | {"volume": {"percent": 80, "muted": True}})
     client = app.Api(tmp_path / "settings.json", tmp_path / "reports")
     client.accept()
-    client.start_scan("no_audio")
+    client.start_scan("no_audio", "quick")
     client._session.wait()
     assert "Muted (volume at 80%)" in client._report(client._session.result)
     window = tech.TechApi(tmp_path / "settings.json", tmp_path / "reports")

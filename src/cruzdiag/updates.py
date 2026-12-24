@@ -1,11 +1,13 @@
-"""Updates that Windows already knows are missing. Technician only, Advanced level.
+"""Updates that Windows already knows are missing. Advanced level.
 
 It asks the Windows Update of this PC without connecting, so nothing is searched, downloaded or
-installed. The answer is as recent as the last search that Windows did.
+installed. The answer is as recent as the last search that Windows did. The Full scan also looks
+at which updates failed again and again. Their names may say which programs the person has, so
+they are only for the screen of the technician.
 """
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Step
+from cruzdiag.model import MODES, Check, Context, Step
 
 OLD = 30  # Days without a search. Windows does one almost every day.
 NEVER = 3650
@@ -29,6 +31,35 @@ try {
   if ($last) { $days = [int][math]::Floor(((Get-Date).ToUniversalTime() - $last).TotalDays) }
 } catch { }
 @{ updates = @($u); days = $days }""".replace("DEFINITIONS", DEFINITIONS)
+    + windows.TO_JSON
+)
+
+REPEATED = 2  # Failures of the same update that was not installed later.
+TOP = 5
+# 19 is an update that was installed and 20 one that failed; the place of its number changes.
+FAILED = (
+    r"""
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$filter = '*[System[Provider[@Name=''Microsoft-Windows-WindowsUpdateClient''] and
+  (EventID=19 or EventID=20) and TimeCreated[timediff(@SystemTime) <= MILLISECONDS]]]'
+$first = (Get-WinEvent -LogName System -Oldest -MaxEvents 1).TimeCreated
+$e = @()
+try { $e = Get-WinEvent -LogName System -FilterXPath $filter -MaxEvents 5000 } catch {
+  if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw }
+}
+$done = @{}
+$e | Where-Object { $_.Id -eq 19 } | ForEach-Object {
+  $id = "$($_.Properties[1].Value)"
+  if (-not $done[$id] -or $done[$id] -lt $_.TimeCreated) { $done[$id] = $_.TimeCreated }
+}
+$f = $e | Where-Object { $_.Id -eq 20 } | Group-Object { "$($_.Properties[2].Value)" } |
+  ForEach-Object {
+    $last = $_.Group[0]
+    @{ Name = "$($last.Properties[1].Value)"; Count = $_.Count
+      Fixed = [bool]($done[$_.Name] -and $done[$_.Name] -gt $last.TimeCreated) }
+  }
+@{ days = ((Get-Date) - $first).TotalDays; failed = @($f) }"""
     + windows.TO_JSON
 )
 
@@ -61,4 +92,49 @@ def check_updates(context: Context) -> Check:
     return Check("updates", "updates_known", status, values)
 
 
-STEP = Step("updates", check_updates, seconds=5, limit=65, cost="medium")
+STEP = Step("updates", check_updates, seconds=5, limit=65, cost="medium", level="advanced")
+
+
+def summarize_failures(raw: dict, days: int = MODES["full"]) -> dict:
+    fixed, pending = 0, []
+    for row in windows.rows(raw, "failed"):
+        name, count = row["Name"], row["Count"]
+        if not isinstance(name, str) or type(count) is not int or count < 1:
+            raise ValueError("Invalid update")
+        if type(row["Fixed"]) is not bool:
+            raise ValueError("Invalid state of an update")
+        if row["Fixed"]:
+            fixed += 1
+        else:
+            pending.append((name.strip(), count))
+    return {
+        "fixed": fixed,
+        "failed": sorted(pending, key=lambda update: (-update[1], update[0].casefold())),
+        "days": windows.reviewed(raw, days),
+    }
+
+
+def check_failures(context: Context) -> Check:
+    found = windows.read(
+        context,
+        "update_failures",
+        windows.period(FAILED, context.days),
+        lambda raw: summarize_failures(raw, context.days),
+    )
+    counts = [count for _, count in found["failed"]]
+    if not counts:
+        values = {"fixed": found["fixed"], "days": found["days"]}
+        return Check("update_failures", "failures_none", "ok", values)
+    status = "warning" if counts[0] >= REPEATED else "ok"
+    values = {"n": len(counts), "most": counts[0], "fixed": found["fixed"], "days": found["days"]}
+    return Check("update_failures", "failures_found", status, values)
+
+
+def failures(facts: dict) -> list[tuple[str, int]]:
+    """(name, times) of the updates that a scan already read, the most first."""
+    return windows.known(facts, "update_failures", "failed")[:TOP]
+
+
+FAILURES = Step(
+    "update_failures", check_failures, seconds=1, limit=25, level="advanced", mode="full"
+)

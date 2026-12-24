@@ -1,6 +1,6 @@
 # Fallos de programas
 
-- **Qué mide:** cuántas veces falló un programa o dejó de responder en los últimos 7 días.
+- **Qué mide:** cuántas veces falló un programa o dejó de responder en los últimos 7 días, o 30 en [modo Completo](modo-completo.md).
 - **Cómo lo mide:** lee el registro "Aplicación" de Windows con `Get-WinEvent`. Cuenta los eventos 1000 (el programa falló) y 1002 (dejó de responder), y los agrupa por programa.
 - **Por qué importa:** un fallo suelto puede pasar en cualquier equipo. Si se repite en el mismo programa, el problema suele estar en él.
 - **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (alrededor de 1 segundo). **Ediciones:** Cliente y Técnico, en "Programas que se cierran".
