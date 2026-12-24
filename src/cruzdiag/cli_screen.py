@@ -18,13 +18,16 @@ from cruzdiag import (
     crash,
     device,
     devices,
+    drivers,
     events,
     explain,
     firmware,
+    kernel,
     processes,
     scan,
     services,
     startup,
+    updates,
 )
 
 COLORS = {"ok": "green", "warning": "yellow", "critical": "red"}
@@ -153,6 +156,10 @@ class Screen:
 
     def show_cause(self, result: scan.ScanResult, found: explain.Explanation) -> None:
         """What to fix first, why it matters and how. The command is shown, never run."""
+        if found.conclusion:
+            self.say(f"\n{self.texts['root.conclusion']}", "bold")
+            for key in found.conclusion:
+                self.say(self.texts[f"verdict.{key}"])
         if found.unsettled:
             self.say(self.texts["root.unsettled"], "yellow")
         if not found.causes:
@@ -163,8 +170,16 @@ class Screen:
         root, *others = found.causes
         title = self.texts["root.title" if root.layer else "root.main"]
         self.say(f"\n{title}: {self.texts[f'{root.key}.title']}", "bold")
+        self.say(self.texts[f"confidence.{root.confidence}"], "dim")
         if root.unsure:
             self.say(self.texts["root.unsure"], "yellow")
+        self.say(f"\n{self.texts['root.evidence']}", "bold")
+        for seen in root.evidence:
+            data = self.texts[seen.data].format(**seen.values)
+            self.say(f"{self.texts[f'check.{seen.check}']}: {data}")
+        if root.related:
+            title = self.texts[f"{root.related}.title"]
+            self.say(self.texts["root.related"].format(title=title), "yellow")
         self.say(f"\n{self.texts['root.why']}", "bold")
         self.say(self.texts[f"{root.key}.why"])
         self.say(f"\n{self.texts['root.fix']}", "bold")
@@ -173,10 +188,24 @@ class Screen:
         self.say(f"\n{self.texts[f'{root.key}.command']}")
         self.say(f"    {root.command}", "cyan")
         if others:
-            checks = dict.fromkeys(self.texts[f"check.{other.check}"] for other in others)
-            names = ", ".join(checks)
-            self.say(f"\n{self.texts['root.also'].format(names=names)}", "yellow")
+            self.say(f"\n{self.texts['root.others']}", "bold")
+            grid = columns()
+            for other in others:
+                grid.add_row(
+                    Text(self.texts[f"status.{other.status}"], COLORS[other.status]),
+                    Text(self.texts[f"confidence.{other.confidence}"]),
+                    Text(self.texts[f"{other.key}.title"]),
+                )
+            Console().print(grid)
         self.note_mechanical(found)
+
+    def show_care(self, found: explain.Explanation) -> None:
+        """Advice of the Full mode, apart from the problems."""
+        if found.care:
+            self.say(f"\n{self.texts['root.care']}", "bold")
+            self.say(self.texts["root.care_note"], "dim")
+            for key, values in found.care:
+                self.say(f"- {self.texts[f'care.{key}'].format(**values)}")
 
     def note_mechanical(self, found: explain.Explanation) -> None:
         if found.mechanical:
@@ -224,6 +253,16 @@ class Screen:
         self.show_list("tech.devices", broken, "tech.devices_note")
         others = [(str(count), name) for name, count in events.unclassified(facts)]
         self.show_list("tech.events", others, "tech.events_note")
+        reported = [(str(count), name) for name, count in kernel.reports(facts)]
+        self.show_list("tech.reports", reported, "tech.reports_note")
+        failed = [(str(count), name) for name, count in updates.failures(facts)]
+        self.show_list("tech.updates", failed, "tech.updates_note")
+        old = [
+            (self.texts[f"tech.driver_{state}"], name or self.texts["tech.device_unknown"])
+            for name, state in drivers.names(facts)
+        ]
+        self.show_list("tech.drivers", old, "tech.drivers_note")
+        self.show_list("tech.cards", drivers.cards(facts))
         bios = [
             (maker or self.texts["check.bios"], version) for maker, version in firmware.bios(facts)
         ]

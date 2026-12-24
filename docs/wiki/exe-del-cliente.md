@@ -20,7 +20,7 @@ Solo lo que usa el Cliente. `exe/client.spec` tiene la lista de textos, pantalla
 
 `tests/test_build.py` construye el programa y mira su contenido. Falla si aparece:
 
-- un archivo o una pieza de CruzDiag que no está en la lista del Cliente, como la causa raíz, la ficha o los textos del Técnico;
+- un archivo o una pieza de CruzDiag que no está en la lista del Cliente, como la causa raíz, la conclusión, la ficha o los textos del Técnico;
 - una librería que no está en la lista, como Typer, Rich o dnspython.
 
 ## Al abrirlo

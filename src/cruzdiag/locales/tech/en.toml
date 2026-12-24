@@ -78,9 +78,19 @@ not_full = "Write the full path, for example D:\\Reports. Nothing was changed."
 folder_error = "That folder cannot be used: {reason}. Nothing was changed."
 both = "Choose only one: a new folder or the default one. Nothing was changed."
 not_saved = "The change could not be saved: {reason}"
+mode_help = "Quick, or Full to add more checks and look at the last 30 days. Without it, the one in the settings."
+reports = "Failure reports of Windows"
+reports_note = "Type, code and how many different ones. CruzDiag only classifies the codes that name a part; a healthy PC has some. This list is not saved in the report."
+updates = "Updates that failed"
+updates_note = "How many times each one failed. This list is not saved in the report."
+drivers = "Drivers to look at"
+drivers_note = "An old driver may work well. Change it only if that device fails, with the page of the PC maker. This list is not saved in the report."
+driver_unsigned = "Without a signature"
+driver_old = "More than 5 years old"
+cards = "Version of the graphics driver"
 
 [home]
-full_name = "Full diagnosis"
+full_name = "General diagnosis"
 title = "What is the user noticing?"
 menu = "Main menu"
 menu_home = "Home"
@@ -151,65 +161,6 @@ stopped = "You stopped the scan. The checks that are missing say \"Not tested\".
 needs_admin = "Some advanced checks need administrator permission. You can start anyway: those will say \"Skipped\"."
 restart_admin = "Restart as administrator"
 admin_declined = "Windows did not open CruzDiag as administrator. Nothing has changed, and you can still scan."
-
-# Checks of the Advanced level.
-[check]
-disk_health = "Disk health"
-events = "Important Windows errors"
-services = "Essential services"
-devices = "Devices with errors"
-updates = "Pending updates"
-antivirus = "Antivirus"
-firewall = "Firewall"
-bitlocker = "Disk encryption (BitLocker)"
-tpm = "TPM and Secure Boot"
-bios = "BIOS"
-
-[doing]
-disk_health = "Looking at the health of the disks…"
-events = "Looking for important errors in the Windows log…"
-services = "Looking at the services that Windows needs…"
-devices = "Looking for devices with errors…"
-updates = "Looking for pending updates, without connecting…"
-antivirus = "Looking at the antivirus…"
-firewall = "Looking at the firewall…"
-bitlocker = "Looking at the encryption of the disks…"
-tpm = "Looking at the TPM and Secure Boot…"
-bios = "Looking at the BIOS…"
-
-[data]
-disk_failing = "Disks that expect to fail: {n}"
-disk_degraded = "Disks with a health warning: {n}"
-disk_worn = "The most used disk is at {n}% of its expected life"
-disks_healthy = "No warnings. Disks checked: {n}"
-health_unknown = "The disks do not report their health"
-events_none = "None important. Unclassified: {other}. Days reviewed: {days}"
-events_found = "Disk: {disk}. Hardware: {hardware}. Blue screens: {blue}. Slow or cut disk: {slow}. Unexpected shutdowns: {off}. Unclassified: {other}. Days reviewed: {days}"
-services_fine = "All fine. Services checked: {n}"
-services_wrong = "Stopped: {stopped}. Turned off: {off}"
-devices_fine = "None. Turned off by someone: {off}"
-devices_wrong = "With an error: {n} (without a driver: {driver}). Turned off by someone: {off}"
-updates_known = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. Days since the last search: {days}"
-updates_no_date = "Windows: {n}. Drivers: {drivers}. Optional: {optional}. The date of the last search is not known"
-antivirus_active = "An antivirus from another maker is active"
-antivirus_outdated = "Active, but its definitions are out of date"
-antivirus_none = "None is active"
-antivirus_paused = "Real-time protection is turned off"
-defender_days = "Microsoft Defender is active. Days since its last definitions: {days}"
-firewall_on = "On for every type of network"
-firewall_off = "Turned off in {off} of {total} types of network"
-firewall_stopped = "The Windows firewall is stopped"
-firewall_other = "A firewall from another maker is active"
-bitlocker_drives = "Drives protected: {on}. Not protected: {off}. Protection suspended: {paused}. Unknown: {unknown}"
-tpm_secure = "TPM {major}.{minor}. Secure Boot: on"
-tpm_open = "TPM {major}.{minor}. Secure Boot: off or not available"
-no_tpm_secure = "TPM: off or not available. Secure Boot: on"
-no_tpm_open = "TPM: off or not available. Secure Boot: off or not available"
-tpm_error_secure = "TPM with an error (code {code}). Secure Boot: on"
-tpm_error_open = "TPM with an error (code {code}). Secure Boot: off or not available"
-bios_date = "Date (year-month-day): {year}-{month:02}-{day:02}"
-bios_no_date = "Its date is not known"
-needs_admin = "Needs CruzDiag open as administrator"
 
 [device]
 title = "Device info"
@@ -288,7 +239,6 @@ reset_no = "Keep mine"
 [root]
 title = "Root cause"
 main = "Main problem"
-also = "Also worth checking: {names}."
 mechanical = "Windows is on a mechanical disk (HDD). It is not a fault, but it makes the PC slow. Moving Windows to an SSD is usually the biggest improvement."
 why = "Why it matters"
 fix = "How to fix it"
@@ -300,13 +250,20 @@ stopped_early = "The scan ended early, so a \"Warning\" is not enough to name a 
 others = "Other problems"
 startup = "Programs that start with Windows: {n}"
 unsettled = "The router does not reply to the test. Some routers work but ignore it, and \"Internet by IP\" did not say which one it is. Scan both again."
-none_manual = "The checks that were done found no problems. If something still fails, run the full diagnosis or choose the symptom."
+none_manual = "The checks that were done found no problems. If something still fails, run the general diagnosis or choose the symptom."
 none_full = "If something still fails, scan again while it happens. This scan does not detect overheating."
 none_slow_pc = "If the PC is still slow, scan again while it is slow. This scan does not detect overheating or a single slow program."
 none_apps_closing = "Windows recorded no repeated failures, and there is enough memory and space. If a program still closes, look for its own error message, and scan again right after it happens."
 none_no_audio = "Windows is sending sound to the output shown above, and it is not muted. If nothing is heard, choose another output, check the cable and the power of the speakers, and look for the program in the volume mixer."
 none_low_disk = "There is enough space. If Windows still warns, check whether it means an external or a network drive."
 none_no_internet = "If the problem continues, try another browser, and another device on the same network."
+times = "{n} in the last {days} days"
+dated = "{n} in the last {days} days. Days since the first: {first}. Days since the last: {last}"
+evidence = "What was seen"
+related = "It may come from this other problem, so look at that one first: {title}."
+conclusion = "Conclusion"
+care = "To prevent problems"
+care_note = "None of this is a problem today."
 
 [no_adapter]
 title = "Windows does not find a network adapter"
@@ -621,7 +578,7 @@ command = "To see what is pending, open Windows Update with:"
 
 [closings]
 title = "The same program fails again and again"
-why = "Three failures or more in a few days are not normal, and unsaved work can be lost."
+why = "Three failures or more of the same program are not normal, and unsaved work can be lost."
 steps = """
 Look below at which program fails the most, and update it.
 If it goes on, turn off its add-ons or extensions. Then repair or reinstall it, after saving its data.
@@ -692,3 +649,102 @@ Click the speaker icon, next to the clock. Remove the mute and raise the volume.
 Check also the mute key of the keyboard, and the volume of the speakers or headphones.
 If it mutes itself again, look at which program or device does it."""
 command = "To see the volume and the output, open the sound settings with:"
+
+[confidence]
+confirmed = "Confirmed"
+probable = "Probable"
+to_watch = "To watch"
+
+[verdict]
+copy_now = "Copy your data now, before anything else. The disk may fail."
+physical = "It looks like a physical fault. Reinstalling Windows would probably not fix it."
+fixable = "It seems to have a fix without reinstalling Windows."
+fine = "No problems were found."
+partial = "No problems were found, but some checks could not be done."
+incomplete = "The scan did not finish, so there is no conclusion yet."
+
+[care]
+backup = "Keep a recent copy of the important files outside this PC."
+battery = "The battery holds {n}% of what it held when new. Plan its replacement if it lasts too little."
+graphics = "The graphics driver is {months} months old. Look for a newer one on the page of the PC maker."
+drivers = "Drivers more than 5 years old: {n}. Change them only if that device fails."
+updates = "Windows Update offers optional updates or drivers: {n}. Look at whether any is for a device that fails."
+startup = "Programs that start with Windows: {n}. Turn off the ones that are not needed."
+temporary = "There are at least {n} GB of temporary files. They can be cleaned in Settings, Storage."
+
+[kernel_graphics]
+title = "The graphics stopped answering more than once"
+why = "The screen can freeze or go black for a moment, and games or videos can close."
+steps = """
+Install the driver of the graphics card from the page of the PC maker or of the card maker.
+Take off any overclocking of the card, and check that its fans turn and that there is no dust.
+If it is a desktop PC, turn it off and check that the card and its power cables are well connected.
+If it goes on with the new driver, try another card or ask for a technical check."""
+command = "To see the driver, open Device Manager and look at Display adapters:"
+
+[graphics]
+title = "The graphics card does not work with its own driver"
+why = "Windows shows the picture, but games, video and more than one screen can be slow or fail."
+steps = """
+In Device Manager, open Display adapters and look at whether there is a warning sign.
+Install the driver from the page of the PC maker or of the card maker. Do not use programs that offer every driver.
+Restart the PC and scan again.
+If the error is still there, the card may be badly connected or damaged."""
+command = "To see the card, open Device Manager with:"
+
+[drivers]
+title = "There are drivers without a signature"
+why = "Windows cannot tell who made them. They can cause blue screens, and some malicious programs use them."
+steps = """
+Look below at which devices they are.
+Install the driver from the page of the PC maker, which is signed.
+If it is from a program that is no longer used, uninstall that program.
+If nobody knows where it came from, scan the PC with the antivirus."""
+command = "To see the signature of each driver, run this. It only shows a list:"
+
+[update_failures]
+title = "The same update fails again and again"
+why = "While it is not installed, its fixes are missing, and the PC can restart or slow down trying."
+steps = """
+Look below at which update it is, and write down its error code in the history.
+Check that there are at least 20 GB free, restart the PC and try again.
+Disconnect USB devices that are not needed, and pause an antivirus from another maker while it installs.
+If it is a program from the Store, update it from there. If it still fails, look for its code on the Microsoft page."""
+command = "To see the history of updates, run:"
+
+[battery]
+title = "The battery is worn out"
+why = "It lasts much less than when it was new, and the PC can turn off without notice."
+steps = """
+If it is swollen, or the case or the touchpad is lifted, stop using it and do not charge it.
+Save work often, and use the PC plugged in when possible.
+Replace the battery with one from the PC maker."""
+command = "To see its history, run this. It creates a file and says where it is:"
+
+[power_plan]
+title = "Windows is saving power"
+why = "This plan makes the processor slower so that the battery lasts longer. The PC can feel slow."
+steps = """
+Ask if someone chose it on purpose.
+In Power Options, choose Balanced.
+Scan again and check whether the PC still feels slow."""
+command = "To open Power Options, run:"
+
+[committed]
+title = "The programs have reserved almost all the memory"
+why = "When it runs out, programs close by themselves, even if there seems to be free memory."
+steps = """
+Close the programs that are not used, and look at whether one of them keeps growing.
+Restart the PC and scan again.
+In Performance Options, Advanced, Virtual memory, check that Windows manages the size automatically.
+If it happens in normal use, the PC needs more memory."""
+command = "To open Performance Options, run:"
+
+[stability]
+title = "Windows has been unstable"
+why = "Windows takes points off for each failure of a program, a driver or the system."
+steps = """
+In Reliability Monitor, look at which days have a red mark and what failed.
+Look at what was installed just before the first one, and update it or uninstall it.
+Fix first the other problems of this scan. The points go up by themselves after some days without failures."""
+command = "To see each failure with its date, open Reliability Monitor with:"

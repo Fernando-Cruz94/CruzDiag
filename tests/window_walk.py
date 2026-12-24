@@ -152,7 +152,7 @@ class Walk:
         gate.clear()
         self.js("go('choose')")
         self.click(f"[value={symptom}]")
-        self.press("start", "scanning")
+        self.press("begin", "scanning")
 
     def first_run(self) -> None:
         self.until("typeof S !== 'undefined' && S.screen === 'first'")
@@ -177,6 +177,24 @@ class Walk:
         self.click("[name=names]")
         self.until("!S.result.identity.hidden && !document.querySelector('[name=names]').checked")
 
+    def full_mode(self) -> None:
+        """The permission is explained, Windows says no, and the scan goes on without it."""
+        gate.clear()
+        self.js("go('choose')")
+        self.click("[value=full]")
+        self.until("S.mode === 'full' && document.querySelector('[value=full]').checked")
+        self.see("choose_full", "choose")
+        self.press("begin", "permission")
+        self.click("[data-do=allow]")
+        self.until("document.querySelector('.msg').textContent !== ''")
+        self.see("declined", "permission")
+        self.press("start", "scanning")
+        gate.set()
+        self.see("done_full", "done")
+        self.js("go('choose')")
+        self.click("[value=quick]")
+        self.until("S.mode === 'quick'")
+
     def every_screen(self) -> None:
         self.js("go('choose')")
         self.press("settings", "settings")
@@ -190,6 +208,7 @@ class Walk:
         self.names("preview")
         self.press("email", "email")
         self.press("fallback", "fallback")
+        self.full_mode()
         self.scan("no_internet")
         self.press("cancel", "incomplete")
         self.scan("no_internet")
@@ -258,7 +277,7 @@ class TechWalk(Walk):
         """Symptom, by hand and search. What happened is written for the test."""
         self.press("scan", "scan")
         facts = {"empty": self.js("document.querySelector('[data-do=start]').disabled")}
-        self.click("[value=full]")
+        self.click("[name=symptom][value=full]")
         facts["symptom"] = self.picked()
         self.click("[value=router]")
         facts["without_router"] = self.picked()
@@ -282,11 +301,16 @@ class TechWalk(Walk):
     def levels(self) -> None:
         """Advanced without the permission, and back to Basic."""
         self.press("scan", "scan")
-        self.click("[value=full]")
+        self.click("[name=symptom][value=full]")
         self.click("[name=level][value=advanced]")
         self.until("S.home.level === 'advanced' && S.picks.has('disk_health')")
         facts = {"advanced": self.picked()}
         self.see("advanced", "scan")
+        self.click("[name=mode][value=full]")
+        self.until("S.home.mode === 'full' && S.picks.has('battery') && S.picks.has('drivers')")
+        self.see("full_mode", "scan")
+        self.click("[name=mode][value=quick]")
+        self.until("S.home.mode === 'quick' && !S.picks.has('battery')")
         self.click("[data-do=restartAsAdmin]")
         self.message()
         self.see("declined", "scan")
@@ -305,7 +329,7 @@ class TechWalk(Walk):
         gate.clear()
         asking.clear()
         self.press("scan", "scan")
-        self.click("[value=full]")
+        self.click("[name=symptom][value=full]")
         self.click("[data-do=start]")
         self.until(f"S.screen === 'scanning' && S.progress.checks.length === {WAIT_FROM}")
 
@@ -358,6 +382,14 @@ class TechWalk(Walk):
             self.click(f"[value={symptom}]")
             self.click("[data-do=start]")
             self.explained(name)
+        self.api.set_mode("full")
+        self.press("home", "home", "home")
+        self.press("scan", "scan")
+        self.click("[value=low_disk]")
+        self.click("[data-do=start]")
+        self.explained("full_results")
+        self.api.set_mode("quick")
+        self.press("home", "home", "home")
         self.press("scan", "scan")
         self.click("[value=slow_pc]")
         self.click("[data-do=start]")
@@ -521,6 +553,22 @@ def tech_window(folder: Path) -> webview.Window:
         device.Fact("check.windows_disk", "data.windows_no_answer", status="skipped"),
         device.Fact("device.restart", "", {"days": 123}),
     ]
+    tech.ADDED_FULL = {"low_disk": ("battery", "stability", "graphics")}
+    history = {
+        "battery": ("battery_health", "warning", {"n": 41}),
+        "graphics": ("graphics_fine", "ok", {"n": 1, "months": 36}),
+        "stability": (
+            "stability_points",
+            "warning",
+            {"n": 3, "tenth": 2, "low": 1, "low_tenth": 0, "days": 30},
+        ),
+    }
+    tech.HISTORY = tuple(
+        replace(s, run=lambda context, s=s: Check(s.name, *history[s.name]))
+        if s.name in history
+        else s
+        for s in tech.HISTORY
+    )
     tech.FULL = tuple(invented(step, n) for n, step in enumerate(tech.FULL))
     sheet = [
         *names,
@@ -558,7 +606,8 @@ def tech_window(folder: Path) -> webview.Window:
         ("device.windows", (Step("updates", slow, 5, 30),)),
     )
     tech.device.read = read
-    tech.admin.is_admin = tech.admin.open_again = lambda: False
+    tech.admin.is_admin = lambda: False
+    tech.admin.open_again = lambda code: False
     tech.ask_folder = lambda start: str(folder / "chosen")
     api = tech.TechApi(folder / "settings.json", folder / "reports")
     api._settings.test_sites = [SITE]
@@ -566,6 +615,12 @@ def tech_window(folder: Path) -> webview.Window:
 
 
 def client_window(folder: Path) -> webview.Window:
+    app.admin.is_admin = lambda: False
+    app.admin.open_again = lambda code, options: False
+    app.full.EVERY = (
+        step("memory", "memory_use", "warning", n=86, free=1, size=8),
+        step("disk_health", "needs_admin", "skipped"),
+    )
     return app.create_window(app.Api(folder / "settings.json", folder / "reports"))
 
 

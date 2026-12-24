@@ -78,9 +78,19 @@ not_full = "Escribe la ruta completa, por ejemplo D:\\Informes. No se cambió na
 folder_error = "No se puede usar esa carpeta: {reason}. No se cambió nada."
 both = "Elige solo una: una carpeta nueva o la predeterminada. No se cambió nada."
 not_saved = "No se pudo guardar el cambio: {reason}"
+mode_help = "Rápido (quick), o Completo (full) para añadir revisiones y mirar los últimos 30 días. Sin esta opción se usa el de los ajustes."
+reports = "Informes de fallo de Windows"
+reports_note = "Tipo, código y cuántos distintos. CruzDiag solo clasifica los códigos que señalan una pieza; un equipo sano tiene algunos. Esta lista no se guarda en el informe."
+updates = "Actualizaciones que fallaron"
+updates_note = "Cuántas veces falló cada una. Esta lista no se guarda en el informe."
+drivers = "Drivers para mirar"
+drivers_note = "Un driver antiguo puede funcionar bien. Cámbialo solo si ese dispositivo falla, con la página del fabricante del equipo. Esta lista no se guarda en el informe."
+driver_unsigned = "Sin firma"
+driver_old = "Más de 5 años"
+cards = "Versión del driver gráfico"
 
 [home]
-full_name = "Diagnóstico completo"
+full_name = "Diagnóstico general"
 title = "¿Qué nota el usuario?"
 menu = "Menú principal"
 menu_home = "Inicio"
@@ -151,65 +161,6 @@ stopped = "Detuviste el escaneo. Las revisiones que faltan dicen \"No probada\".
 needs_admin = "Algunas revisiones avanzadas necesitan permiso de administrador. Puedes empezar igual: esas saldrán como \"Omitida\"."
 restart_admin = "Reiniciar como administrador"
 admin_declined = "Windows no abrió CruzDiag como administrador. Nada ha cambiado y puedes escanear igual."
-
-# Checks of the Advanced level.
-[check]
-disk_health = "Salud de los discos"
-events = "Errores importantes de Windows"
-services = "Servicios esenciales"
-devices = "Dispositivos con error"
-updates = "Actualizaciones pendientes"
-antivirus = "Antivirus"
-firewall = "Firewall"
-bitlocker = "Cifrado del disco (BitLocker)"
-tpm = "TPM y Secure Boot"
-bios = "BIOS"
-
-[doing]
-disk_health = "Mirando la salud de los discos…"
-events = "Buscando errores importantes en el registro de Windows…"
-services = "Mirando los servicios que Windows necesita…"
-devices = "Buscando dispositivos con error…"
-updates = "Buscando actualizaciones pendientes, sin conectarse…"
-antivirus = "Mirando el antivirus…"
-firewall = "Mirando el firewall…"
-bitlocker = "Mirando el cifrado de los discos…"
-tpm = "Mirando el TPM y Secure Boot…"
-bios = "Mirando la BIOS…"
-
-[data]
-disk_failing = "Discos que avisan de que van a fallar: {n}"
-disk_degraded = "Discos con un aviso de salud: {n}"
-disk_worn = "El disco más usado va por el {n} % de su vida prevista"
-disks_healthy = "Sin avisos. Discos revisados: {n}"
-health_unknown = "Los discos no informan de su salud"
-events_none = "Ninguno importante. Sin clasificar: {other}. Días revisados: {days}"
-events_found = "Disco: {disk}. Hardware: {hardware}. Pantallas azules: {blue}. Disco lento o cortado: {slow}. Apagados inesperados: {off}. Sin clasificar: {other}. Días revisados: {days}"
-services_fine = "Todos bien. Servicios revisados: {n}"
-services_wrong = "Detenidos: {stopped}. Desactivados: {off}"
-devices_fine = "Ninguno. Desactivados por alguien: {off}"
-devices_wrong = "Con error: {n} (sin driver: {driver}). Desactivados por alguien: {off}"
-updates_known = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. Días desde la última búsqueda: {days}"
-updates_no_date = "Windows: {n}. Drivers: {drivers}. Opcionales: {optional}. No se sabe la fecha de la última búsqueda"
-antivirus_active = "Hay un antivirus de otro fabricante activo"
-antivirus_outdated = "Activo, pero con las definiciones atrasadas"
-antivirus_none = "No hay ninguno activo"
-antivirus_paused = "La protección en tiempo real está desactivada"
-defender_days = "Microsoft Defender está activo. Días desde sus últimas definiciones: {days}"
-firewall_on = "Activado en todos los tipos de red"
-firewall_off = "Desactivado en {off} de {total} tipos de red"
-firewall_stopped = "El firewall de Windows está detenido"
-firewall_other = "Hay un firewall de otro fabricante activo"
-bitlocker_drives = "Unidades protegidas: {on}. Sin proteger: {off}. Con la protección suspendida: {paused}. Sin datos: {unknown}"
-tpm_secure = "TPM {major}.{minor}. Secure Boot: activado"
-tpm_open = "TPM {major}.{minor}. Secure Boot: desactivado o no disponible"
-no_tpm_secure = "TPM: desactivado o no disponible. Secure Boot: activado"
-no_tpm_open = "TPM: desactivado o no disponible. Secure Boot: desactivado o no disponible"
-tpm_error_secure = "TPM con un error (código {code}). Secure Boot: activado"
-tpm_error_open = "TPM con un error (código {code}). Secure Boot: desactivado o no disponible"
-bios_date = "Fecha (año-mes-día): {year}-{month:02}-{day:02}"
-bios_no_date = "No se sabe su fecha"
-needs_admin = "Necesita abrir CruzDiag como administrador"
 
 [device]
 title = "Ficha del equipo"
@@ -288,7 +239,6 @@ reset_no = "Dejar los míos"
 [root]
 title = "Causa raíz"
 main = "Problema principal"
-also = "También conviene revisar: {names}."
 mechanical = "Windows está en un disco mecánico (HDD). No es una falla, pero hace lento al equipo. Pasar Windows a un SSD suele ser la mejora más grande."
 why = "Por qué importa"
 fix = "Cómo arreglarlo"
@@ -300,13 +250,20 @@ stopped_early = "El escaneo terminó antes de tiempo, así que una \"Atención\"
 others = "Otros problemas"
 startup = "Programas que arrancan con Windows: {n}"
 unsettled = "El router no responde a la prueba. Algunos funcionan pero la ignoran, y \"Internet por IP\" no pudo aclararlo. Revisa otra vez las dos."
-none_manual = "Las revisiones que se hicieron no encontraron problemas. Si algo sigue fallando, haz el diagnóstico completo o elige el síntoma."
+none_manual = "Las revisiones que se hicieron no encontraron problemas. Si algo sigue fallando, haz el diagnóstico general o elige el síntoma."
 none_full = "Si algo sigue fallando, escanea otra vez mientras ocurre. Esta revisión no detecta el exceso de calor."
 none_slow_pc = "Si el equipo sigue lento, revisa otra vez mientras va lento. Esta revisión no detecta el exceso de calor ni un solo programa lento."
 none_apps_closing = "Windows no anotó fallos repetidos, y hay memoria y espacio suficientes. Si un programa se sigue cerrando, busca su propio mensaje de error y revisa otra vez justo después de que ocurra."
 none_no_audio = "Windows envía el sonido a la salida que aparece arriba y no está en silencio. Si no se oye nada, elige otra salida, revisa el cable y la corriente de los altavoces, y busca el programa en el mezclador de volumen."
 none_low_disk = "Hay espacio suficiente. Si Windows sigue avisando, mira si se refiere a un disco externo o de red."
 none_no_internet = "Si el problema sigue, prueba con otro navegador y con otro equipo en la misma red."
+times = "{n} en los últimos {days} días"
+dated = "{n} en los últimos {days} días. Días desde el primero: {first}. Días desde el último: {last}"
+evidence = "Qué se vio"
+related = "Puede venir de este otro problema, así que mira ese primero: {title}."
+conclusion = "Conclusión"
+care = "Para prevenir problemas"
+care_note = "Nada de esto es un problema hoy."
 
 [no_adapter]
 title = "Windows no encuentra un adaptador de red"
@@ -621,7 +578,7 @@ command = "Para ver qué está pendiente, abre Windows Update con:"
 
 [closings]
 title = "El mismo programa falla una y otra vez"
-why = "Tres fallos o más en pocos días no son normales, y se puede perder el trabajo sin guardar."
+why = "Tres fallos o más del mismo programa no son normales, y se puede perder el trabajo sin guardar."
 steps = """
 Mira abajo qué programa falla más y actualízalo.
 Si sigue igual, desactiva sus complementos o extensiones. Después repáralo o reinstálalo, guardando antes sus datos.
@@ -692,3 +649,102 @@ Haz clic en el icono del altavoz, junto al reloj. Quita el silencio y sube el vo
 Revisa también la tecla de silencio del teclado y el volumen de los altavoces o audífonos.
 Si se vuelve a silenciar solo, mira qué programa o dispositivo lo hace."""
 command = "Para ver el volumen y la salida, abre los ajustes de sonido con:"
+
+[confidence]
+confirmed = "Confirmado"
+probable = "Probable"
+to_watch = "A vigilar"
+
+[verdict]
+copy_now = "Copia tus datos ya, antes de nada. El disco puede fallar."
+physical = "Parece un fallo físico. Formatear probablemente no lo arreglaría."
+fixable = "Parece tener arreglo sin formatear."
+fine = "No se encontraron problemas."
+partial = "No se encontraron problemas, pero algunas revisiones no se pudieron hacer."
+incomplete = "La revisión no terminó, así que todavía no hay conclusión."
+
+[care]
+backup = "Guarda una copia reciente de los archivos importantes fuera de este equipo."
+battery = "La batería conserva el {n} % de lo que tenía de nueva. Planea cambiarla si dura muy poco."
+graphics = "El driver gráfico tiene {months} meses. Busca uno más nuevo en la página del fabricante del equipo."
+drivers = "Drivers con más de 5 años: {n}. Cámbialos solo si ese dispositivo falla."
+updates = "Windows Update ofrece actualizaciones opcionales o drivers: {n}. Mira si alguna es de un dispositivo que falla."
+startup = "Programas que arrancan con Windows: {n}. Desactiva los que no hagan falta."
+temporary = "Hay al menos {n} GB de archivos temporales. Se pueden limpiar en Configuración, Almacenamiento."
+
+[kernel_graphics]
+title = "Los gráficos dejaron de responder más de una vez"
+why = "La pantalla puede congelarse o quedar en negro un momento, y los juegos o videos pueden cerrarse."
+steps = """
+Instala el driver de la tarjeta gráfica desde la página del fabricante del equipo o de la tarjeta.
+Quita el overclocking de la tarjeta, y revisa que sus ventiladores giren y que no haya polvo.
+Si es un equipo de escritorio, apágalo y revisa que la tarjeta y sus cables de corriente estén bien conectados.
+Si sigue con el driver nuevo, prueba otra tarjeta o pide una revisión técnica."""
+command = "Para ver el driver, abre el Administrador de dispositivos y mira Adaptadores de pantalla:"
+
+[graphics]
+title = "La tarjeta gráfica no funciona con su propio driver"
+why = "Windows muestra la imagen, pero los juegos, el video y usar varias pantallas pueden ir lentos o fallar."
+steps = """
+En el Administrador de dispositivos, abre Adaptadores de pantalla y mira si hay una señal de aviso.
+Instala el driver desde la página del fabricante del equipo o de la tarjeta. No uses programas que ofrecen todos los drivers.
+Reinicia el equipo y revisa otra vez.
+Si el error sigue, la tarjeta puede estar mal conectada o dañada."""
+command = "Para ver la tarjeta, abre el Administrador de dispositivos con:"
+
+[drivers]
+title = "Hay drivers sin firma"
+why = "Windows no puede saber quién los hizo. Pueden causar pantallas azules, y algunos programas maliciosos los usan."
+steps = """
+Mira abajo de qué dispositivos son.
+Instala el driver desde la página del fabricante del equipo, que sí está firmado.
+Si es de un programa que ya no se usa, desinstala ese programa.
+Si nadie sabe de dónde salió, revisa el equipo con el antivirus."""
+command = "Para ver la firma de cada driver, ejecuta esto. Solo muestra una lista:"
+
+[update_failures]
+title = "La misma actualización falla una y otra vez"
+why = "Mientras no se instala, faltan sus arreglos, y el equipo puede reiniciarse o ir lento intentándolo."
+steps = """
+Mira abajo qué actualización es, y anota su código de error en el historial.
+Comprueba que haya al menos 20 GB libres, reinicia el equipo e inténtalo otra vez.
+Desconecta los USB que no hagan falta, y pausa el antivirus de otra marca mientras se instala.
+Si es un programa de la Store, actualízalo desde ahí. Si sigue fallando, busca su código en la página de Microsoft."""
+command = "Para ver el historial de actualizaciones, ejecuta:"
+
+[battery]
+title = "La batería está gastada"
+why = "Dura mucho menos que cuando era nueva, y el equipo puede apagarse sin aviso."
+steps = """
+Si está hinchada, o la carcasa o el panel táctil se levantan, deja de usarla y no la cargues.
+Guarda el trabajo a menudo, y usa el equipo enchufado cuando puedas.
+Cambia la batería por una del fabricante del equipo."""
+command = "Para ver su historial, ejecuta esto. Crea un archivo y dice dónde está:"
+
+[power_plan]
+title = "Windows está ahorrando energía"
+why = "Este plan frena el procesador para que la batería dure más. El equipo puede sentirse lento."
+steps = """
+Pregunta si alguien lo eligió a propósito.
+En Opciones de energía, elige Equilibrado.
+Revisa otra vez y comprueba si el equipo sigue lento."""
+command = "Para abrir Opciones de energía, ejecuta:"
+
+[committed]
+title = "Los programas han reservado casi toda la memoria"
+why = "Cuando se acaba, los programas se cierran solos, aunque parezca que queda memoria libre."
+steps = """
+Cierra los programas que no se usan, y mira si alguno no deja de crecer.
+Reinicia el equipo y revisa otra vez.
+En Opciones de rendimiento, Opciones avanzadas, Memoria virtual, comprueba que Windows administre el tamaño automáticamente.
+Si pasa con el uso normal, el equipo necesita más memoria."""
+command = "Para abrir Opciones de rendimiento, ejecuta:"
+
+[stability]
+title = "Windows ha sido inestable"
+why = "Windows quita puntos por cada fallo de un programa, un driver o el sistema."
+steps = """
+En el Monitor de confiabilidad, mira qué días tienen una marca roja y qué falló.
+Mira qué se instaló justo antes del primero, y actualízalo o desinstálalo.
+Arregla primero los otros problemas de esta revisión. Los puntos suben solos tras unos días sin fallos."""
+command = "Para ver cada fallo con su fecha, abre el Monitor de confiabilidad con:"

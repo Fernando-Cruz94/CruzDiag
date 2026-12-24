@@ -1,4 +1,4 @@
-"""Antivirus, firewall and disk encryption. Technician only, Advanced level. It only reads.
+"""Antivirus, firewall and disk encryption. Advanced level. It only reads.
 
 None of them needs an administrator, and nothing is turned on or off.
 """
@@ -177,7 +177,7 @@ def check_bitlocker(context: Context) -> Check:
 
 
 STEPS = (
-    Step("antivirus", check_antivirus, seconds=1.5, limit=25),
-    Step("firewall", check_firewall, seconds=2, limit=25),
-    Step("bitlocker", check_bitlocker, seconds=1.5, limit=25),
+    Step("antivirus", check_antivirus, seconds=1.5, limit=25, level="advanced"),
+    Step("firewall", check_firewall, seconds=2, limit=25, level="advanced"),
+    Step("bitlocker", check_bitlocker, seconds=1.5, limit=25, level="advanced"),
 )

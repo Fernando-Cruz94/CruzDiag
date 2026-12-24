@@ -24,6 +24,10 @@ SCREENS = {
         "done_hidden",
         "email",
         "fallback",
+        "choose_full",
+        "permission",
+        "declined",
+        "done_full",
         "incomplete",
         "failure",
     },
@@ -41,6 +45,7 @@ SCREENS = {
         "by_hand",
         "no_match",
         "advanced",
+        "full_mode",
         "declined",
         "scanning",
         "confirm",
@@ -51,6 +56,7 @@ SCREENS = {
         "opened_parts",
         "own_site",
         "clean",
+        "full_results",
         "check_failed",
         "problem",
         "back",
@@ -135,7 +141,7 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
-    stayed |= {"advanced", "declined", "no_names"}
+    stayed |= {"advanced", "full_mode", "choose_full", "declined", "no_names"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -193,10 +199,10 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "without_router": [*pc, *network[:2]],
             "by_hand": [name for name in pc if name != "memory"] + network[:5],
             "radios": 0,
-            "found": ["memory"],
+            "found": ["committed", "memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 28,  # The advanced ones are in the list, but turned off.
+            "cleared": 37,  # The advanced ones are in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
 
@@ -265,6 +271,29 @@ def test_technician_results_explain_each_problem(walk):
         }.get(view["name"])
         if expected is not None:
             assert {key for key, found in shown.items() if found} == expected, view["name"]
+
+
+def test_technician_full_mode_has_a_conclusion_and_prevention(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client never sees a conclusion")
+    keys = ("root.conclusion", "verdict.fixable", "root.care", "care.backup", "root.evidence")
+    keys += ("battery.title", "confidence.confirmed", "stability.title")
+    for view in views(walk, "full_results"):
+        texts = i18n.load(view["language"], technician=True)
+        assert not [key for key in keys if texts[key] not in view["text"]]
+    for view in views(walk, "results", "clean"):
+        texts = i18n.load(view["language"], technician=True)
+        assert texts["root.conclusion"] not in view["text"]
+
+
+def test_the_client_explains_the_permission_and_can_go_on_without_it(walk):
+    if walk["edition"] != "client":
+        pytest.skip("The technician restarts from the list of checks")
+    for view in views(walk, "permission", "declined", "done_full"):
+        texts = i18n.load(view["language"])
+        declined = texts["permission.declined"] in view["text"]
+        assert declined == (view["name"] == "declined")
+        assert (texts["done.title_full"] in view["text"]) == (view["name"] == "done_full")
 
 
 def test_technician_sees_other_servers_sites_and_programs(walk):

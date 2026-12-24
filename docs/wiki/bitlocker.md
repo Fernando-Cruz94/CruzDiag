@@ -3,7 +3,7 @@
 - **Qué mide:** cuántas unidades están protegidas con BitLocker.
 - **Cómo lo mide:** lee el mismo dato que usa el Explorador de archivos para dibujar el candado. No cifra, no descifra y no lee la clave.
 - **Por qué importa:** si roban el equipo, el cifrado evita que lean los archivos. También conviene saberlo antes de una reparación, porque puede hacer falta la clave de recuperación.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 2 segundos). **Edición:** solo Técnico, en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 2 segundos). **Ediciones:** Técnico, en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

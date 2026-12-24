@@ -1,4 +1,4 @@
-"""Important errors that Windows wrote in its System log. Technician only, Advanced level.
+"""Important errors that Windows wrote in its System log. Advanced level.
 
 A healthy PC has many errors that mean nothing, so a short catalog says which ones matter. The
 others are counted as unclassified and never hidden. The text of an event is not read, because
@@ -6,9 +6,8 @@ it may have names or paths: only its source, its number and how many there are.
 """
 
 from cruzdiag import windows
-from cruzdiag.model import Check, Context, Step
+from cruzdiag.model import MODES, Check, Context, Step
 
-DAYS = 7
 TOP = 5
 POWER = "microsoft-windows-kernel-power"
 # The same number means other things in another source, so both are needed.
@@ -45,6 +44,7 @@ $ProgressPreference = 'SilentlyContinue'
 $filter = '*[System[(Level=1 or Level=2 or
   (Level=3 and (EventID=51 or EventID=52 or EventID=129 or EventID=153))) and
   TimeCreated[timediff(@SystemTime) <= MILLISECONDS]]]'
+$now = Get-Date
 $first = (Get-WinEvent -LogName System -Oldest -MaxEvents 1).TimeCreated
 $e = @()
 try { $e = Get-WinEvent -LogName System -FilterXPath $filter -MaxEvents 5000 } catch {
@@ -52,15 +52,15 @@ try { $e = Get-WinEvent -LogName System -FilterXPath $filter -MaxEvents 5000 } c
 }
 $g = $e | Group-Object ProviderName, Id, Level | ForEach-Object {
   $one = $_.Group[0]
-  @{ Source = $one.ProviderName; Id = $one.Id; Level = [int]$one.Level; Count = $_.Count }
+  @{ Source = $one.ProviderName; Id = $one.Id; Level = [int]$one.Level; Count = $_.Count
+    Last = [int][math]::Floor([math]::Max(0, ($now - $one.TimeCreated).TotalDays))
+    First = [int][math]::Floor([math]::Max(0, ($now - $_.Group[-1].TimeCreated).TotalDays)) }
 }
 $b = @($e | Where-Object {
   $_.Id -eq 41 -and $_.ProviderName -eq 'Microsoft-Windows-Kernel-Power' -and
   $_.Properties.Count -and $_.Properties[0].Value -ne 0
 }).Count
-@{ days = ((Get-Date) - $first).TotalDays; blue = $b; groups = @($g) }""".replace(
-        "MILLISECONDS", str(DAYS * 24 * 60 * 60 * 1000)
-    )
+@{ days = ($now - $first).TotalDays; blue = $b; groups = @($g) }"""
     + windows.TO_JSON
 )
 
@@ -75,27 +75,34 @@ def _kind(source: str, number: int, level: int) -> str | None:
     return CATALOG.get((source, number)) or ("other" if level < 3 else None)
 
 
-def summarize(raw: dict) -> dict:
+def summarize(raw: dict, days: int = MODES["quick"]) -> dict:
     counts = dict.fromkeys(("disk", "hardware", "blue", "power", "closed", "slow", "other"), 0)
     others: dict[str, int] = {}
+    when: dict[str, tuple[int, int]] = {}  # Days since the first one and since the last one.
     for row in windows.rows(raw, "groups"):
-        source, numbers = row["Source"], [row[key] for key in ("Id", "Level", "Count")]
+        source, numbers = (
+            row["Source"],
+            [row[key] for key in ("Id", "Level", "Count", "First", "Last")],
+        )
         if not isinstance(source, str) or any(type(n) is not int or n < 0 for n in numbers):
             raise ValueError("Invalid event group")
-        number, level, count = numbers
+        number, level, count, first, last = numbers
         kind = _kind(source, number, level)
         if kind:
             counts[kind] += count
+            known = when.get(kind, (first, last))
+            when[kind] = max(known[0], first), min(known[1], last)
         if kind == "other":
             name = f"{source} ({number})"
             others[name] = others.get(name, 0) + count
     if type(raw["blue"]) is not int or raw["blue"] < 0:
         raise ValueError("Invalid count of blue screens")
-    if type(raw["days"]) not in (int, float) or raw["days"] < 0:
-        raise ValueError("Invalid event period")
     # Windows writes the same shutdown up to three times, so they are not added.
     blue = max(counts["blue"], raw["blue"])
     shutdowns = max(counts["power"], counts["closed"])
+    # A shutdown and a blue screen share event 41, so its dates only count when they are not mixed.
+    if not blue and (dates := when.get("closed") or when.get("power")):
+        when["off"] = dates
     return {
         "disk": counts["disk"],
         "hardware": counts["hardware"],
@@ -103,13 +110,19 @@ def summarize(raw: dict) -> dict:
         "slow": counts["slow"],
         "off": max(0, shutdowns - blue),
         "other": counts["other"],
-        "days": max(1, min(DAYS, int(raw["days"]))),
+        "days": windows.reviewed(raw, days),
+        "when": {kind: when[kind] for kind in KINDS if kind in when},
         "others": sorted(others.items(), key=lambda event: (-event[1], event[0].casefold())),
     }
 
 
 def check_events(context: Context) -> Check:
-    found = windows.read(context, "events", QUERY, summarize)
+    found = windows.read(
+        context,
+        "events",
+        windows.period(QUERY, context.days),
+        lambda raw: summarize(raw, context.days),
+    )
     values = {name: found[name] for name in (*KINDS, "other", "days")}
     for kind, status in KINDS.items():
         if found[kind]:
@@ -118,9 +131,14 @@ def check_events(context: Context) -> Check:
     return Check("events", "events_none", "ok", rest)
 
 
+def when(facts: dict) -> dict[str, tuple[int, int]]:
+    """Days since the first and the last event of each kind that a scan already read."""
+    return dict(windows.known(facts, "events", "when"))
+
+
 def unclassified(facts: dict) -> list[tuple[str, int]]:
     """(source and number, how many) that a scan already read, the most first."""
     return windows.known(facts, "events", "others")[:TOP]
 
 
-STEP = Step("events", check_events, seconds=1.5, limit=25)
+STEP = Step("events", check_events, seconds=1.5, limit=25, level="advanced")

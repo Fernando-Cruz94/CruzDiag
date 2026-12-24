@@ -3,7 +3,7 @@
 - **Qué mide:** qué actualizaciones sabe Windows que faltan y cuándo las buscó por última vez.
 - **Cómo lo mide:** pregunta al propio Windows Update del equipo **sin conectarse**. No busca en internet, no descarga y no instala nada.
 - **Por qué importa:** las actualizaciones corrigen fallos y problemas de seguridad.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** media (de 2 a 7 segundos, y hasta 60 en equipos lentos). **Edición:** solo Técnico, en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** media (de 2 a 7 segundos, y hasta 60 en equipos lentos). **Ediciones:** Técnico, en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

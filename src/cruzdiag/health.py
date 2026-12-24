@@ -1,6 +1,6 @@
 """Health that the internal disks report about themselves (SMART).
 
-Technician only and Advanced level: Windows only gives it to an administrator. It reads what the
+Advanced level: Windows only gives it to an administrator. It reads what the
 disks already know. It starts no test and writes nothing.
 """
 
@@ -67,4 +67,4 @@ def check_disk_health(context: Context) -> Check:
     return Check("disk_health", "disks_healthy", "ok", {"n": found["known"]})
 
 
-STEP = Step("disk_health", check_disk_health, seconds=3, limit=25)
+STEP = Step("disk_health", check_disk_health, seconds=3, limit=25, level="advanced")

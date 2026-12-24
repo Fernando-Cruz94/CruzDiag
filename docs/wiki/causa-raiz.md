@@ -18,17 +18,33 @@ En "El equipo va lento", "Poco espacio en disco", "Programas que se cierran" y "
 
 1. El problema principal es el primero en "Crítico", en el orden del escaneo. Por ejemplo: salud de los discos (solo Avanzado), espacio en disco, memoria, procesador.
 2. Si no hay ninguno en "Crítico", es el primero en "Atención".
-3. Los demás salen en **"También conviene revisar"**.
+3. Los demás salen en **"Otros problemas"**. Lo que solo está "A vigilar" va al final.
 4. En "El equipo va lento", si Windows está en un disco mecánico, lo avisa aparte: no es una falla, pero explica la lentitud.
 
-## Diagnóstico completo y revisiones elegidas a mano
+## Diagnóstico general y revisiones elegidas a mano
 
 Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos reglas a la vez:
 
 1. La red da **una** sola causa, con sus consecuencias.
 2. Cada revisión del equipo que falla es un problema aparte. Los [errores de Windows](errores-de-windows.md) dan uno por cada tipo que aparece.
-3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. El primero es el principal.
+3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. Dentro de cada grupo, lo que está "A vigilar" va al final. El primero es el principal.
 4. Un sitio propio que no abre es un problema más, pero solo si la red está bien.
+
+## Evidencia y confianza
+
+Cada causa dice **qué se vio**: el resultado de la revisión y, en los errores de Windows, cuántas veces y hace cuántos días fue el primero y el último. Si dos revisiones ven el mismo problema, es una sola causa con dos evidencias.
+
+| Confianza | Significa |
+| --- | --- |
+| Confirmado | Windows lo dice directamente, o lo dicen varias pruebas |
+| Probable | Es lo que mejor explica lo que se vio |
+| A vigilar | Fue una sola medida, o algo que también pasa en un equipo sano |
+
+Sube un paso si pasó 3 veces o más, y otro si lo ven dos revisiones. En la red, baja a "A vigilar" si se omitió una revisión anterior.
+
+Si hay un problema de disco o de hardware, las pantallas azules, los apagados y los fallos de programas dicen que **pueden venir** de ahí.
+
+En [modo Completo](modo-completo.md) hay además una conclusión y consejos de prevención.
 
 ## Causas y comandos
 
@@ -55,6 +71,14 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Errores de Windows | Hay errores en un disco | `powershell -Command "Get-PhysicalDisk"` |
 | Errores de Windows | Una pieza avisó de errores, o un disco se corta | `eventvwr.msc /c:System` |
 | Errores de Windows | Hubo una pantalla azul o un apagado inesperado | `perfmon /rel` |
+| Informes de fallo de Windows | Los gráficos dejaron de responder | `devmgmt.msc` |
+| Tarjeta gráfica | No funciona con su propio driver | `devmgmt.msc` |
+| Drivers | Hay alguno sin firma | `driverquery /si` |
+| Actualizaciones fallidas | La misma falla una y otra vez | `start ms-settings:windowsupdate-history` |
+| Salud de la batería | Está gastada | `powercfg /batteryreport` |
+| Plan de energía | Windows está ahorrando energía | `powercfg.cpl` |
+| Memoria reservada | Casi no queda | `SystemPropertiesPerformance` |
+| Estabilidad | Windows ha sido inestable | `perfmon /rel` |
 | Servicios esenciales | Uno está detenido o desactivado | `services.msc` |
 | Dispositivos con error | Uno no funciona bien | `devmgmt.msc` |
 | Actualizaciones | Windows no está al día | `start ms-settings:windowsupdate` |
@@ -73,12 +97,12 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 | Salida de sonido | No hay ninguna activa | `mmsys.cpl` |
 | Volumen | Está en silencio o a cero | `start ms-settings:sound` |
 
-**CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento.
+**CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento. `powercfg /batteryreport` crea un archivo con el historial de la batería.
 
 ## Límites
 
 - Es la causa más probable según las revisiones hechas, no una certeza.
-- La terminal explica un problema cada vez y nombra los demás. La ventana explica todos. Después de arreglar uno, revisa otra vez.
+- La terminal explica un problema cada vez y nombra los demás con su confianza. La ventana explica todos. Después de arreglar uno, revisa otra vez.
 - Si el escaneo se detuvo, solo da una causa cuando hay algo en "Crítico".
 - Si el router no responde y "Internet por IP" se omitió o no se eligió, no se culpa al router: se avisa que hay que revisar las dos.
 - Sale en pantalla, no en el informe.

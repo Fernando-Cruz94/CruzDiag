@@ -3,7 +3,7 @@
 - **Qué mide:** si funcionan 17 servicios que Windows necesita.
 - **Cómo lo mide:** pregunta a Windows el estado y el tipo de inicio de cada uno. No los inicia, no los detiene ni los cambia.
 - **Por qué importa:** sin ellos pueden fallar las actualizaciones, la red o los programas.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (menos de 1 segundo). **Edición:** solo Técnico, en "Programas que se cierran" y en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Técnico, en "Programas que se cierran" y en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

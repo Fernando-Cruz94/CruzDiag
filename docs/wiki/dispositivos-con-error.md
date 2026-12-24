@@ -3,7 +3,7 @@
 - **Qué mide:** qué dispositivos marca Windows con un error, por ejemplo porque les falta el driver.
 - **Cómo lo mide:** lee `Win32_PnPEntity`, los mismos datos que muestra el Administrador de dispositivos.
 - **Por qué importa:** Windows no puede usar ese dispositivo, o solo usa una parte.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (unos 2 segundos). **Edición:** solo Técnico, en "No hay internet", "No hay sonido" y en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (unos 2 segundos). **Ediciones:** Técnico, en "No hay internet", "No hay sonido" y en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

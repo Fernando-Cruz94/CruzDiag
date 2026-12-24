@@ -143,7 +143,7 @@ def test_the_scan_of_the_terminal_uses_the_limits(path, monkeypatch):
 
     class Stop(Exception): ...
 
-    def session(name, steps, record, limits):
+    def session(name, steps, record, limits, mode):
         used.append(limits)
         raise Stop
 
@@ -161,7 +161,7 @@ def test_the_client_always_uses_the_default_limits(path, tmp_path, monkeypatch):
     monkeypatch.setitem(scan.PLANS, "slow_pc", ())
     api = app.Api(path, tmp_path)
     monkeypatch.setattr(scan.ScanSession, "progress", lambda self: {})
-    api.start_scan("slow_pc")
+    api.start_scan("slow_pc", "quick")
     assert api._session._context.limits == Limits()
     api.set_language("es")  # Saving from the window keeps what the technician chose.
     assert load(path).limits == {"memory": [1, 2]}

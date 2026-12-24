@@ -9,7 +9,7 @@ from datetime import datetime
 
 from cruzdiag import __version__, audio, closings, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
-from cruzdiag.model import Check, Context, Limits, Skipped, Step
+from cruzdiag.model import MODES, Check, Context, Limits, Skipped, Step
 
 # Every check of the Basic level once. The network goes last: when one of its layers fails, the
 # rest is not tested, and that must not reach the checks of the PC.
@@ -50,6 +50,7 @@ class ScanResult:
     checks: list[Check] = field(default_factory=list)
     finished_at: datetime = field(default_factory=datetime.now)
     problems: list[Problem] = field(default_factory=list)  # Errors of CruzDiag itself.
+    mode: str = "quick"
 
     @property
     def complete(self) -> bool:
@@ -70,6 +71,7 @@ class ScanResult:
     def to_dict(self) -> dict:
         return {
             "symptom": self.symptom,
+            "mode": self.mode,
             "total": self.total,
             "completed": len(self.checks),
             "complete": self.complete,
@@ -91,7 +93,7 @@ def attempt[T](work: Callable[[Context], T], shared: Context, limit: float) -> T
     A late worker may still be inside Windows, so it has its own context, and what it learned
     only reaches ``shared`` when it ends in time.
     """
-    context, answer = Context(shared.limits), []
+    context, answer = Context(shared.limits, shared.days), []
     context.facts = deepcopy(shared.facts)
 
     def run() -> None:
@@ -144,18 +146,20 @@ class ScanSession:
         steps: Sequence[Step] | None = None,
         record: Callable[[Exception, str], Problem] | None = None,
         limits: Limits | None = None,
+        mode: str = "quick",
     ) -> None:
         self._record = record
         self.steps = PLANS[symptom] if steps is None else steps
-        self._context = Context(limits)
-        self.result = ScanResult(symptom, len(self.steps))
+        self._context = Context(limits, MODES[mode])
+        self.result = ScanResult(symptom, len(self.steps), mode=mode)
         self.events: list[Event] = []
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
     def _run(self) -> None:
         start = time.monotonic()
-        log.info("scan started: %s, CruzDiag %s, %s", self.result.symptom, __version__, system())
+        name = f"{self.result.symptom} ({self.result.mode})"
+        log.info("scan started: %s, CruzDiag %s, %s", name, __version__, system())
         try:
             self._run_steps()
         except Exception as error:  # The result stays incomplete, and says so.

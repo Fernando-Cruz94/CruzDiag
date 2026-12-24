@@ -1,13 +1,15 @@
 # Nivel Avanzado
 
 - **Qué es:** añade al escaneo revisiones que miran más a fondo. Algunas necesitan permiso de administrador.
-- **Edición:** solo Técnico. El Cliente usa siempre Básico y su .exe no lleva estas revisiones.
+- **Ediciones:** el Técnico elige el nivel. El Cliente no lo ve: hace estas revisiones solo en [modo Completo](modo-completo.md).
 - **No cambia nada en el equipo.** El permiso solo sirve para leer datos que Windows no da a los demás.
 
 ## Cómo se elige
 
 - **En la ventana:** en Nuevo escaneo, junto al buscador. Se recuerda para la próxima vez y sale al pie del menú.
 - **En la terminal:** `cruzdiag-tech scan slow-pc --level advanced`. La opción vale solo para ese escaneo.
+
+El nivel es distinto del **modo**: el nivel dice qué tan técnica es una revisión, y el [modo](modo-completo.md) cuánto se mira hacia atrás. Se eligen por separado.
 
 ## Qué añade
 
@@ -24,7 +26,9 @@
 | [TPM y Secure Boot](tpm-y-secure-boot.md) | Solo en los dos de abajo | No |
 | [BIOS](bios.md) | Solo en los dos de abajo | No |
 
-Todas van también en el **diagnóstico completo** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
+Todas van también en el **diagnóstico general** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
+
+Con el modo Completo se suman cuatro más: [informes de fallo de Windows](informes-de-fallo-de-windows.md), [volcados](volcados-de-memoria.md), [actualizaciones fallidas](actualizaciones-fallidas.md) y [drivers](drivers.md).
 
 La [Ficha del equipo](ficha-del-equipo.md) también muestra los resultados de casi todas. La excepción son los servicios esenciales.
 

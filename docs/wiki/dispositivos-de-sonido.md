@@ -3,7 +3,7 @@
 - **Qué mide:** si Windows tiene una salida de sonido activa y de qué tipo es la que usa. Cuenta también las salidas y los micrófonos activos.
 - **Cómo lo mide:** con Core Audio, la parte de Windows que maneja el sonido. Pide la salida predeterminada y su tipo.
 - **Por qué importa:** sin una salida no se oye nada. Y si Windows envía el sonido al monitor, los altavoces callan aunque estén bien.
-- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico completo del Técnico.
+- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico general del Técnico.
 
 | Dato | Estado |
 | --- | --- |

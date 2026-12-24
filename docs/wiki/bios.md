@@ -3,7 +3,7 @@
 - **Qué mide:** la fecha y la versión de la BIOS (también llamada UEFI o firmware).
 - **Cómo lo mide:** lee lo que Windows apunta en el registro al arrancar. No la actualiza ni la cambia.
 - **Por qué importa:** sirve para compararla con la más nueva en la página del fabricante.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (menos de 1 segundo). **Edición:** solo Técnico, en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Técnico, en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

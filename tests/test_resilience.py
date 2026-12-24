@@ -108,7 +108,7 @@ def test_cancel_and_save_while_running(tmp_path, monkeypatch):
         return good(context)
 
     monkeypatch.setitem(scan.PLANS, "no_internet", (Step("adapter", wait, 1, 5),))
-    api.start_scan("no_internet")
+    api.start_scan("no_internet", "quick")
     assert entered.wait(1)
     assert not api.save_report()["ok"]
     assert not api.cancel_scan()["complete"]

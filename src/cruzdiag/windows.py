@@ -66,6 +66,18 @@ def _ask(
         raise Skipped("windows_no_answer") from error
 
 
+def period(query: str, days: int) -> str:
+    """``query`` for the last ``days`` days. A log is asked in milliseconds."""
+    return query.replace("MILLISECONDS", str(days * 24 * 60 * 60 * 1000))
+
+
+def reviewed(raw: dict, days: int) -> int:
+    """Days that the log really has, because it may be newer than the period asked for."""
+    if type(raw["days"]) not in (int, float) or raw["days"] < 0:
+        raise ValueError("Invalid event period")
+    return max(1, min(days, int(raw["days"])))
+
+
 def rows(raw: dict, key: str) -> list[dict]:
     """Reject invalid collections, including empty strings or objects that look empty."""
     items = raw[key]

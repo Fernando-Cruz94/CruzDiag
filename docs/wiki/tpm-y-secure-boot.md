@@ -3,7 +3,7 @@
 - **Qué mide:** si hay un chip de seguridad (TPM), su versión y si funciona, y si Secure Boot está activado.
 - **Cómo lo mide:** busca el TPM en la lista de dispositivos de Windows y lee Secure Boot en el registro. No los cambia.
 - **Por qué importa:** el TPM guarda las claves de BitLocker, el PIN y la huella. Secure Boot impide que arranque un sistema manipulado. Windows 11 pide TPM 2.0 y un equipo compatible con Secure Boot.
-- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 2 segundos). **Edición:** solo Técnico, en el diagnóstico completo.
+- **Nivel y permisos:** [Avanzado](nivel-avanzado.md), sin administrador. **Costo:** rápida (de 1 a 2 segundos). **Ediciones:** Técnico, en el diagnóstico general. En el Cliente, solo en [modo Completo](modo-completo.md).
 
 | Dato | Estado |
 | --- | --- |

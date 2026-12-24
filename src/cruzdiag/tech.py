@@ -1,7 +1,6 @@
 """Technician window. The client edition does not include this module."""
 
 import os
-import threading
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -15,43 +14,52 @@ from cruzdiag import (
     crash,
     device,
     devices,
+    drivers,
     events,
     explain,
     firmware,
-    health,
+    full,
     i18n,
+    kernel,
     last_report,
     processes,
     report,
     scan,
-    security,
     services,
     settings,
     startup,
     updates,
 )
-from cruzdiag.model import Limits, Step
+from cruzdiag.model import LEVELS, MODES, Limits, Step
 
 # "I'm not sure" is of the client. The technician has the full diagnosis.
 SYMPTOMS = tuple(name for name in scan.PLANS if name != "not_sure")
 FULL = scan.EVERY
-# Only in the Advanced level. They go first: a disk that is failing matters more than a full one.
-ADVANCED = (
-    health.STEP,
-    events.STEP,
-    services.STEP,
-    devices.STEP,
-    updates.STEP,
-    *security.STEPS,
-    *firmware.STEPS,
-)
-# Which of them each symptom adds. The full diagnosis adds them all.
+ADVANCED, HISTORY = full.ADVANCED, full.HISTORY
+# Which of the advanced checks each symptom adds. The general diagnosis adds them all.
 ADDED = {
     "no_internet": ("devices", "antivirus", "firewall"),
     "slow_pc": ("disk_health", "events", "antivirus"),
     "apps_closing": ("events", "services"),
     "no_audio": ("devices",),
 }
+# And which ones of the Full mode.
+ADDED_FULL = {
+    "no_internet": ("drivers",),
+    "slow_pc": (
+        *("kernel_reports", "drivers", "graphics", "stability", "committed"),
+        *("power_plan", "battery"),
+    ),
+    "apps_closing": (
+        *("kernel_reports", "dumps", "update_failures", "graphics", "stability", "committed"),
+    ),
+    "no_audio": ("drivers",),
+}
+# Without the .exe, Python opens the window again.
+WINDOW = (
+    "from cruzdiag import crash, settings, tech; crash.start_log(crash.default_folder()); "
+    "tech.open_window(settings.default_path())"
+)
 PC_SUMMARY = (
     "device.pc_name",
     "device.user",
@@ -62,41 +70,44 @@ PC_SUMMARY = (
 )
 
 
-def plan(symptom: str, names: Sequence[str] = (), level: str = "basic") -> Sequence[Step]:
+def plan(
+    symptom: str, names: Sequence[str] = (), level: str = "basic", mode: str = "quick"
+) -> Sequence[Step]:
     """Checks of a symptom, or the ones chosen by hand (``manual``), in the order they run.
 
     Each network layer needs the ones before it. Without them, the scan could blame the wrong
     one, so choosing a layer also brings the earlier ones.
     """
-    if level not in settings.LEVELS:
-        raise ValueError("Unknown level")
-    advanced = ADVANCED if level == "advanced" else ()
-    every = (*advanced, *FULL)
+    if level not in LEVELS or mode not in MODES:
+        raise ValueError("Unknown level or mode")
+    added = tuple(
+        step
+        for step in (*ADVANCED, *HISTORY)
+        if (step.level == "basic" or level == "advanced")
+        and (step.mode == "quick" or mode == "full")
+    )
+    every = (*added, *FULL)
     if symptom == "full":
         return every
     if symptom != "manual":
         if symptom not in scan.PLANS:
             raise ValueError("Unknown symptom")
-        added = tuple(step for step in advanced if step.name in ADDED.get(symptom, ()))
-        return (*added, *scan.PLANS[symptom])
+        wanted = (*ADDED.get(symptom, ()), *ADDED_FULL.get(symptom, ()))
+        return (*(step for step in added if step.name in wanted), *scan.PLANS[symptom])
     if unknown := set(names) - {step.name for step in every}:
         raise ValueError(f"Unknown checks: {len(unknown)}")
     last = max((n for n, step in enumerate(every) if step.layer and step.name in names), default=-1)
     return tuple(s for n, s in enumerate(every) if s.name in names or (s.layer and n < last))
 
 
-def _level(step: Step) -> str:
-    return "advanced" if step in ADVANCED else "basic"
-
-
-def _row(name: str, extra: int, level: str) -> dict:
-    steps = plan(name, level=level)
+def _row(name: str, extra: int, level: str, mode: str) -> dict:
+    steps = plan(name, level=level, mode=mode)
     names = [step.name for step in steps]
     return {
         "name": name,
         "steps": names,
         "seconds": scan.seconds(steps) + extra * ("web" in names),
-        "level": max(map(_level, steps), key=settings.LEVELS.index, default="basic"),
+        "level": max((step.level for step in steps), key=LEVELS.index, default="basic"),
     }
 
 
@@ -126,37 +137,43 @@ class TechApi(app.Api):
 
     @app.reported
     def set_level(self, level: str) -> dict:
-        if level not in settings.LEVELS:
+        if level not in LEVELS:
             return {"ok": False, "reason": "Unknown level"}
         self._settings.level = level
         return self._save_settings()
 
     @app.reported
+    def set_mode(self, mode: str) -> dict:
+        if mode not in MODES:
+            return {"ok": False, "reason": "Unknown mode"}
+        self._settings.mode = mode
+        return self._save_settings()
+
+    @app.reported
     def restart_as_admin(self) -> bool:
         """Windows asks for the permission. If it is given, this window closes."""
-        opened = admin.open_again()
-        if opened:  # A moment later, so this answer still finds its window.
-            threading.Timer(0.5, webview.windows[0].destroy).start()
-        return opened
+        return app.close_if(admin.open_again(WINDOW))
 
     @app.reported
     def home(self) -> dict:
         last = last_report.read(self._path.parent)
         extra = int(bool(self._settings.test_sites))  # Seconds to open the own sites.
-        level = self._settings.level
+        level, mode = self._settings.level, self._settings.mode
         return {
             "level": level,
+            "mode": mode,
             "admin": admin.is_admin(),
-            "symptoms": [_row(name, extra, level) for name in (*SYMPTOMS, "full")],
+            "symptoms": [_row(name, extra, level, mode) for name in (*SYMPTOMS, "full")],
             "modules": [
                 {
                     "name": s.name,
                     "seconds": s.seconds + extra * (s.name == "web"),
                     "cost": s.cost,
                     "layer": s.layer,
-                    "level": _level(s),
+                    "level": s.level,
+                    "mode": s.mode,
                 }
-                for s in (*ADVANCED, *FULL)
+                for s in (*ADVANCED, *HISTORY, *FULL)
             ],
             "last": last and {key: last[key] for key in last if key != "path"},
         }
@@ -165,14 +182,15 @@ class TechApi(app.Api):
     def start_checks(self, symptom: str, names: list[str]) -> dict:
         """``names`` only counts when the checks are chosen by hand."""
         self._need_consent()
-        steps = plan(symptom, names, self._settings.level)
+        mode = self._settings.mode
+        steps = plan(symptom, names, self._settings.level, mode)
         if not steps:
             raise ValueError("There is nothing to check")
         if self._advanced:  # It would make this scan slower.
             self._advanced.cancel()
         measured = {"memory", "processor"} & {step.name for step in steps}
         self._usage = processes.Usage() if measured else None
-        return self._start(symptom, steps, settings.limits(self._settings))
+        return self._start(symptom, steps, settings.limits(self._settings), mode)
 
     @app.reported
     def explain(self) -> dict:
@@ -184,7 +202,9 @@ class TechApi(app.Api):
         if usage and result.complete:
             measured = zip(("memory", "processor"), usage.top(), strict=True)
             top = {name: programs for name, programs in measured if name in done}
-        found = explain.explain(result, self._settings.dns_servers, self._settings.test_sites)
+        found = explain.explain(
+            result, self._settings.dns_servers, self._settings.test_sites, facts=session.facts
+        )
         return {
             "causes": [asdict(root) for root in found.causes],
             "servers": list(found.servers.items()),
@@ -193,11 +213,17 @@ class TechApi(app.Api):
             "unsettled": found.unsettled,
             "mechanical": found.mechanical,
             "clean": found.clean,
+            "conclusion": found.conclusion,
+            "care": found.care,
             "programs": top,
             "closings": closings.programs(session.facts),
             "services": services.problems(session.facts),
             "devices": devices.problems(session.facts),
             "events": events.unclassified(session.facts),
+            "reports": kernel.reports(session.facts),
+            "updates": updates.failures(session.facts),
+            "drivers": drivers.names(session.facts),
+            "cards": drivers.cards(session.facts),
             "bios": firmware.bios(session.facts),
             "startup": startup.programs(session.facts)
             if result.complete and "startup" in done

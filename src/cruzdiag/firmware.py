@@ -1,4 +1,4 @@
-"""TPM, Secure Boot and BIOS. Technician only, Advanced level. It only reads.
+"""TPM, Secure Boot and BIOS. Advanced level. It only reads.
 
 What is off or missing is only information: the PC works without it, and Windows 11 asks for it.
 """
@@ -92,6 +92,6 @@ def bios(facts: dict) -> list[tuple[str, str]]:
 
 
 STEPS = (
-    Step("tpm", check_tpm, seconds=1.5, limit=25),
-    Step("bios", check_bios, seconds=0.1, limit=10),
+    Step("tpm", check_tpm, seconds=1.5, limit=25, level="advanced"),
+    Step("bios", check_bios, seconds=0.1, limit=10, level="advanced"),
 )

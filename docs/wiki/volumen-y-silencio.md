@@ -3,7 +3,7 @@
 - **Qué mide:** el volumen de la salida predeterminada y si está en silencio.
 - **Cómo lo mide:** con Core Audio, la parte de Windows que maneja el sonido. Solo lee: no cambia el volumen ni quita el silencio.
 - **Por qué importa:** es la causa más sencilla de que no se oiga nada, y la más fácil de pasar por alto.
-- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico completo del Técnico.
+- **Nivel y permisos:** Básico, sin administrador. **Costo:** rápida (menos de 1 segundo). **Ediciones:** Cliente y Técnico, en "No hay sonido" y "No lo sé", y en el diagnóstico general del Técnico.
 
 | Dato | Estado |
 | --- | --- |

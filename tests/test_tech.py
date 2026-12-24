@@ -30,6 +30,7 @@ def test_only_the_technician_has_these_methods():
     assert public == {
         "set_theme",
         "set_level",
+        "set_mode",
         "restart_as_admin",
         "home",
         "open_last",
@@ -96,7 +97,7 @@ def test_choosing_a_network_check_also_brings_the_ones_before_it():
 
 def test_each_check_can_be_chosen_alone(api):
     for module in api.home()["modules"]:
-        chosen = names("manual", [module["name"]], module["level"])
+        chosen = names("manual", [module["name"]], module["level"], module["mode"])
         assert chosen[-1] == module["name"] and (len(chosen) == 1 or module["layer"])
         assert module["cost"] in ("fast", "medium", "slow")
 
@@ -313,7 +314,7 @@ def scanned(api, symptom="full"):
 DISK_C = Check("windows_disk", "drive_free", "critical", dict(drive="C", free=4, size=9, n=1))
 
 
-@pytest.mark.parametrize("language, full", (("en", "Full diagnosis"), ("es", "Diagnóstico")))
+@pytest.mark.parametrize("language, full", (("en", "General diagnosis"), ("es", "Diagnóstico")))
 def test_the_report_says_which_scan_it_was(api, language, full):
     api.set_language(language)
     for symptom in ("full", "manual", "no_internet", "slow_pc", "low_disk"):
