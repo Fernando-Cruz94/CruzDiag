@@ -4,9 +4,10 @@ Technician only: the client edition does not include this module.
 """
 
 from dataclasses import fields
+from datetime import date
 from pathlib import Path
 
-from cruzdiag import __version__, crash, i18n, settings
+from cruzdiag import __version__, crash, i18n, settings, storage
 from cruzdiag.cli_screen import Screen
 from cruzdiag.model import Limits
 from cruzdiag.settings import Settings
@@ -60,6 +61,29 @@ def change_limits(screen: Screen, current: Settings, new: list[str]) -> None:
         except ValueError:
             order = "tech.bad_limit_disk" if name.startswith("disk") else "tech.bad_limit"
             raise screen.stop(order, value=text, name=LIMITS[name]) from None
+
+
+def export(screen: Screen, current: Settings) -> None:
+    folder, stem = settings.reports_folder(current), f"CruzDiag-settings-{date.today():%Y-%m-%d}"
+    try:
+        saved = storage.save_new(settings.export(current), folder, stem, ".json")
+    except OSError as error:
+        raise screen.stop("done.save_error", reason=crash.reason(error)) from None
+    screen.say(screen.texts["options.exported"].format(path=saved), "green")
+
+
+def take(screen: Screen, current: Settings, file: Path, path: Path) -> None:
+    try:
+        settings.take(current, file)
+    except OSError as error:
+        raise screen.stop("options.import_error", reason=crash.reason(error)) from None
+    except ValueError:
+        raise screen.stop("options.not_settings") from None
+    try:
+        settings.save(current, path)
+    except OSError as error:
+        raise screen.stop("tech.not_saved", reason=crash.reason(error)) from None
+    screen.say(screen.texts["options.imported"], "green")
 
 
 def show(screen: Screen, current: Settings, path: Path) -> None:

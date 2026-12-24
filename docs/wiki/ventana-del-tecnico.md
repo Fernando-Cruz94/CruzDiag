@@ -4,8 +4,6 @@
 - **Edición:** solo Técnico. El [.exe del Cliente](exe-del-cliente.md) no la lleva.
 - **Nivel y permisos:** Básico, sin administrador, o [Avanzado](nivel-avanzado.md). No cambia nada en el equipo.
 
-**Estado:** todas sus pantallas funcionan. Los formatos Markdown y JSON llegarán en otra versión.
-
 ## Primer uso
 
 Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windows, y vuelve a salir si una versión nueva cambia lo que dice. Hasta entonces, la ventana no lee nada del equipo.
@@ -16,7 +14,7 @@ Es el mismo aviso que ve el Cliente. Se acepta una sola vez por usuario de Windo
 | --- | --- |
 | Síntomas | Qué revisa cada uno, cuántas revisiones hace y cuánto tarda |
 | Diagnóstico general | Todas las revisiones que ya existen, sin repetir ninguna. Las de red van al final, para que un fallo de red no impida las demás |
-| Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo |
+| Último informe | Síntoma, fecha y resultado del último informe guardado, con un enlace para abrirlo. El botón de arriba [abre el de un cliente](abrir-un-informe.md) |
 | Este equipo | Nombre, usuario, sistema, memoria, disco de Windows y último reinicio, leídos como en la [ficha del equipo](ficha-del-equipo.md) |
 
 "Este equipo" se lee una vez, al abrir la ventana, y tarda unos 2 segundos. No se actualiza sola.
@@ -39,7 +37,6 @@ Cada revisión muestra su nivel, su modo y su costo:
 | Rápida | Termina en unos 4 segundos o menos |
 | Media | Tarda unos 10 segundos, o bastante más en equipos lentos |
 | Lenta | Tarda minutos. Solo en modo Profundo |
-| Lenta | Tarda más. Hoy no hay ninguna |
 
 Arriba se ve siempre cuántas revisiones hay y el tiempo estimado. El **buscador** filtra síntomas y revisiones, sin distinguir mayúsculas ni acentos. Lo que ya estaba elegido sigue elegido aunque el filtro lo oculte.
 
@@ -83,7 +80,7 @@ La [causa](causa-raiz.md) es la misma que da la terminal, porque las dos usan el
 - **Escaneo incompleto:** dice cuántas revisiones se hicieron y por qué se detuvo. Las que faltan dicen "No probada".
 - Las revisiones aparecen al momento. La causa puede tardar unos segundos más si hay que preguntar a otros servidores DNS o abrir tus sitios.
 
-**Privacidad:** los nombres de programas, servicios, dispositivos, sitios y servidores solo salen en pantalla. No van al informe ni al registro.
+**Privacidad:** los nombres de los programas abiertos y de inicio, dispositivos, drivers, sitios y servidores DNS solo salen en pantalla. Al informe van los [que ayudan a diagnosticar](informes.md#qué-lleva-el-informe-del-equipo), como los programas que fallaron. Al registro no va ninguno.
 
 **Ver informe** abre el informe de ese escaneo.
 
@@ -97,21 +94,25 @@ Las direcciones IP y MAC y el número de serie salen ocultos y no se leen hasta 
 
 ## Informes
 
-Muestra el informe del último escaneo antes de guardarlo. Lo que se ve es lo mismo que se guarda. Una casilla permite [ocultar los nombres](identidad-del-equipo.md) del equipo y del usuario.
+Muestra el [documento](informes.md) elegido antes de guardarlo. Lo que se ve es lo mismo que se guarda.
 
-| Botón | Qué hace |
+| Parte | Qué hace |
 | --- | --- |
-| Guardar informe | Lo guarda en HTML y dice dónde. Si se pulsa otra vez, no crea otro archivo |
-| Abrir carpeta de informes | Abre la carpeta, con el informe recién guardado seleccionado. Si todavía no existe, la crea |
+| Documento | Informe del equipo, técnico, para el cliente, para una [IA](archivo-para-la-ia.md), o [antes y después](antes-y-despues.md) |
+| Formato | Página web, Markdown o JSON, según el documento |
+| Número de caso y notas | Van en el informe técnico y en el del cliente |
+| Ocultar los nombres | Quita los del [equipo y el usuario](identidad-del-equipo.md) |
+| Copiar resumen para el ticket | Copia un texto corto, listo para pegar |
+| Guardar informe | Lo guarda y dice dónde. El informe del equipo se guarda una sola vez; los demás, cada vez que se pulsa |
+| Abrir informe de un cliente… | [Abre el informe](abrir-un-informe.md) de otro equipo |
+| Abrir carpeta de informes | Abre la carpeta, con lo recién guardado seleccionado. Si todavía no existe, la crea |
 | Volver a los resultados | Vuelve a Resultados sin repetir el escaneo |
 
-Si no se puede guardar, dice la razón y permite elegir otra carpeta. Si no hay ningún escaneo desde que se abrió el programa, lo dice y ofrece hacer uno.
-
-El informe lleva la [identidad del equipo](identidad-del-equipo.md) y los resultados, sin la causa ni los pasos.
+Si no se puede guardar, dice la razón y permite elegir otra carpeta. Si no hay ningún escaneo desde que se abrió el programa, ofrece hacer uno o abrir un informe.
 
 ## Ajustes
 
-Idioma, tema, carpeta de informes, límites, servidores DNS y sitios de prueba. Cada cambio se guarda al salir del campo o con `Enter`. Si un valor no sirve, el error sale junto al campo y no se guarda. Los detalles están en [Ajustes](ajustes.md).
+Idioma, tema, carpeta de informes, límites, servidores DNS y sitios de prueba. También permite llevar los ajustes a otro equipo y buscar versiones nuevas. Cada cambio se guarda al salir del campo o con `Enter`. Si un valor no sirve, el error sale junto al campo y no se guarda. Los detalles están en [Ajustes](ajustes.md).
 
 ## De dónde sale "Último informe"
 
@@ -127,7 +128,6 @@ Se cambian en Ajustes, al momento y sin reiniciar. Los temas cambian solo los co
 
 - Desde Informes se puede volver a los resultados del último escaneo. Al empezar otro o cerrar la ventana, se pierden.
 - Si Windows no deja copiar, lo avisa. El comando también se puede seleccionar con el ratón.
-- El informe todavía no incluye la ficha del equipo.
 - El tiempo restante es una estimación. Cambia al terminar cada revisión, no cada segundo.
 - Solo recuerda el último informe. Los anteriores siguen en la [carpeta de informes](ajustes.md).
 - Los informes que guarda la ventana del Cliente no aparecen en Inicio.

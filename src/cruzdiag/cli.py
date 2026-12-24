@@ -16,15 +16,23 @@ import typer
 from rich.console import Console
 
 from cruzdiag import (
+    __version__,
+    cause,
+    changes,
     cli_settings,
     closings,
     crash,
+    details,
     device,
+    documents,
+    events,
     explain,
     i18n,
     identity,
     last_report,
     processes,
+    received,
+    releases,
     report,
     scan,
     settings,
@@ -42,6 +50,8 @@ def options(name: str, keys: Sequence[str]) -> type[StrEnum]:
 Symptom = options("Symptom", (*tech.SYMPTOMS, "full"))
 Level = options("Level", LEVELS)
 Mode = options("Mode", MODES)
+Document = options("Document", [kind for kind in documents.KINDS if kind != "pc"])
+Format = options("Format", tuple(documents.FORMATS))
 
 
 def build(path: Path) -> typer.Typer:
@@ -87,8 +97,21 @@ def build(path: Path) -> typer.Typer:
         reset_tests: Annotated[
             bool, typer.Option("--reset-tests", help=texts["tech.reset_tests_help"])
         ] = False,
+        export: Annotated[bool, typer.Option("--export", help=texts["tech.export_help"])] = False,
+        take: Annotated[
+            Path | None, typer.Option("--import", help=texts["tech.import_help"])
+        ] = None,
     ) -> None:
         tests = dns_servers or add_sites or remove_sites or new_limits
+        if export or take:
+            others = tests or reset_tests or reset or reports_folder is not None
+            if others or (export and take):
+                raise stop("tech.alone")
+            if take:
+                cli_settings.take(screen, current, take, path)
+            else:
+                cli_settings.export(screen, current)
+            return
         if reset_tests and tests:
             raise stop("tech.both_tests")
         if reports_folder is not None and reset:
@@ -141,9 +164,9 @@ def build(path: Path) -> typer.Typer:
         ] = saved_mode,
     ) -> None:
         name = symptom.replace("-", "_")
-        who = identity.read()
+        who, hidden = identity.read(), None
         if hide_names:
-            who = who.without_names()
+            who, hidden = who.without_names(), details.names_of(who)
         say(last_report.heading(name, texts), "bold")
         say("\n".join(f"{label}: {value}" for label, value in who.lines(texts)))
         steps = tech.plan(name, level=level, mode=mode)
@@ -177,17 +200,103 @@ def build(path: Path) -> typer.Typer:
         if found.servers:
             screen.show_servers(found.servers)
         screen.show_cause(result, found)
-        failed = [(str(count), name) for name, count in closings.programs(session.facts)]
-        screen.show_list("tech.closings", failed, "tech.closings_note")
-        screen.show_windows(session.facts)
+        show_lists(session.facts)
         if usage and result.complete:
             screen.show_programs(usage)
             screen.show_startup(session.facts)
         screen.show_care(found)
         if save:
-            save_report(result, who)
+            save_report(result, who, details.collect(session.facts, hidden))
         if not result.complete:
             raise typer.Exit(1)
+
+    @cli.command("open", help=texts["tech.open_help"])
+    def open_report(
+        file: Annotated[Path, typer.Argument(help=texts["tech.file_help"])],
+        document: Annotated[
+            Document | None, typer.Option("--save", help=texts["tech.document_help"])
+        ] = None,
+        form: Annotated[
+            Format | None, typer.Option("--format", help=texts["tech.format_help"])
+        ] = None,
+        case: Annotated[str, typer.Option("--case", help=texts["tech.case_help"])] = "",
+        other: Annotated[Path | None, typer.Option("--with", help=texts["tech.with_help"])] = None,
+        hide_names: Annotated[
+            bool, typer.Option("--hide-names", help=texts["tech.hide_names_help"])
+        ] = False,
+    ) -> None:
+        if document is Document.COMPARE and other is None:
+            raise stop("tech.needs_other")
+        if form is Format.JSON and document is not Document.TECHNICAL:
+            raise stop("tech.bad_format")
+        found, second = read_file(file), read_file(other) if other else None
+        names = details.names_of(found.who)
+        who = found.who.without_names() if hide_names else found.who
+        result = found.result
+        say(last_report.heading(result.symptom, texts), "bold")
+        date = f"{result.finished_at:%Y-%m-%d %H:%M}"
+        say(texts["reports.arrived"].format(date=date))
+        say("\n".join(f"{label}: {value}" for label, value in who.lines(texts)) + "\n")
+        # Nothing is tested here: the network of this PC says nothing about the other one.
+        explained = explain.explain(result, (), (), facts=found.facts)
+        root = cause.find(result)
+        Console().print(screen.table(result, root.consequences if root else ()))
+        say("")
+        screen.summarize(result)
+        screen.show_cause(result, explained)
+        show_lists(found.facts)
+        screen.show_care(explained)
+        changed = None
+        if second:
+            again = cause.causes(second.result, events.when(second.facts))
+            changed = changes.compare(
+                changes.Scan(result, explained.causes, who),
+                changes.Scan(
+                    second.result,
+                    again,
+                    second.who.without_names() if hide_names else second.who,
+                ),
+            )
+            say("\n" + documents.as_text(documents.comparison(changed, texts)))
+        if document:
+            evidence = details.collect(found.facts, names if hide_names else None)
+            about = documents.Case(
+                result,
+                explained,
+                who,
+                evidence,
+                names,
+                number=case.strip()[: documents.LONGEST_CASE] or documents.number(result),
+            )
+            text, suffix = documents.write(
+                document.value, form or "html", about, texts, current.language, changed
+            )
+            owner = documents.file_owner(document.value, who)
+            save_file(text, result, owner, document.value, suffix)
+
+    @cli.command("updates", help=texts["tech.updates_help"])
+    def look_for_updates() -> None:
+        answer, version = releases.look()
+        text = texts[f"options.update_{answer}"].format(version=version, now=__version__)
+        say(text, "yellow" if answer in ("new", "failed") else "")
+        if answer == "new":
+            say(releases.PAGE)
+        if answer == "failed":
+            raise typer.Exit(1)
+
+    def read_file(file: Path) -> received.Received:
+        try:
+            return received.read(file)
+        except received.NotAReport as error:
+            raise stop(error.key) from None
+        except OSError as error:
+            say(crash.reason(error), "red")
+            raise typer.Exit(1) from None
+
+    def show_lists(facts: dict) -> None:
+        failed = [(str(count), name) for name, count in closings.programs(facts)]
+        screen.show_list("tech.closings", failed, "tech.closings_note")
+        screen.show_windows(facts)
 
     @cli.command("device", help=texts["tech.device_help"])
     def show_device(
@@ -236,16 +345,24 @@ def build(path: Path) -> typer.Typer:
             screen.show_facts(facts)
         return session.result.problems
 
-    def save_report(result: scan.ScanResult, who: identity.Identity) -> None:
-        html = report.render(
-            result, texts, current.language, who, last_report.heading(result.symptom, texts)
-        )
+    def save_report(result: scan.ScanResult, who: identity.Identity, evidence: dict) -> None:
+        heading = last_report.heading(result.symptom, texts)
+        html = report.render(result, texts, current.language, who, heading, evidence)
+        last_report.remember(result, save_file(html, result, who), path.parent)
+
+    def save_file(
+        text: str,
+        result: scan.ScanResult,
+        who: identity.Identity,
+        kind: str = "",
+        suffix: str = ".html",
+    ) -> Path:
         try:
-            saved = report.save(html, result, settings.reports_folder(current), who)
+            saved = report.save(text, result, settings.reports_folder(current), who, kind, suffix)
         except OSError as error:
             raise stop("done.save_error", reason=crash.reason(error)) from None
-        last_report.remember(result, saved, path.parent)
         say(texts["done.saved"].format(path=saved), "green")
+        return saved
 
     return cli
 

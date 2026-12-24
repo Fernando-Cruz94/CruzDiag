@@ -71,6 +71,17 @@ SCREENS = {
         "basic_again",
         "reports_empty",
         "reports",
+        "technical",
+        "json",
+        "customer",
+        "ai",
+        "nothing_to_compare",
+        "compare",
+        "received",
+        "received_report",
+        "not_a_report",
+        "moved",
+        "updates",
         "no_names",
         "not_saved",
         "saved",
@@ -112,7 +123,7 @@ def walk(request, tmp_path_factory) -> dict:
         pytest.skip("This PC has no WebView2")
     joined = {
         key: [item for answer in answers for item in answer[key]]
-        for key in ("opened", "seen", "facts", "results", "pages", "saved", "levels")
+        for key in ("opened", "seen", "facts", "results", "pages", "saved", "levels", "copied")
     }
     error = "".join(answer["error"] for answer in answers)
     return joined | {"error": error, "edition": request.param}
@@ -143,6 +154,8 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
     stayed |= {"advanced", "full_mode", "deep_mode", "choose_full", "declined", "no_names"}
+    stayed |= {"technical", "json", "customer", "ai", "nothing_to_compare", "compare"}
+    stayed |= {"not_a_report", "moved", "updates"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -374,6 +387,42 @@ def test_technician_settings_marks_what_is_wrong(walk):
         assert kept["limits"]["memory"] == [85, 95] and "9.9.9.9" not in kept["servers"]
         assert corrected["limits"]["memory"] == [80, 95] and "9.9.9.9" in corrected["servers"]
         assert len(kept["sites"]) == 1
+
+
+def test_technician_makes_every_document_of_a_scan(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("The client only has its report")
+    for view in walk["seen"]:
+        texts, page = i18n.load(view["language"], technician=True), view["page"]
+        if view["name"] in ("technical", "customer", "compare"):
+            assert f"<h1>{texts['documents.' + view['name'] + '_title']}" in page
+            assert ("data:image/png" in page) == (view["name"] != "technical")
+        elif view["name"] == "ai":
+            assert texts["documents.ai_data"] in page
+            assert "FAMILY-LAPTOP" not in page and "José" not in page
+        elif view["name"] == "nothing_to_compare":
+            assert not page and texts["reports.no_other"] in view["text"]
+        elif view["name"] in ("received", "received_report"):
+            shown = view["text"] + page
+            assert "OTHER-LAPTOP" in shown and "FAMILY-LAPTOP" not in shown
+            if view["name"] == "received":
+                assert "2026-01-02 03:04" in shown and texts["disk_health.title"] in shown
+        elif view["name"] == "not_a_report":
+            assert texts["received.not_a_report"] in view["text"]
+        elif view["name"] == "updates":
+            assert texts["options.update_new"].split("{")[0] in view["text"]
+    assert len(walk["copied"]) == 4
+    for ticket, text, case in walk["copied"]:
+        assert "FAMILY-LAPTOP" in ticket and "CASE-7" in ticket and case
+        assert text.startswith("# ") and "FAMILY-LAPTOP" not in text
+
+
+def test_client_sees_the_lists_of_the_report_before_sending_it(walk):
+    if walk["edition"] != "client":
+        pytest.skip("The technician sees the page itself")
+    for view in views(walk, "preview", "no_names"):
+        texts = i18n.load(view["language"])
+        assert texts["details.closings"] in view["text"] and "an-app.exe" in view["text"]
 
 
 def test_window_starts_with_the_color_of_its_theme():

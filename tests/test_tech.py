@@ -50,6 +50,15 @@ def test_only_the_technician_has_these_methods():
         "set_servers",
         "set_sites",
         "reset_tests",
+        "open_report",
+        "compare_with",
+        "save_document",
+        "document_text",
+        "ticket",
+        "export_settings",
+        "import_settings",
+        "look_for_updates",
+        "open_releases",
     }
     assert not any(hasattr(app.Api, name) for name in public)
 

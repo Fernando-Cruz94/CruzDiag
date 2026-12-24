@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+## 0.9.0 · 23 dic 2026
+
+Informes. Es de desarrollo y todavía no se puede descargar.
+
+- **El Técnico abre el informe de un cliente** y obtiene el mismo diagnóstico que en ese equipo. El archivo se valida entero y nunca se ejecuta nada de él.
+- **El informe del Cliente lleva ahora la evidencia:** los programas que fallaron, y el origen, el número y las fechas de los errores de Windows, sin su texto. Todo se ve antes de enviarlo. El primer aviso lo explica y vuelve a salir una vez.
+- **Informe técnico,** con la conclusión, las causas, la evidencia, los pasos y la ficha del equipo si se quiere.
+- **Informe para el cliente,** con logo, número de caso y palabras sencillas.
+- **Archivo para la IA,** sin nombres ni datos personales. Una prueba automática lo comprueba.
+- **Antes y después:** compara dos escaneos y dice qué se resolvió, qué sigue, qué es nuevo y qué no se sabe.
+- Formatos HTML, Markdown y JSON, y un resumen corto para copiar en un ticket.
+- **Ajustes:** exportar, importar y buscar versiones nuevas a mano. No descarga nada.
+- En la terminal, `cruzdiag-tech open`, `cruzdiag-tech updates`, `settings --export` y `settings --import`.
+
 ## 0.8.0 · 23 dic 2026
 
 Modo Profundo, solo en la edición Técnico. Es de desarrollo y todavía no se puede descargar.

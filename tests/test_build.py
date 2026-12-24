@@ -28,6 +28,7 @@ MODULES = {
     "audio",
     "closings",
     "crash",
+    "details",
     "disk",
     "i18n",
     "identity",

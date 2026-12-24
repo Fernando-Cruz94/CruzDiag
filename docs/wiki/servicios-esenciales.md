@@ -15,7 +15,7 @@
 - **Siempre en marcha:** `RpcSs`, `PlugPlay`, `Power`, `EventLog`, `ProfSvc`, `Schedule`, `Winmgmt`, `CryptSvc`, `nsi`, `Dhcp`, `Dnscache` y `LanmanWorkstation`.
 - **Cuando hace falta:** `wuauserv`, `UsoSvc`, `BITS`, `TrustedInstaller` y `msiserver`. Es normal que estén detenidos.
 
-El informe solo lleva cuántos son. Los nombres salen en la pantalla del Técnico.
+El [informe](informes.md) lleva cuántos son, cuáles y si están detenidos o desactivados.
 
 ## Por qué una lista cerrada
 

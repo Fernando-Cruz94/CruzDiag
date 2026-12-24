@@ -16,7 +16,7 @@ from pathlib import Path
 
 import webview
 
-from cruzdiag import app, identity, last_report, scan
+from cruzdiag import app, i18n, identity, last_report, report, scan
 from cruzdiag.model import Check, Step
 
 # Size of the smallest window where every screen must fit (AC-0.5).
@@ -67,10 +67,16 @@ def broken(context):
     raise KeyError("invented")
 
 
+def memory(context):
+    gate.wait(20)
+    context.facts["closings"] = {"programs": [("an-app.exe", 4)], "days": 7}
+    return Check("memory", "memory_use", "warning", {"n": 86, "free": 1, "size": 8})
+
+
 scan.PLANS = {
     **scan.PLANS,
     "slow_pc": (
-        step("memory", "memory_use", "warning", n=86, free=1, size=8),
+        Step("memory", memory, 1, 30),
         Step("processor", broken, 1, 30),
     ),
     "no_internet": (step("adapter", "not_connected", "critical"),),
@@ -126,7 +132,7 @@ class Walk:
 
     def __init__(self, window: webview.Window) -> None:
         self.window, self.seen, self.facts, self.results = window, [], [], []
-        self.pages, self.saved, self.levels_seen = [], [], []
+        self.pages, self.saved, self.levels_seen, self.copied = [], [], [], []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -458,6 +464,62 @@ class TechWalk(Walk):
         self.until("document.querySelector('.msg').textContent.includes('.html')")
         self.see("saved", "reports")
         self.press("results", "results", "results_again")
+        self.documents()
+
+    def document(self, kind: str, sign: str = "S.preview") -> None:
+        self.click(f"[name=kind][value={kind}]")
+        self.until(f"S.doc.kind === '{kind}' && S.preview !== before && Boolean({sign})")
+        self.js("window.before = S.preview")
+
+    def documents(self) -> None:
+        """Each document of the scan, and a report that arrived."""
+        self.press("reports", "reports")
+        self.js("window.before = S.preview")
+        self.document("technical")
+        self.see("technical", "reports")
+        self.click("[name=format][value=json]")
+        self.until("S.preview !== before")
+        self.see("json", "reports")
+        self.js("window.before = S.preview")
+        self.document("customer")
+        self.js(
+            "(() => { const e = document.querySelector('[name=case]'); e.value = 'CASE-7';"
+            " e.dispatchEvent(new Event('change', { bubbles: true })); })()"
+        )
+        self.until("document.querySelector('iframe').srcdoc.includes('CASE-7')")
+        self.see("customer", "reports")
+        self.js("window.before = S.preview; window.copied = ''")
+        self.click("[data-do=ticket]")
+        self.until("Boolean(window.copied)")
+        ticket = self.js("window.copied")
+        self.document("ai")
+        self.see("ai", "reports")
+        self.js("window.copied = ''")
+        self.click("[data-do=copyText]")
+        self.until("Boolean(window.copied)")
+        self.copied.append([ticket, self.js("window.copied"), self.js("S.result.case")])
+        self.document("compare", "S.preview === ''")
+        self.see("nothing_to_compare", "reports")
+        self.click("[data-do=compareWith]")
+        self.until("Boolean(S.preview)")
+        self.see("compare", "reports")
+        self.click("[data-do=openReport]")
+        self.until("S.result.received && Boolean(S.found)")
+        self.see("received", "results")
+        self.press("reports", "reports", "received_report")
+        self.files.reverse()
+        self.click("[data-do=openReport]")
+        self.message()
+        self.see("not_a_report", "reports")
+        self.files.reverse()
+        self.press("settings", "settings")
+        self.click("[data-do=exportSettings]")
+        self.message()
+        self.see("moved", "settings")
+        self.click("[data-do=look]")
+        self.until("Boolean(S.update) && !S.looking")
+        self.see("updates", "settings")
+        self.js("S.update = null")
 
     def write(self, key: str, n: int, text: str) -> None:
         self.js(
@@ -510,6 +572,21 @@ def remember(folder: Path, status: str) -> None:
     result = scan.ScanResult("slow_pc", 2)
     result.checks = [Check("memory", "memory_use", s, {}) for s in (status, "critical")]
     last_report.remember(result, saved, folder)
+
+
+def arrived(folder: Path) -> Path:
+    """The report of another PC."""
+    result = scan.ScanResult("not_sure", 2, finished_at=datetime(2026, 1, 2, 3, 4), mode="full")
+    result.steps = ("disk_health", "memory")
+    result.checks = [
+        Check("disk_health", "disk_failing", "critical", {"n": 1}),
+        Check("memory", "memory_use", "ok", {"n": 40, "free": 5, "size": 8}),
+    ]
+    who = identity.Identity("OTHER-LAPTOP", "Invented", "Maker Laptop 6")
+    page = report.render(result, i18n.load("en"), "en", who)
+    path = folder / "arrived.htm"
+    path.write_text(page, "utf-8")
+    return path
 
 
 def tech_window(folder: Path) -> webview.Window:
@@ -612,6 +689,11 @@ def tech_window(folder: Path) -> webview.Window:
     tech.device.read = read
     tech.admin.is_admin = lambda: False
     tech.admin.open_again = lambda code: False
+    tech.releases.look = lambda: ("new", "12.34.56")
+    files = [arrived(folder), folder / "other.txt"]
+    files[1].write_text("Something else", "utf-8")
+    tech.ask_file = lambda start, kind: str(files[0])
+    TechWalk.files = files
     tech.ask_folder = lambda start: str(folder / "chosen")
     api = tech.TechApi(folder / "settings.json", folder / "reports")
     api._settings.test_sites = [SITE]
@@ -663,6 +745,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
         "pages": walk.pages,
         "saved": walk.saved,
         "levels": walk.levels_seen,
+        "copied": walk.copied,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 

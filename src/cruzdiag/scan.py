@@ -52,6 +52,7 @@ class ScanResult:
     finished_at: datetime = field(default_factory=datetime.now)
     problems: list[Problem] = field(default_factory=list)  # Errors of CruzDiag itself.
     mode: str = "quick"
+    steps: tuple[str, ...] = ()  # Every check of the scan, also the ones that were not reached.
 
     @property
     def complete(self) -> bool:
@@ -153,7 +154,8 @@ class ScanSession:
         self._record = record
         self.steps = PLANS[symptom] if steps is None else steps
         self._context = Context(limits, MODES[mode])
-        self.result = ScanResult(symptom, len(self.steps), mode=mode)
+        names = tuple(step.name for step in self.steps)
+        self.result = ScanResult(symptom, len(names), mode=mode, steps=names)
         self.events: list[Event] = []
         self._step_start = time.monotonic()
         self._thread = threading.Thread(target=self._run, daemon=True)

@@ -182,9 +182,7 @@ def test_the_full_scan_does_the_same_checks_as_the_window(path, tmp_path, monkey
 
 
 @pytest.mark.parametrize("language", i18n.LANGUAGES)
-def test_the_full_scan_shows_the_cause_and_the_names_only_on_screen(
-    path, tmp_path, monkeypatch, language
-):
+def test_the_full_scan_saves_only_the_names_that_help(path, tmp_path, monkeypatch, language):
     def bios(context):
         context.facts["bios"] = {"version": [("[Maker]", "F.42")]}
         return Check("bios", "bios_no_date", "ok")
@@ -211,7 +209,7 @@ def test_the_full_scan_shows_the_cause_and_the_names_only_on_screen(
     (saved,) = (tmp_path / "reports").iterdir()
     html = saved.read_text("utf-8")
     assert f"<h1>{texts['home.full_name']}" in html
-    assert not any(name in html for name in names)
+    assert [name in html for name in names] == [False, False, True, True]
 
 
 def test_the_full_scan_opens_the_sites_of_the_technician(path, monkeypatch):

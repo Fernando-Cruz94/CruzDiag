@@ -10,7 +10,7 @@
 | Fecha conocida o desconocida | OK, solo es información |
 | Windows no entregó los datos | Omitida |
 
-La fecha sale en el informe. El fabricante de la BIOS y la versión, solo en la pantalla del Técnico.
+La fecha, el fabricante de la BIOS y la versión salen en el [informe](informes.md) y en la pantalla del Técnico.
 
 ## Límites
 

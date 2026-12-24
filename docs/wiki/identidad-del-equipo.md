@@ -28,10 +28,10 @@ En el nombre del archivo, los espacios y los signos que Windows no permite se ca
 | Dónde | Cómo |
 | --- | --- |
 | Ventana del Cliente | **Ver el informe antes** y marcar **Ocultar los nombres del equipo y del usuario** |
-| Ventana del Técnico | La misma casilla, en **Informes** |
-| Terminal del Técnico | `cruzdiag-tech scan --hide-names`, con o sin `--save` |
+| Ventana del Técnico | La misma casilla, en **Informes**. El [archivo para la IA](archivo-para-la-ia.md) nunca los lleva |
+| Terminal del Técnico | `cruzdiag-tech scan --hide-names`, con o sin `--save`, y `cruzdiag-tech open informe.html --hide-names` |
 
-El informe dice entonces **[oculto]**, y los nombres tampoco van en el archivo ni en el asunto. La marca y el modelo se siguen viendo. La elección dura hasta cerrar la ventana.
+El informe dice entonces **[oculto]**, y los nombres tampoco van en las listas de programas y errores, en el nombre del archivo ni en el asunto. La marca y el modelo se siguen viendo. La elección dura hasta cerrar la ventana.
 
 ## Privacidad
 

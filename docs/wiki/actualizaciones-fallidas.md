@@ -12,7 +12,7 @@
 | Una misma actualización falló 2 veces o más y sigue sin instalarse | Atención |
 | Windows no entregó los datos | Omitida |
 
-**Privacidad:** el nombre puede decir qué programas usa la persona. Solo sale en la pantalla del Técnico, nunca en el informe.
+**Privacidad:** el nombre puede decir qué programas usa la persona. Solo sale en la pantalla del Técnico. El [informe](informes.md) lleva su número KB y cuántas veces falló.
 
 ## Límites
 

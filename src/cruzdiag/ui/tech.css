@@ -157,8 +157,19 @@ summary b { font-weight: 600; }
 
 /* Reports: the page keeps the colors that it has when it is printed or sent. */
 .paper { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 20px; }
-.paper .msg, .paper .names { margin: 0; }
-.paper .names { font-size: 14px; gap: 10px; }
+.paper .msg { margin: 0; padding: 0; }
+.split.wider { grid-template-columns: minmax(0, 1fr) 276px; }
+.split .paper { overflow: hidden; }
+.info .names { margin: 12px 0 0; font-size: 13px; gap: 8px; align-items: flex-start; }
+.info .lang legend { font-size: 13px; }
+.info .lang { margin: 0; }
+.info .lang + p { margin-top: 8px; }
+.detail .hint + .who { margin-top: 12px; }
+.info section > .btn + .btn { margin-top: 0; }
+.over { display: block; margin-top: 8px; color: var(--muted); }
+.over:first-child { margin-top: 0; }
+.over .field { display: block; margin-top: 3px; color: var(--text); }
+textarea.field { height: auto; padding: 6px 9px; resize: vertical; font: inherit; }
 .detail .who { margin: 0 0 10px; }
 .paper > .btn { align-self: flex-start; }
 .paper iframe { flex: 1; min-height: 0; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 7px; }

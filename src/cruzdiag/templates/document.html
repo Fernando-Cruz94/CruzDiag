@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>{{ title or "CruzDiag" }}</title>
+<style>
+body { font: 16px/1.5 "Segoe UI", sans-serif; color: #192E23; background: #fff; max-width: 820px; margin: 32px auto; padding: 0 24px; }
+.brand { display: flex; align-items: center; gap: 20px; background: #F5F2EB; border-radius: 8px; padding: 14px 22px; margin-bottom: 26px; }
+.brand img { width: 130px; mix-blend-mode: darken; }
+.brand b { font-size: 21px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 30px 0 6px; padding-top: 14px; border-top: 1px solid #D5D3C6; }
+h3 { font-size: 16px; margin: 20px 0 4px; }
+p { margin: 6px 0; max-width: 72ch; }
+.note { color: #7A5200; font-weight: 600; }
+.muted { color: #4F6358; margin-top: 32px; }
+ul, ol { margin: 6px 0; padding-left: 22px; }
+li { padding: 2px 0; }
+dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 4px 20px; margin: 12px 0; }
+dt { color: #4F6358; overflow-wrap: anywhere; }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid #D5D3C6; vertical-align: top; }
+pre { font: 14px/1.5 Consolas, monospace; background: #F5F2EB; border-radius: 6px; padding: 9px 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.raw { background: none; padding: 0; font-size: 13px; }
+@media print { body { margin: 0 auto; } h2, h3 { break-after: avoid; } tr, li { break-inside: avoid; } .brand { print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+{% if logo %}<header class="brand"><img src="{{ logo }}" alt=""><b>{{ company }}</b></header>
+{% endif %}
+{% if title %}<h1>{{ title }}</h1>
+{% endif %}
+{% for block in blocks %}
+{% if block.kind == "title" %}<h2>{{ block.text }}</h2>
+{% elif block.kind == "subtitle" %}<h3>{{ block.text }}</h3>
+{% elif block.kind == "note" %}<p class="note">{{ block.text }}</p>
+{% elif block.kind == "code" %}<pre>{{ block.text }}</pre>
+{% elif block.kind == "raw" %}<pre class="raw">{{ block.text }}</pre>
+{% elif block.kind == "list" %}<ul>{% for row in block.rows %}<li>{{ row }}</li>{% endfor %}</ul>
+{% elif block.kind == "steps" %}<ol>{% for row in block.rows %}<li>{{ row }}</li>{% endfor %}</ol>
+{% elif block.kind == "pairs" %}<dl>{% for name, value in block.rows %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+{% elif block.kind == "table" %}<table><thead><tr>{% for cell in block.rows[0] %}<th>{{ cell }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in block.rows[1:] %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+{% endfor %}</tbody></table>
+{% else %}<p>{{ block.text }}</p>
+{% endif %}
+{% endfor %}
+{% if title %}<p class="muted">CruzDiag {{ version }}, {{ company }}</p>
+{% endif %}
+</body>
+</html>

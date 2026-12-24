@@ -124,7 +124,7 @@ const checkRow = (name, n) => {
   return `<tr${now ? ' class="now" aria-current="step"' : main ? ' class="now"' : ""}><td><b>${n + 1}. ${t(`check.${name}`)}</b><span class="muted">${data}</span></td><td>${state}</td></tr>`;
 };
 const checkList = () => `<div><table>${heads(["report.check", "scan.state"])}<tbody>${S.progress.steps.map(checkRow).join("")}</tbody></table></div>`;
-const scanLog = () => `<section><h2>${t("scan.log")}</h2><ol class="log">${S.progress.events.map((e) =>
+const scanLog = () => !S.progress.events.length ? "" : `<section><h2>${t("scan.log")}</h2><ol class="log">${S.progress.events.map((e) =>
   `<li><time>${esc(e.time)}</time><span>${t(`check.${e.name}`)}: ${t(`data.${e.data}`, e.values)}${e.corrected ? ` (${t("scan.corrected")})` : ""}</span></li>`).join("")}</ol></section>`;
 
 /* How many checks ended in each status. The sum is always the total. */
@@ -140,7 +140,7 @@ const summary = ({ complete, completed: done, total, to_review: n, skipped }) =>
   n || (complete && !skipped && !S.found?.closed) ? t(n === 0 ? "done.none" : n === 1 ? "done.one" : "done.many", { n }) : "",
   S.found?.closed ? t("tech.sites_closed", { n: S.found.closed }) : "",
   skipped ? t("done.skipped", { n: skipped }) : "",
-  complete || S.result.problems.length ? "" : t("scan.stopped"),
+  complete || S.result.problems.length || S.result.received ? "" : t("scan.stopped"),
 ].filter(Boolean).join(" ");
 
 /* The causes. The first is open, and each of the others opens with a click. */
@@ -162,7 +162,7 @@ const causes = () => {
     ${S.found.mechanical ? `<p class="hint">${t("root.mechanical")}</p>` : ""}${care()}`;
 };
 
-/* Only on screen: names of servers, sites and programs never reach the report. */
+/* The names of servers, sites, drivers and running or startup programs never reach the report. */
 const pairs = (key, rows, note = "") => `<section><h2>${t(key)}</h2>${rows.length ? `<dl class="pairs">${rows.map(([name, html]) => line(esc(name), html)).join("")}</dl>` : `<p class="muted">${t("tech.top_none")}</p>`}${note}</section>`;
 const answer = (good, key) => `<span class="st ${good ? "ok" : "warning"}">${icon(ICON[good ? "ok" : "warning"])}${t(key)}</span>`;
 const amount = (key) => ([name, value]) => [name, t(key, { n: value.toLocaleString(boot.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })];
@@ -245,8 +245,44 @@ const folderAnswer = async (r) => {
   else say(plain("settings.not_saved", { reason: r.reason }), true);
 };
 
+/* Which document to make of the last scan. S.doc has what was chosen, and Python checks it again. */
+const KINDS = ["pc", "technical", "customer", "ai", "compare"];
+const FORMATS = { pc: ["html"], technical: ["html", "md", "json"], customer: ["html", "md"], ai: ["md"], compare: ["html", "md"] };
+const documentOptions = () => {
+  const { kind, format, number, notes, sheet } = S.doc, forms = FORMATS[kind];
+  const texts = Object.fromEntries(KINDS.map((name) => [name, `<span>${t(`reports.${name}`)}</span>`]));
+  const signed = ["technical", "customer"].includes(kind);
+  return `<section>${radios("kind", "reports.kind", texts, kind)}<p class="muted">${t(`reports.${kind}_note`)}</p></section>
+    ${forms.length > 1 ? `<section>${radios("format", "reports.format", Object.fromEntries(forms.map((name) => [name, t(`reports.${name}`)])), format)}</section>` : ""}
+    <section>${signed ? `<label class="over">${t("reports.case")}<input class="field" name="case" value="${esc(number)}" maxlength="40" autocomplete="off" spellcheck="false"></label>
+      <label class="over">${t("reports.notes")}<textarea class="field" name="notes" rows="3" maxlength="2000" placeholder="${t("reports.notes_hint")}">${esc(notes)}</textarea></label>` : ""}
+    ${kind === "technical" && !S.result.received ? `<label class="agree names"><input type="checkbox" name="sheet" value="sheet"${sheet ? " checked" : ""}>${t("reports.sheet")}</label>` : ""}
+    ${kind === "ai" || S.result.nameless ? "" : hideNames()}${kind === "ai" ? button("copyText", "reports.copy_text") : ""}
+    ${kind === "compare" && S.preview ? button("compareWith", "reports.choose_other") : ""}${button("ticket", "reports.ticket")}</section>`;
+};
+const wanted = () => ({ kind: S.doc.kind, format: S.doc.format, case: S.doc.number, notes: S.doc.notes, sheet: S.doc.sheet });
+const newDocument = () => { S.doc = { kind: "pc", format: "html", number: S.result.case, notes: "", sheet: false }; };
+/* A slow answer must not replace the one of a later choice. */
+const preview = async () => {
+  const request = S.previewRequest = {};
+  const page = await api.preview(wanted());
+  if (S.previewRequest !== request) return false;
+  S.preview = page;
+  return true;
+};
+/* Only the page changes, so the click that ended the writing still finds its button. */
+const written = async () => { if (await preview() && S.screen === "reports") root.querySelector("iframe").srcdoc = S.preview; };
+const changed = async () => { S.message = null; if (await preview() && S.screen === "reports") draw(false); };
+
+const UPDATES = { new: "options.update_new", current: "options.update_current", none: "options.update_none", failed: "options.update_failed" };
+const newer = () => `<section class="group"><h2>${t("options.updates")}</h2><p class="muted">${t("options.updates_note")}</p><p role="status">${
+  S.looking ? t("options.looking") : S.update ? t(UPDATES[S.update.answer], { version: S.update.version, now: boot.version }) : ""}</p>
+  <div class="acts">${button("look", "options.look", { disabled: S.looking })}${S.update?.answer === "new" ? button("releases", "options.open_page") : ""}</div></section>`;
+const move = () => `<section class="group"><h2>${t("options.move")}</h2><p class="muted">${t("options.move_note")}</p>
+  <div class="acts">${button("exportSettings", "options.export")}${button("importSettings", "options.import")}</div></section>`;
+
 const TECH_SCREENS = {
-  home: () => ({ main: `${bar("home.title", button("scan", "home.menu_scan", { main: true }))}
+  home: () => ({ main: `${bar("home.title", button("openReport", "reports.open_client") + button("scan", "home.menu_scan", { main: true }))}
     <div class="split"><div><table>${heads(["home.symptom", "home.checks", "home.time", "home.level"])}<tbody>${S.home.symptoms.map(symptomRow).join("")}</tbody></table>${message()}</div>
     <aside class="info"><section><h2>${t("home.last")}</h2>${lastReport(S.home.last)}</section>
     <section><h2>${t("home.this_pc")}</h2><div id="pc">${thisPc()}</div>${link("device", "home.open_device")}</section></aside></div>` }),
@@ -265,23 +301,24 @@ const TECH_SCREENS = {
   },
 
   results: () => ({ main: `${bar(symptomKey(S.result.symptom), `<div class="counts">${counts()}</div>${button("scan", "home.menu_scan", { main: true })}`)}
-    <div class="split half">${checkList()}<div class="detail"><section>${who()}<p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
+    <div class="split half">${checkList()}<div class="detail"><section>${S.result.received ? `<p class="hint">${t("reports.arrived", { date: S.result.date })}</p>` : ""}${who()}<p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
       ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
 
   device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet || S.readingAdvanced })}`)}
     <div class="split"><div>${deviceSheet()}</div><aside class="info">${personal()}${message()}</aside></div>` }),
 
-  /* The report opens in its own frame, without permission to run anything. */
-  reports: () => ({ main: S.result ? `${bar("home.menu_reports", `${button("results", "reports.results")}${button("folder", "reports.open_folder")}${button("save", "done.save", { main: true })}`)}
-    <div class="paper"><p class="muted">${t("reports.preview")}</p>${hideNames()}${message()}${S.blocked ? button("chooseFolder", "reports.other_folder") : ""}
-    <iframe sandbox="" title="${t(symptomKey(S.result.symptom))}" srcdoc="${esc(S.preview)}"></iframe></div>`
-    : `${bar("home.menu_reports", button("scan", "home.menu_scan", { main: true }))}<div class="body"><p>${t("reports.none")}</p><p class="muted">${t("reports.none_note")}</p>
+  /* The document opens in its own frame, without permission to run anything. */
+  reports: () => ({ main: S.result ? `${bar("home.menu_reports", `${button("results", "reports.results")}${button("openReport", "reports.open_client")}${button("folder", "reports.open_folder")}${button("save", "done.save", { main: true, disabled: !S.preview })}`)}
+    <div class="split wider"><div class="paper">${message()}${S.blocked ? button("chooseFolder", "reports.other_folder") : ""}
+    ${S.preview ? `<iframe sandbox="" title="${t(`reports.${S.doc.kind}`)}" srcdoc="${esc(S.preview)}"></iframe>` : `<div><p>${t("reports.no_other")}</p><div class="acts">${button("compareWith", "reports.choose_other", { main: true })}</div></div>`}</div>
+    <aside class="info">${documentOptions()}</aside></div>`
+    : `${bar("home.menu_reports", button("openReport", "reports.open_client") + button("scan", "home.menu_scan", { main: true }))}<div class="body"><p>${t("reports.none")}</p><p class="muted">${t("reports.none_note")}</p>
     <div class="acts">${button("folder", "reports.open_folder")}</div>${message()}</div>` }),
 
   settings: () => ({ main: `${bar("settings.title", '<p class="muted" id="kept" role="status"></p>')}<div class="split even"><div class="pane">${message()}<div class="group">${language()}</div>
     <div class="group">${radios("theme", "tech.theme", { dark: t("tech.dark"), light: t("tech.light") }, boot.theme)}</div>
-    <section class="group"><h2>${t("tech.reports_folder")}</h2><div class="box"><code>${esc(S.options.folder)}</code></div><div class="acts">${button("chooseFolder", "options.change")}${S.options.default_folder ? "" : button("resetFolder", "options.reset_folder")}</div></section>${about()}</div>
+    <section class="group"><h2>${t("tech.reports_folder")}</h2><div class="box"><code>${esc(S.options.folder)}</code></div><div class="acts">${button("chooseFolder", "options.change")}${S.options.default_folder ? "" : button("resetFolder", "options.reset_folder")}</div></section>${move()}${newer()}${about()}</div>
     <div class="pane"><section class="group"><table class="limits">${heads(["options.limits", "status.warning", "status.critical"])}<tbody>${Object.entries(S.typed.limits).map(limitRow).join("")}</tbody></table></section>
     ${list("server", "tech.dns_servers", "options.servers_note", S.typed.server)}${list("site", "tech.test_sites", "options.sites_note", S.typed.site)}${resetTests()}</div></div>` }),
 };
@@ -332,9 +369,13 @@ const readAdvanced = guard(async () => {
 const finished = async () => {
   const id = generation, result = S.result, progress = await api.progress();
   if (id !== generation || S.result !== result || S.screen !== "scanning") return;
+  await present(result, progress);
+};
+const present = async (result, progress) => {
   S.progress = progress;
   S.found = null;
   S.open = new Set();
+  newDocument();
   go("results");
   const found = await api.explain();
   if (S.result !== result) return; // Another scan has ended in the meantime.
@@ -358,12 +399,41 @@ const TECH_ACTIONS = {
     focusOn("hidePersonal");
   },
   hidePersonal: () => { S.personalRequest = S.personal = null; draw(false); focusOn("showPersonal"); },
-  reports: async () => { S.blocked = false; S.preview = S.result ? await api.preview() : ""; go("reports"); },
+  reports: async () => { S.blocked = false; if (!S.result || await preview()) go("reports"); },
+  openReport: async () => {
+    const r = await api.open_report();
+    if (!r.ok) return say(r.reason, true);
+    if (!r.changed) return;
+    generation++;
+    const result = S.result = await api.result();
+    await present(result, await api.progress());
+  },
+  compareWith: async () => { const r = await api.compare_with(); if (!r.ok) say(r.reason, true); else if (r.changed) await changed(); },
+  ticket: async () => copy(await api.ticket(wanted()), "reports.ticket_copied"),
+  copyText: async () => copy(await api.document_text(wanted()), "reports.text_copied"),
   save: async () => {
-    const r = await api.save_report();
+    const r = await api.save_document(wanted());
     S.blocked = !r.ok;
     if (saved(r)) say(plain("done.saved", { path: `${r.folder}\\${r.name}` }));
   },
+  exportSettings: async () => { const r = await api.export_settings(); say(r.ok ? plain("options.exported", { path: r.path }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
+  importSettings: async () => {
+    const r = await api.import_settings();
+    if (r.import_error) return say(plain("options.import_error", { reason: r.import_error }), true);
+    if (!r.changed) return;
+    boot.language = r.language;
+    boot.theme = document.documentElement.dataset.theme = r.theme;
+    S.home = await api.home();
+    await readOptions();
+    say(r.ok ? plain("options.imported") : plain("settings.not_saved", { reason: r.reason }), !r.ok);
+  },
+  look: async () => {
+    S.looking = true;
+    draw(false);
+    try { S.update = await api.look_for_updates(); } finally { S.looking = false; }
+    if (S.screen === "settings") { draw(false); focusOn("look"); }
+  },
+  releases: async () => { const r = await api.open_releases(); if (!r.ok) say(r.reason, true); },
   chooseFolder: async () => folderAnswer(await api.choose_folder()),
   resetFolder: async () => folderAnswer(await api.reset_folder()),
   /* A value that was not saved is still there, with its error. */
@@ -430,6 +500,11 @@ const TECH_CHANGES = {
     await saveList("site", (texts) => api.set_sites(texts))(field);
     S.home = await api.home(); // Own sites add time to the scan.
   },
+  kind: async (field) => { S.doc.kind = field.value; S.doc.format = FORMATS[field.value][0]; await changed(); },
+  format: async (field) => { S.doc.format = field.value; await changed(); },
+  sheet: async (field) => { S.doc.sheet = field.checked; await changed(); },
+  case: async (field) => { S.doc.number = field.value; await written(); },
+  notes: async (field) => { S.doc.notes = field.value; await written(); },
   symptom: (field) => { choose(field.value); refresh(); },
   level: (field) => switched(field, (value) => api.set_level(value)),
   mode: (field) => switched(field, (value) => api.set_mode(value)),
@@ -469,7 +544,7 @@ launch({
     if (place) place.innerHTML = part(); // Between two checks there is none.
     document.getElementById("left").innerHTML = left(S.progress);
   },
-  renamed: async () => { S.preview = await api.preview(); },
+  renamed: preview,
   screens: TECH_SCREENS,
   actions: TECH_ACTIONS,
   changes: TECH_CHANGES,

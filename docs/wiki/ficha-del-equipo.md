@@ -45,7 +45,7 @@ Solo la salud de los discos necesita administrador. Sin él, sale como "Omitida"
 
 Las direcciones IP y MAC y el número de serie salen como **[oculto]**. CruzDiag ni siquiera los pide para la ficha hasta que se usa `--show-personal` o el botón **Mostrar datos privados** de la ventana.
 
-La ficha solo sale en pantalla: no se guarda en el informe ni en el registro, y no se envía.
+La ficha sale en pantalla. Solo se guarda si se marca **Añadir la ficha de este equipo** en el [informe técnico](informes.md), y nunca con las direcciones de red ni el número de serie. No va al registro y no se envía.
 
 ## Límites
 

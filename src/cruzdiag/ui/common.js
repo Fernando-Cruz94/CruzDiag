@@ -42,6 +42,10 @@ const who = () => {
 };
 const hideNames = () => `<label class="agree names"><input type="checkbox" name="names" value="names"${S.result.identity.hidden ? " checked" : ""}>${t("identity.hide")}</label>`;
 
+/* The lists that Windows wrote down, the same as in the report. */
+const evidence = () => S.result.details.map(({ title: heading, rows }) => `<h3>${t(heading)}</h3><dl class="lists">${rows.map(({ name, label, data, values }) =>
+  `<dt>${name ? esc(name) : t(label)}</dt><dd>${t(data, values)}</dd>`).join("")}</dl>`).join("");
+
 /* Frame with the brand on the left and one task on the right. */
 const brand = () => `<img src="mark-${boot.theme}.png" alt="Cruz Tech Support"><b>CruzDiag</b>`;
 const wide = (view) => `<aside>${brand()}${view.aside || ""}</aside><main class="${view.top ? "top" : ""}">${view.main}</main>`;
@@ -91,7 +95,7 @@ function draw(focusTitle = true) {
 }
 /* What tells one button or field from the others. Two groups may have the same value. */
 const mark = (e) => e?.dataset?.do || (e?.name && `${e.name}=${e.value}`);
-const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input")].find((e) => mark(e) === name)?.focus();
+const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input, textarea")].find((e) => mark(e) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 
 let generation = 0;
@@ -146,7 +150,8 @@ const CHANGES = {
   agree: (field) => { S.accepted = field.checked; draw(false); root.querySelector("[name=agree]").focus(); },
   symptom: (field) => { S.symptom = field.value; draw(false); },
   names: async (field) => {
-    S.result.identity = await api.hide_names(field.checked);
+    await api.hide_names(field.checked);
+    Object.assign(S.result, await api.result()); // The lists have no names either.
     await edition.renamed?.();
     S.message = null; // The file that was saved had the other names.
     draw(false);

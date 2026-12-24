@@ -99,10 +99,11 @@ def test_the_technician_window_gets_the_names_and_the_cause(windows_says, tmp_pa
     assert found["closings"][0] == ("secret-7.exe", 7)
     assert [root["key"] for root in found["causes"]] == ["closings"]
     assert found["causes"][0]["command"] == cause.COMMANDS["closings"] == "perfmon /rel"
-    assert "secret" not in api.preview() and "secret" not in json.dumps(api.progress())
+    # The report says which apps failed, because the technician needs it.
+    assert "secret-7.exe" in api.preview() and "secret" not in json.dumps(api.progress())
 
 
-def test_the_terminal_shows_the_names_but_does_not_save_them(windows_says, tmp_path, monkeypatch):
+def test_the_terminal_shows_the_names_and_saves_them(windows_says, tmp_path, monkeypatch):
     path = tmp_path / "settings.json"
     settings.save(settings.Settings(reports_folder=str(tmp_path / "reports")), path)
     monkeypatch.setitem(scan.PLANS, "apps_closing", (closings.STEP,))
@@ -118,8 +119,8 @@ def test_the_terminal_shows_the_names_but_does_not_save_them(windows_says, tmp_p
     assert "7   secret-7.exe" in output and texts["closings.title"] in output
     output = shown(answer())
     assert texts["root.none_apps_closing"] in output and texts["tech.closings"] not in output
-    for saved in (tmp_path / "reports").iterdir():
-        assert "secret" not in saved.read_text("utf-8")
+    saved = [file.read_text("utf-8") for file in (tmp_path / "reports").iterdir()]
+    assert sorted("secret-7.exe" in html for html in saved) == [False, True]
 
 
 @pytest.mark.parametrize("period", (closings.QUERY, closings.QUERY.replace("<= 604800000", "< 0")))

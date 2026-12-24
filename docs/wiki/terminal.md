@@ -17,6 +17,8 @@
 | `cruzdiag-tech scan --save --hide-names` | Guarda el informe [sin los nombres](identidad-del-equipo.md) del equipo y del usuario |
 | `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
 | `cruzdiag-tech scan full --mode full` | Hace el [modo Completo](modo-completo.md). Con `--mode deep`, el [Profundo](modo-profundo.md), y con `--mode quick`, el Rápido. Sin la opción, usa el modo guardado |
+| `cruzdiag-tech open informe.html` | [Abre el informe](abrir-un-informe.md) de otro equipo y da su diagnóstico |
+| `cruzdiag-tech updates` | Dice si hay una [versión más nueva](ajustes.md#buscar-versiones-nuevas) |
 | `cruzdiag-tech device` | Muestra la [ficha del equipo](ficha-del-equipo.md). También admite `--level advanced` |
 
 ## Qué muestra
@@ -31,6 +33,18 @@
 `full` hace 18 revisiones en Básico, en unos 27 segundos, y 28 en Avanzado, en unos 45. En modo Completo y Avanzado son 37, en unos 55, con una conclusión y consejos al final. En modo Profundo y Avanzado son 42, en unos 25 minutos o más. Primero revisa el equipo y al final la red; las revisiones del modo Profundo van las últimas.
 
 El idioma es el de los ajustes. Las direcciones de red salen ocultas, en pantalla y en el informe.
+
+## Abrir un informe y hacer documentos
+
+Opciones de `cruzdiag-tech open informe.html`:
+
+| Opción | Qué hace |
+| --- | --- |
+| `--save technical` | Guarda además el informe técnico. También `customer` (cliente), `ai` (IA) o `compare` (antes y después) |
+| `--format md` | Formato: `html`, `md`, o `json` solo para `technical`. El de `ai` siempre es `md` |
+| `--case CASO-1` | Número de caso. Sin la opción, usa uno con la fecha del escaneo |
+| `--with otro.html` | [Compara](antes-y-despues.md) con otro informe del mismo equipo |
+| `--hide-names` | Oculta los nombres del equipo y del usuario |
 
 ## Detener
 
@@ -48,7 +62,7 @@ Para quien lo use en un script:
 | Código | Significa |
 | --- | --- |
 | 0 | El escaneo terminó, aunque haya encontrado problemas |
-| 1 | Quedó incompleto, no se guardó el informe o falló el programa |
+| 1 | Quedó incompleto, no se guardó o no se pudo abrir un informe, o falló el programa |
 | 2 | El comando está mal escrito |
 
 ## Límites
@@ -56,4 +70,5 @@ Para quien lo use en un script:
 - "No lo sé" es del Cliente y aquí no se ofrece. El Técnico tiene `full`, que hace lo mismo y admite el nivel Avanzado.
 - Con `full`, explica el problema principal y nombra los demás. La ventana los explica todos.
 - Elegir revisiones a mano solo se puede en la ventana.
-- El informe de `--save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos.
+- El informe de `scan --save` es el mismo del Cliente: lleva los resultados, sin la causa ni los pasos. Para hacer los demás [documentos](informes.md), ábrelo con `cruzdiag-tech open`.
+- Las notas y la ficha del equipo solo se añaden desde la ventana.

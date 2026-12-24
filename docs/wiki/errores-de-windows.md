@@ -19,7 +19,7 @@ Cada tipo que aparece tiene su propia [causa](causa-raiz.md), con sus pasos.
 
 ## Sin clasificar
 
-Un equipo sano puede tener más de cien errores en una semana sin que pase nada. CruzDiag no los oculta: dice cuántos hay, y la pantalla del Técnico muestra los 5 que más se repiten, con su origen y su número. El informe solo lleva la cantidad.
+Un equipo sano puede tener más de cien errores en una semana sin que pase nada. CruzDiag no los oculta: dice cuántos hay, y la pantalla del Técnico muestra los 5 que más se repiten, con su origen y su número. El [informe](informes.md) lleva también el origen, el número y cuántas veces, y las fechas de los importantes. Nunca lleva el texto del error.
 
 ## Límites
 

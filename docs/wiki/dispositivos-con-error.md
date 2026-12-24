@@ -17,7 +17,7 @@
 
 ## Privacidad
 
-El nombre de un dispositivo puede llevar el de una persona, como "Audífonos de Ana". El informe solo lleva números. La pantalla del Técnico muestra hasta 10, con su nombre, su código, y el fabricante y modelo (`VEN` y `DEV`, o `VID` y `PID`), que sirven para encontrar el driver. El número de serie y la dirección MAC no se guardan ni se muestran.
+El nombre de un dispositivo puede llevar el de una persona, como "Audífonos de Ana". Por eso el [informe](informes.md) lleva su código y su modelo, pero no su nombre. La pantalla del Técnico muestra hasta 10, con su nombre, su código, y el fabricante y modelo (`VEN` y `DEV`, o `VID` y `PID`), que sirven para encontrar el driver. El número de serie y la dirección MAC no se guardan ni se muestran.
 
 ## Límites
 
