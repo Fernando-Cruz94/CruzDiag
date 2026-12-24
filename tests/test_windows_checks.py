@@ -327,7 +327,9 @@ def test_the_terminal_shows_them_too(advanced, tmp_path, monkeypatch):
     for text in (SECRET, "Code 28", "VID_046D&PID_C52B", "Secret-Source (5)"):
         assert text in done.output
     (saved,) = (tmp_path / "reports").iterdir()
-    assert "Secret" not in saved.read_text("utf-8")
+    html = saved.read_text("utf-8")
+    # The report says what fails, but never the name of a device: it can have a personal name.
+    assert "Secret-Source (5)" in html and "046D" in html and SECRET not in html
 
 
 def test_this_pc_answers():
