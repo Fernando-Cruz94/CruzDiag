@@ -23,9 +23,13 @@ Solo lo que usa el Cliente. `exe/client.spec` tiene la lista de textos, pantalla
 - un archivo o una pieza de CruzDiag que no está en la lista del Cliente, como la causa raíz, la conclusión, la ficha, los demás [documentos](informes.md) o los textos del Técnico;
 - una librería que no está en la lista, como Typer, Rich o dnspython.
 
+## Programas de Windows que abre
+
+Para leer datos o mostrar una carpeta usa programas de Windows, como PowerShell, `ping` o el Explorador. Los abre siempre con su ruta completa, para que no se abra otro con el mismo nombre que esté junto a CruzDiag, por ejemplo en Descargas.
+
 ## Publicar una versión
 
-Al subir el tag de una versión, por ejemplo `v0.10.0`, GitHub pasa las pruebas, construye los dos programas y los deja con sus SHA-256 en un **borrador**. Nadie lo ve hasta que se publica a mano. Si el tag no es la versión del programa, se detiene.
+Al subir el tag de una versión, por ejemplo `v0.10.1`, GitHub pasa las pruebas, construye los dos programas y los deja con sus SHA-256 en un **borrador**. Nadie lo ve hasta que se publica a mano. Si el tag no es la versión del programa, se detiene.
 
 ## Licencias
 

@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## 0.10.1 · 24 dic 2026
+
+- **Seguridad:** los programas de Windows se abren siempre con su ruta completa, y esa ruta se pregunta a Windows. Antes, un `explorer.exe` falso en la misma carpeta que CruzDiag se habría abierto al mostrar la carpeta del informe.
+
 ## 0.10.0 · 23 dic 2026
 
 Primera versión preparada para probarse en otros equipos.

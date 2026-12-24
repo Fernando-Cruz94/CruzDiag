@@ -1,7 +1,7 @@
 """Asks Windows for data with PowerShell. It only reads."""
 
+import ctypes
 import json
-import os
 import winreg
 from collections.abc import Callable
 from pathlib import Path
@@ -9,7 +9,19 @@ from pathlib import Path
 from cruzdiag.crash import log
 from cruzdiag.model import Context, Skipped
 
-SYSTEM = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
+
+def _home() -> Path:
+    """The folder of Windows. It asks Windows, because a variable could have been changed."""
+    text = ctypes.create_unicode_buffer(260)
+    if not ctypes.windll.kernel32.GetSystemWindowsDirectoryW(text, len(text)):
+        raise ctypes.WinError()
+    return Path(text.value)
+
+
+# Every program of Windows is opened with its whole path. With only its name, Windows would first
+# look next to CruzDiag, where another program could have the same name.
+HOME = _home()
+SYSTEM = HOME / "System32"
 # End of a query whose answer may have names. PowerShell writes other letters in the encoding
 # of each PC, so they go as JSON escapes.
 TO_JSON = r""" |
