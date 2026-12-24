@@ -33,6 +33,7 @@ from cruzdiag import (
     scan,
     settings,
     storage,
+    windows,
 )
 from cruzdiag.model import Limits, Step
 
@@ -256,7 +257,7 @@ class Api:
         try:
             newest = self._newest()
             if newest and newest.exists():
-                subprocess.Popen(["explorer.exe", f"/select,{newest}"])
+                subprocess.Popen([str(windows.HOME / "explorer.exe"), f"/select,{newest}"])
             else:
                 self._folder.mkdir(parents=True, exist_ok=True)
                 os.startfile(self._folder)
@@ -337,8 +338,7 @@ class Api:
         if not path.is_file():
             return {"ok": False, "reason": path.name}
         try:
-            # With its whole path, so no other program with that name opens.
-            subprocess.Popen([Path(os.environ["SYSTEMROOT"], "System32", "notepad.exe"), path])
+            subprocess.Popen([str(windows.SYSTEM / "notepad.exe"), str(path)])
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}

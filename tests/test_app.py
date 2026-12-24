@@ -1,5 +1,7 @@
 import functools
+import re
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
@@ -194,4 +196,29 @@ def test_the_licenses_open_in_the_notepad(api, tmp_path, monkeypatch):
     path.write_text("Licenses", "utf-8")
     assert api.open_notices() == {"ok": True}
     ((program, shown),) = opened
-    assert program.is_absolute() and program.name == "notepad.exe" and shown == path
+    assert Path(program) == app.windows.SYSTEM / "notepad.exe" and shown == str(path)
+
+
+def test_the_folder_opens_with_the_explorer_of_windows(api, monkeypatch):
+    """With only its name, an "explorer.exe" next to CruzDiag would open instead."""
+    opened = []
+    scanned(api)
+    api.save_report()
+    monkeypatch.setattr(app.subprocess, "Popen", opened.append)
+    assert api.open_folder() == {"ok": True}
+    ((program, _),) = opened
+    assert Path(program) == app.windows.HOME / "explorer.exe" and Path(program).is_file()
+
+
+def test_the_folder_of_windows_does_not_come_from_a_variable(monkeypatch, tmp_path):
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path))
+    assert app.windows._home() == app.windows.HOME != tmp_path
+
+
+def test_no_program_is_opened_only_by_its_name():
+    """Every ".exe" in the code goes after a folder, except when its name is only compared."""
+    allowed = {'if name.lower() == "powershell.exe" or (', 'SFC = "sfc.exe"'}
+    for path in sorted(Path(app.__file__).parent.glob("*.py")):
+        for line in map(str.strip, path.read_text("utf-8").splitlines()):
+            if re.search(r"""["'][\w-]+\.exe["']""", line) and line not in allowed:
+                assert re.search(r"""/ ["'][\w-]+\.exe|name\.lower\(\) == |with_name""", line), line
