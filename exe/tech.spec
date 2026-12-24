@@ -11,6 +11,7 @@ FILES = [
     "locales/tech/en.toml",
     "locales/tech/es.toml",
     "templates/client_report.html",
+    "templates/document.html",
     "ui/common.css",
     "ui/common.js",
     "ui/mark-dark.png",

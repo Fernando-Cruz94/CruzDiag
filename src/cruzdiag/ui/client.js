@@ -50,7 +50,8 @@ const CLIENT_SCREENS = {
   preview: () => ({ step: 3, settings: true, top: true, main: `${back()}${title("report.title")}<p class="note" style="margin-top:6px">${t("report.lead")}</p>
     <section class="sheet" tabindex="0" aria-label="${t("report.title")}"><h2>${t(`symptom.${S.result.symptom}`)}</h2><p class="muted">${t(`mode.${S.result.mode}_scan`)}</p>${!S.result.complete ? `<p class="st warning">${t("incomplete.title")}. ${t("incomplete.count", { done: S.result.completed, total: S.result.total })}</p>` : ""}${who()}${S.result.problems.length ? `<p class="st warning">${t("report.problem", { codes: S.result.problems.map((p) => p.code).join(", ") })}</p>` : ""}
     <table><thead><tr><th>${t("report.check")}</th><th>${t("report.data")}</th><th>${t("report.result")}</th></tr></thead><tbody>${S.result.checks.map((c) =>
-      `<tr><td>${t(`check.${c.name}`)}</td><td class="muted">${t(`data.${c.data}`, c.values)}</td><td><span class="st ${c.status}">${icon(ICON[c.status])}${t(`status.${c.status}`)}</span></td></tr>`).join("")}</tbody></table></section>
+      `<tr><td>${t(`check.${c.name}`)}</td><td class="muted">${t(`data.${c.data}`, c.values)}</td><td><span class="st ${c.status}">${icon(ICON[c.status])}${t(`status.${c.status}`)}</span></td></tr>`).join("")}</tbody></table>
+    ${S.result.details.length ? `<h2>${t("details.title")}</h2>${evidence()}` : ""}</section>
     ${hideNames()}<div class="acts fixed">${share(S.result.offline)}</div>${S.message ? message() : ""}` }),
 
   email: () => ({ step: 3, settings: true, main: `${title("email.title")}<p class="lead">${t("email.not_sent")}</p><p class="note">${t("email.note")}</p>

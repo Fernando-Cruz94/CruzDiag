@@ -14,7 +14,7 @@
 
 No hay un estado Crítico: el equipo funciona, aunque un programa falle.
 
-**Privacidad:** el informe y la ventana del Cliente solo llevan los números. Los nombres dicen qué usa la persona, así que salen únicamente en la pantalla del Técnico: los 5 que más fallaron, en los Resultados de su [ventana](ventana-del-tecnico.md) y en `cruzdiag-tech scan apps-closing`.
+**Privacidad:** el [informe](informes.md) lleva los nombres de los programas que fallaron, porque sin ellos no se puede arreglar el problema. El Cliente los ve antes de enviarlo. De los que no fallaron no se guarda nada. El Técnico ve los 5 que más fallaron en los Resultados de su [ventana](ventana-del-tecnico.md) y en `cruzdiag-tech scan apps-closing`.
 
 ## Días revisados
 

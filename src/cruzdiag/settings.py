@@ -21,10 +21,13 @@ from cruzdiag.model import LEVELS, MODES, PUBLIC_IPS, Limits
 THEMES = ("dark", "light")
 DNS_SERVERS = PUBLIC_IPS
 MAX_SERVERS, MAX_SITES = 3, 5
-NOTICE = 2  # Goes up when the first notice says something new, so it is shown again.
+NOTICE = 3  # Goes up when the first notice says something new, so it is shown again.
 SAVING = threading.Lock()
 TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
 INVALID = (ValueError, TypeError, AttributeError, RecursionError)
+# These stay on each PC: the consent of its user, and a path that may have a name.
+OWN = {"accepted", "notice", "reports_folder"}
+LARGEST = 64 * 1024  # Bytes of a file to import. A real one has less than 2 KB.
 UNREADABLE = (OSError, *INVALID)  # Missing or damaged.
 
 
@@ -182,6 +185,34 @@ def _read(path: Path) -> Settings:
     if not settings.is_valid():
         raise ValueError("A value is not valid")
     return settings
+
+
+def export(settings: Settings) -> str:
+    """The options to take to another PC."""
+    options = {key: value for key, value in asdict(settings).items() if key not in OWN}
+    return json.dumps({"cruzdiag_settings": 1, **options}, indent=2)
+
+
+def take(settings: Settings, path: Path) -> None:
+    """Change ``settings`` to the ones of an exported file, all or none.
+
+    Raises OSError, or ValueError if the file is something else. What the file does not have
+    stays as it was.
+    """
+    with path.open("rb") as file:
+        raw = file.read(LARGEST + 1)
+    try:
+        data = json.loads(raw.decode("utf-8")) if len(raw) <= LARGEST else None
+        if not isinstance(data, dict) or data.get("cruzdiag_settings") != 1:
+            raise ValueError("Not a settings file")
+        names = {field.name for field in fields(Settings)} - OWN
+        new = Settings(**(asdict(settings) | {k: v for k, v in data.items() if k in names}))
+        if not new.is_valid():
+            raise ValueError("A value is not valid")
+    except INVALID as error:
+        raise ValueError("Not a settings file") from error
+    for name in names:
+        setattr(settings, name, getattr(new, name))
 
 
 def damaged_copy(path: Path) -> Path:

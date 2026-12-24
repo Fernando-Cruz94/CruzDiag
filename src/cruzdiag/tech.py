@@ -1,8 +1,10 @@
 """Technician window. The client edition does not include this module."""
 
 import os
+import threading
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
+from datetime import date
 from pathlib import Path
 
 import webview
@@ -10,27 +12,36 @@ import webview
 from cruzdiag import (
     admin,
     app,
+    cause,
+    changes,
     closings,
     crash,
     deep,
+    details,
     device,
     devices,
+    documents,
     drivers,
     events,
     explain,
     firmware,
     full,
     i18n,
+    identity,
     kernel,
     last_report,
     processes,
+    received,
+    releases,
     report,
     scan,
     services,
     settings,
     startup,
+    storage,
     updates,
 )
+from cruzdiag.explain import Explanation
 from cruzdiag.model import LEVELS, MODES, Limits, Step
 
 # "I'm not sure" is of the client. The technician has the full diagnosis.
@@ -136,6 +147,16 @@ def ask_folder(start: Path) -> str | None:
     return chosen[0] if chosen else None
 
 
+def ask_file(start: Path, kind: str) -> str | None:
+    """Let the technician choose a file to open. None if the question was cancelled."""
+    chosen = webview.windows[0].create_file_dialog(
+        webview.FileDialog.OPEN,
+        directory=str(start) if start.is_dir() else "",
+        file_types=(f"CruzDiag (*.{kind})",),
+    )
+    return chosen[0] if chosen else None
+
+
 class TechApi(app.Api):
     """Methods only the technician's interface can call."""
 
@@ -144,6 +165,14 @@ class TechApi(app.Api):
     _usage: processes.Usage | None = None  # Measures the programs during a scan.
     _reading = ""  # Part of the device sheet that is being read.
     _advanced: scan.ScanSession | None = None  # Reads the advanced part of the sheet.
+    _found: tuple[object, Explanation] | None = None  # A scan and what explains it.
+    _other: received.Received | None = None  # The report to compare with.
+    _document: Path | None = None  # The last document that was saved, if it is not the report.
+    _sheet: device.Sheet | None = None
+
+    def __init__(self, *args, **options) -> None:
+        super().__init__(*args, **options)
+        self._explaining = threading.Lock()
 
     @app.reported
     def set_theme(self, theme: str) -> dict:
@@ -205,6 +234,7 @@ class TechApi(app.Api):
             raise ValueError("There is nothing to check")
         if self._advanced:  # It would make this scan slower.
             self._advanced.cancel()
+        self._other = self._document = None  # They were about the scan before.
         measured = {"memory", "processor"} & {step.name for step in steps}
         self._usage = processes.Usage() if measured else None
         return self._start(symptom, steps, settings.limits(self._settings), mode)
@@ -213,15 +243,13 @@ class TechApi(app.Api):
     def explain(self) -> dict:
         """The causes and what goes with them. The names are only shown on screen."""
         session, usage = self._current(), self._usage
-        result = session.result
+        result, facts = session.result, session.facts
         done = {check.name for check in result.checks if check.status != "skipped"}
         top = {}
         if usage and result.complete:
             measured = zip(("memory", "processor"), usage.top(), strict=True)
             top = {name: programs for name, programs in measured if name in done}
-        found = explain.explain(
-            result, self._settings.dns_servers, self._settings.test_sites, facts=session.facts
-        )
+        found = self._explanation()
         return {
             "causes": [asdict(root) for root in found.causes],
             "servers": list(found.servers.items()),
@@ -233,25 +261,36 @@ class TechApi(app.Api):
             "conclusion": found.conclusion,
             "care": found.care,
             "programs": top,
-            "closings": closings.programs(session.facts),
-            "services": services.problems(session.facts),
-            "devices": devices.problems(session.facts),
-            "events": events.unclassified(session.facts),
-            "reports": kernel.reports(session.facts),
-            "updates": updates.failures(session.facts),
-            "drivers": drivers.names(session.facts),
-            "cards": drivers.cards(session.facts),
-            "bios": firmware.bios(session.facts),
-            "startup": startup.programs(session.facts)
-            if result.complete and "startup" in done
-            else None,
+            "closings": closings.programs(facts),
+            "services": services.problems(facts),
+            "devices": devices.problems(facts),
+            "events": events.unclassified(facts),
+            "reports": kernel.reports(facts),
+            "updates": updates.failures(facts),
+            "drivers": drivers.names(facts),
+            "cards": drivers.cards(facts),
+            "bios": firmware.bios(facts),
+            "startup": startup.programs(facts) if result.complete and "startup" in done else None,
         }
+
+    def _explanation(self) -> Explanation:
+        """Only once for each scan, because it may ask other DNS servers or open sites."""
+        session = self._current()
+        with self._explaining:
+            if self._found is None or self._found[0] is not session:
+                here = not isinstance(session, received.Received)
+                # The network of this PC says nothing about the one of a report that arrived.
+                servers = self._settings.dns_servers if here else ()
+                sites = self._settings.test_sites if here else ()
+                found = explain.explain(session.result, servers, sites, facts=session.facts)
+                self._found = session, found
+            return self._found[1]
 
     def _state(self) -> dict:
         session = self._current()
         # The progress goes first: a check that ends in between is only shown a bit earlier.
         return session.progress() | {
-            "steps": [step.name for step in session.steps],
+            "steps": list(session.result.steps),
             "checks": [asdict(check) for check in list(session.result.checks)],
             "events": [
                 {"time": f"{e.time:%H:%M:%S}", "corrected": e.corrected, **asdict(e.check)}
@@ -292,13 +331,21 @@ class TechApi(app.Api):
         def doing(name: str) -> None:
             self._reading = name
 
-        sheet = device.read(
+        sheet = self._sheet = device.read(
             record=self._crashes.record, doing=doing, limits=settings.limits(self._settings)
         )
         return {
             "date": f"{sheet.taken_at:%Y-%m-%d %H:%M}",
             "facts": [asdict(fact) for fact in sheet.facts if fact.name not in device.PERSONAL],
         }
+
+    def _read_sheet(self) -> device.Sheet:
+        """The one that was already read, if there is one."""
+        self._need_consent()
+        if self._sheet is None:
+            limits = settings.limits(self._settings)
+            self._sheet = device.read(record=self._crashes.record, limits=limits)
+        return self._sheet
 
     @app.reported
     def device_reading(self) -> str:
@@ -338,17 +385,143 @@ class TechApi(app.Api):
         return [asdict(fact) for fact in sheet.facts]
 
     @app.reported
-    def preview(self) -> str:
-        """The same report that ``save_report`` writes."""
-        return self._report(self._current().result)
+    def open_report(self) -> dict:
+        """Open the report of another PC, and leave it as if its scan had just ended."""
+        answer, found = self._read_report()
+        if found is None:
+            return answer
+        if self._session:
+            self._session.cancel()
+        with self._report_lock:
+            self._session, self._usage = found, None
+            self._saved = self._document = self._other = self._failure = None
+            self._hide_names = False
+        return answer
+
+    def _read_report(self) -> tuple[dict, received.Received | None]:
+        chosen = ask_file(self._folder, "html")
+        if chosen is None:
+            return {"ok": True, "changed": False}, None
+        try:
+            return {"ok": True, "changed": True}, received.read(Path(chosen))
+        except received.NotAReport as error:
+            texts = i18n.load(self._language, technician=True)
+            return {"ok": False, "reason": texts[error.key]}, None
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}, None
+
+    def _owner(self) -> identity.Identity:
+        session = self._session
+        return session.who if isinstance(session, received.Received) else super()._owner()
+
+    def _result(self) -> dict:
+        session = self._current()
+        arrived = isinstance(session, received.Received)
+        return super()._result() | {
+            "case": documents.number(session.result),
+            "date": f"{session.result.finished_at:%Y-%m-%d %H:%M}",
+            "received": arrived,
+            "nameless": arrived and session.who.hidden,  # They cannot be shown again.
+        }
+
+    @app.reported
+    def compare_with(self) -> dict:
+        """Choose the report of an earlier or a later scan of the same PC."""
+        self._current()
+        answer, found = self._read_report()
+        if found is not None:
+            self._other = found
+        return answer
+
+    @app.reported
+    def preview(self, options: dict | None = None) -> str:
+        """The same document that ``save_document`` writes, as a page. Empty if it needs a file."""
+        kind, form = self._chosen_document(options)
+        if kind == "pc":
+            return self._report(self._current().result)
+        if kind == "compare" and self._other is None:
+            return ""
+        text, suffix = self._write(kind, form, options)
+        return text if suffix == ".html" else documents.as_page(text, self._language)
+
+    @app.reported
+    def save_document(self, options: dict | None = None) -> dict:
+        kind, form = self._chosen_document(options)
+        if kind == "pc":
+            return self.save_report()
+        text, suffix = self._write(kind, form, options)
+        session = self._current()
+        try:
+            who = documents.file_owner(kind, self._identity())
+            path = report.save(text, session.result, self._folder, who, kind, suffix)
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}
+        self._document = path
+        return {"ok": True, "name": path.name, "folder": str(path.parent)}
+
+    @app.reported
+    def document_text(self, options: dict | None = None) -> str:
+        """The document itself, to paste it. Only the one without names is offered like this."""
+        return self._write("ai", "md", options)[0]
+
+    @app.reported
+    def ticket(self, options: dict | None = None) -> str:
+        """Short text to paste in a ticket."""
+        return documents.ticket(self._case(options), i18n.load(self._language, technician=True))
+
+    def _chosen_document(self, options: dict | None) -> tuple[str, str]:
+        kind, form = (options or {}).get("kind", "pc"), (options or {}).get("format", "html")
+        if kind not in documents.KINDS or form not in documents.FORMATS:
+            raise ValueError("Unknown document")
+        return kind, form
+
+    def _write(self, kind: str, form: str, options: dict | None) -> tuple[str, str]:
+        texts = i18n.load(self._language, technician=True)
+        found = self._changes() if kind == "compare" else None
+        return documents.write(kind, form, self._case(options), texts, self._language, found)
+
+    def _case(self, options: dict | None) -> documents.Case:
+        options, session = options or {}, self._current()
+        here = not isinstance(session, received.Received)
+        number, notes = str(options.get("case", "")), str(options.get("notes", ""))
+        wanted = here and options.get("sheet") is True and options.get("kind") == "technical"
+        return documents.Case(
+            session.result,
+            self._explanation(),
+            self._identity(),
+            self._evidence(),
+            details.names_of(self._owner()) | (_names_here() if here else set()),
+            crash.system() if here else "",
+            self._read_sheet().facts if wanted else [],
+            " ".join(number.split())[: documents.LONGEST_CASE],
+            notes[: documents.LONGEST_NOTES],
+        )
+
+    def _changes(self) -> changes.Changes:
+        session, other = self._current(), self._other
+        if other is None:
+            raise RuntimeError("There is nothing to compare with")
+        causes = cause.causes(other.result, events.when(other.facts))
+        found = changes.compare(
+            changes.Scan(session.result, self._explanation().causes, self._owner()),
+            changes.Scan(other.result, causes, other.who),
+        )
+        if self._hide_names:
+            found = replace(found, after=replace(found.after, who=found.after.who.without_names()))
+        return found
 
     def _report(self, result: scan.ScanResult) -> str:
         texts = i18n.load(self._language, technician=True)
         heading = last_report.heading(result.symptom, texts)
-        return report.render(result, texts, self._language, self._identity(), heading)
+        who, language = self._identity(), self._language
+        return report.render(result, texts, language, who, heading, self._evidence())
 
     def _was_saved(self, result: scan.ScanResult) -> None:
+        self._document = None
         last_report.remember(result, self._saved, self._path.parent)
+
+    def _newest(self) -> Path | None:
+        return self._document or self._saved
 
     @app.reported
     def options(self) -> dict:
@@ -430,6 +603,53 @@ class TechApi(app.Api):
         """The default limits and DNS servers, and no sites."""
         settings.reset_tests(self._settings)
         return self._save_settings()
+
+    @app.reported
+    def export_settings(self) -> dict:
+        """Save the options in a file, to use them on another PC."""
+        stem = f"CruzDiag-settings-{date.today():%Y-%m-%d}"
+        try:
+            path = storage.save_new(settings.export(self._settings), self._folder, stem, ".json")
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}
+        return {"ok": True, "path": str(path)}
+
+    @app.reported
+    def import_settings(self) -> dict:
+        chosen = ask_file(self._folder, "json")
+        if chosen is None:
+            return {"ok": True, "changed": False}
+        try:
+            settings.take(self._settings, Path(chosen))
+        except OSError as error:
+            return {"ok": False, "import_error": crash.reason(error)}
+        except ValueError:
+            texts = i18n.load(self._language, technician=True)
+            return {"ok": False, "import_error": texts["options.not_settings"]}
+        self._language, self._theme = self._settings.language, self._settings.theme
+        self._saved = None  # The next report may be in another language.
+        chosen_now = {"language": self._language, "theme": self._theme}
+        return {"changed": True, **chosen_now, **self._save_settings()}
+
+    @app.reported
+    def look_for_updates(self) -> dict:
+        """Only when the technician asks. It downloads nothing."""
+        return dict(zip(("answer", "version"), releases.look(), strict=True))
+
+    @app.reported
+    def open_releases(self) -> dict:
+        try:
+            os.startfile(releases.PAGE)
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}
+        return {"ok": True}
+
+
+def _names_here() -> set[str]:
+    """Other names of this PC and its user, like the one of the folder of the user."""
+    return details.names_of(
+        identity.Identity(os.environ.get("COMPUTERNAME", ""), os.environ.get("USERNAME", ""))
+    ) | details.names_of(identity.Identity(user=Path.home().name))
 
 
 def open_window(path: Path) -> int:

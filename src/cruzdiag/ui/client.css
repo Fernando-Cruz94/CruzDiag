@@ -38,6 +38,11 @@ main > .link + .link { margin-top: 12px; align-self: flex-start; }
 .sheet th { text-align: left; font-weight: 600; padding: 6px 12px 6px 0; }
 .sheet td { padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .sheet td:last-child, .sheet th:last-child { padding-right: 0; white-space: nowrap; }
+.sheet table + h2 { margin-top: 22px; }
+.sheet h3 { font-size: 15px; margin: 12px 0 2px; }
+.lists { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 20px; font-size: 15px; }
+.lists dt { overflow-wrap: anywhere; }
+.lists dd { margin: 0; color: var(--muted); }
 .acts.fixed { margin-top: 18px; }
 
 /* Numbered instructions */

@@ -11,6 +11,8 @@
 | Servidores DNS para comparar | No los usa | Sí, en la ventana o la terminal |
 | Sitios de prueba propios | No los usa | Sí, en la ventana o la terminal |
 | Límites de Atención y Crítico | No: siempre los predeterminados | Sí, en la ventana o la terminal |
+| Exportar e importar ajustes | No | Sí, en la ventana o la terminal |
+| Buscar versiones nuevas | No | Sí, en la ventana o la terminal |
 
 ## En la ventana del Técnico
 
@@ -31,7 +33,23 @@
 | `cruzdiag-tech settings --add-site intranet.example.com` | Añade un [sitio de prueba](sitios-de-prueba.md). Hasta 5 |
 | `cruzdiag-tech settings --remove-site intranet.example.com` | Quita ese sitio |
 | `cruzdiag-tech settings --limit memory=80,90` | Cambia dónde empiezan Atención y Crítico |
+| `cruzdiag-tech settings --export` | Guarda los ajustes en un archivo |
+| `cruzdiag-tech settings --import "D:\ajustes.json"` | Usa los ajustes de ese archivo |
+| `cruzdiag-tech updates` | Dice si hay una versión más nueva |
 | `cruzdiag-tech settings --reset-tests` | Vuelve a los servidores DNS y límites predeterminados, y quita tus sitios |
+
+## Llevar los ajustes a otro equipo
+
+**Exportar** guarda en la carpeta de informes un archivo `CruzDiag-settings-2026-01-31.json`. En el otro equipo, **Importar** lo lee y cambia sus ajustes.
+
+- Lleva el idioma, el tema, el nivel, el modo, los límites, los servidores DNS y tus sitios.
+- No lleva la carpeta de informes, porque su ruta puede tener un nombre, ni el permiso del primer aviso, que es de cada persona.
+- Si algún valor no es válido, no cambia nada.
+- El archivo tiene las direcciones de tus sitios. Tenlo en cuenta antes de compartirlo.
+
+## Buscar versiones nuevas
+
+Solo pregunta cuando se pulsa el botón o se usa el comando. Lee la página pública de versiones de CruzDiag en GitHub y dice si hay una más nueva. No envía datos del equipo, aunque GitHub ve la dirección pública de la conexión, como al abrir cualquier página. **No descarga ni instala nada:** ofrece abrir la página.
 
 ## Límites de Atención y Crítico
 

@@ -45,7 +45,7 @@ def explain(
     if sites and _can_open_sites(result):
         doing("tech.opening_sites")
         opened = compare.open_sites(sites)
-    if result.complete and any(root.key == "dns_critical" for root in causes):
+    if servers and result.complete and any(root.key == "dns_critical" for root in causes):
         doing("tech.asking_dns")
         answers = compare.ask_servers(servers)
         causes = [cause.compare_dns(root, answers) for root in causes]

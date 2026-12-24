@@ -25,6 +25,7 @@ from cruzdiag import (
     __version__,
     admin,
     crash,
+    details,
     full,
     i18n,
     identity,
@@ -187,13 +188,30 @@ class Api:
 
     @reported
     def result(self) -> dict:
-        return self._current().result.to_dict() | {"identity": asdict(self._identity())}
+        return self._result()
 
-    def _identity(self) -> identity.Identity:
+    def _result(self) -> dict:
+        """What the window shows after a scan. The technician window adds more."""
+        return self._current().result.to_dict() | {
+            "identity": asdict(self._identity()),
+            "details": details.sections(self._evidence()),
+        }
+
+    def _evidence(self) -> dict:
+        """The lists of the report. If the names are hidden, they are not in any list either."""
+        names = details.names_of(self._owner()) if self._hide_names else set()
+        return details.collect(self._current().facts, names)
+
+    def _owner(self) -> identity.Identity:
+        """The PC of the scan, with its names."""
         self._need_consent()
         if self._who is None:
             self._who = identity.read()
-        return self._who.without_names() if self._hide_names else self._who
+        return self._who
+
+    def _identity(self) -> identity.Identity:
+        who = self._owner()
+        return who.without_names() if self._hide_names else who
 
     @reported
     def hide_names(self, hide: bool) -> dict:
@@ -225,7 +243,10 @@ class Api:
         return {"ok": True, "name": self._saved.name, "folder": str(self._saved.parent)}
 
     def _report(self, result: scan.ScanResult) -> str:
-        return report.render(result, i18n.load(self._language), self._language, self._identity())
+        texts = i18n.load(self._language)
+        return report.render(
+            result, texts, self._language, self._identity(), evidence=self._evidence()
+        )
 
     def _was_saved(self, result: scan.ScanResult) -> None:
         """The technician window remembers it for Home."""
@@ -233,14 +254,19 @@ class Api:
     @reported
     def open_folder(self) -> dict:
         try:
-            if self._saved and self._saved.exists():
-                subprocess.Popen(["explorer.exe", f"/select,{self._saved}"])
+            newest = self._newest()
+            if newest and newest.exists():
+                subprocess.Popen(["explorer.exe", f"/select,{newest}"])
             else:
                 self._folder.mkdir(parents=True, exist_ok=True)
                 os.startfile(self._folder)
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
+
+    def _newest(self) -> Path | None:
+        """The last file that was saved. The technician window has more kinds."""
+        return self._saved
 
     @reported
     def send_email(self) -> dict:

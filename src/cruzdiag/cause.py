@@ -273,7 +273,7 @@ def own_site(site: str) -> Cause:
 
 def mechanical(result: ScanResult) -> bool:
     """Windows is on a mechanical disk. It is only said when the PC may be slow."""
-    slow = result.symptom in ("slow_pc", "full", "manual")
+    slow = result.symptom in ("slow_pc", "full", "manual", "not_sure")
     return slow and any(check.data == "mechanical_disk" for check in result.checks)
 
 
