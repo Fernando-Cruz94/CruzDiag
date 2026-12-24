@@ -1,7 +1,7 @@
 # Modo Completo
 
 - **Qué es:** un escaneo que mira más cosas y más atrás. El modo Rápido mira lo que tiene que ver con el síntoma; el Completo añade la historia de los últimos 30 días y el estado del equipo.
-- **Ediciones:** Cliente y Técnico.
+- **Ediciones:** Cliente y Técnico. El Técnico tiene además el [modo Profundo](modo-profundo.md).
 - **Nivel y permisos:** casi todo funciona sin administrador. Lo que lo necesita sale como "Omitida", con su razón.
 - **No cambia nada en el equipo.**
 
@@ -52,7 +52,8 @@ Los resultados añaden dos partes, en la ventana y en la terminal:
 | Dice | Cuándo |
 | --- | --- |
 | Copia tus datos ya | La salud de un disco avisa, o hay errores de disco |
-| Parece un fallo físico | Un disco está por fallar, o el hardware anotó errores |
+| Parece un fallo físico | Un disco está por fallar, el hardware anotó errores o hay zonas del disco que no se leen |
+| Quizá haya que reinstalar Windows conservando los archivos | Windows no puede repararse solo (solo en modo Profundo) |
 | Parece tener arreglo sin formatear | Hay problemas y ninguno parece físico |
 | No se encontraron problemas | Todo se revisó y salió bien, o dice si algo no se pudo revisar |
 | Todavía no hay conclusión | El escaneo no terminó |

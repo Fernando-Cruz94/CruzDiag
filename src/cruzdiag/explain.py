@@ -25,7 +25,7 @@ class Explanation:
     unsettled: bool  # A silent router that nothing could confirm or clear.
     mechanical: bool  # Not a fault, but it explains a slow PC.
     clean: bool  # Everything was checked and nothing is wrong.
-    conclusion: list[str]  # Keys of ``verdict.*``. Only in the Full mode, and never a promise.
+    conclusion: list[str]  # Keys of ``verdict.*``. Not in the Quick mode, and never a promise.
     care: list[tuple[str, dict]]  # Keys of ``care.*`` with their values: advice, not problems.
 
     @property
@@ -67,17 +67,19 @@ def explain(
 
 def conclude(result: ScanResult, causes: Sequence[cause.Cause]) -> list[str]:
     """What all of it means together. It never says that something will work."""
-    if result.mode != "full":
+    if result.mode == "quick":
         return []
     found = []
     keys = {root.key for root in causes}
-    if keys & {"disk_health", "events_disk"}:
+    if keys & {"disk_health", "events_disk", "disk_read"}:
         found.append("copy_now")
     broken = any(root.key == "disk_health" and root.status == "critical" for root in causes)
-    if broken or "events_hardware" in keys:
+    if broken or keys & {"events_hardware", "disk_read"}:
         found.append("physical")
     elif not result.complete:
         found.append("incomplete")
+    elif "component_store_broken" in keys:
+        found.append("repair_install")
     elif causes and "events_disk" not in keys:
         found.append("fixable")
     elif not causes:
@@ -87,7 +89,7 @@ def conclude(result: ScanResult, causes: Sequence[cause.Cause]) -> list[str]:
 
 def care(result: ScanResult) -> list[tuple[str, dict]]:
     """Advice so that it does not fail later. None of these is a problem today."""
-    if result.mode != "full" or not result.complete:
+    if result.mode == "quick" or not result.complete:
         return []
     values = {check.name: check.values for check in result.checks if check.status == "ok"}
 

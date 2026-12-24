@@ -12,6 +12,7 @@ from cruzdiag import (
     app,
     closings,
     crash,
+    deep,
     device,
     devices,
     drivers,
@@ -35,7 +36,8 @@ from cruzdiag.model import LEVELS, MODES, Limits, Step
 # "I'm not sure" is of the client. The technician has the full diagnosis.
 SYMPTOMS = tuple(name for name in scan.PLANS if name != "not_sure")
 FULL = scan.EVERY
-ADVANCED, HISTORY = full.ADVANCED, full.HISTORY
+ADVANCED, HISTORY, DEEP = full.ADVANCED, full.HISTORY, deep.STEPS
+ORDER = tuple(MODES)  # Each mode has the checks of the ones before it.
 # Which of the advanced checks each symptom adds. The general diagnosis adds them all.
 ADDED = {
     "no_internet": ("devices", "antivirus", "firewall"),
@@ -54,6 +56,14 @@ ADDED_FULL = {
         *("kernel_reports", "dumps", "update_failures", "graphics", "stability", "committed"),
     ),
     "no_audio": ("drivers",),
+}
+# And of the Deep mode.
+ADDED_DEEP = {
+    "no_internet": ("connection",),
+    "slow_pc": ("file_system", "component_store", "system_files", "disk_read"),
+    "low_disk": ("file_system",),
+    "apps_closing": ("file_system", "component_store", "system_files", "disk_read"),
+    "no_audio": ("component_store", "system_files"),
 }
 # Without the .exe, Python opens the window again.
 WINDOW = (
@@ -80,20 +90,27 @@ def plan(
     """
     if level not in LEVELS or mode not in MODES:
         raise ValueError("Unknown level or mode")
-    added = tuple(
-        step
-        for step in (*ADVANCED, *HISTORY)
-        if (step.level == "basic" or level == "advanced")
-        and (step.mode == "quick" or mode == "full")
+    added, long = (
+        tuple(
+            step
+            for step in steps
+            if (step.level == "basic" or level == "advanced")
+            and ORDER.index(step.mode) <= ORDER.index(mode)
+        )
+        for steps in ((*ADVANCED, *HISTORY), DEEP)
     )
-    every = (*added, *FULL)
+    every = (*added, *FULL, *long)
     if symptom == "full":
         return every
     if symptom != "manual":
         if symptom not in scan.PLANS:
             raise ValueError("Unknown symptom")
         wanted = (*ADDED.get(symptom, ()), *ADDED_FULL.get(symptom, ()))
-        return (*(step for step in added if step.name in wanted), *scan.PLANS[symptom])
+        return (
+            *(step for step in added if step.name in wanted),
+            *scan.PLANS[symptom],
+            *(step for step in long if step.name in ADDED_DEEP.get(symptom, ())),
+        )
     if unknown := set(names) - {step.name for step in every}:
         raise ValueError(f"Unknown checks: {len(unknown)}")
     last = max((n for n, step in enumerate(every) if step.layer and step.name in names), default=-1)
@@ -173,7 +190,7 @@ class TechApi(app.Api):
                     "level": s.level,
                     "mode": s.mode,
                 }
-                for s in (*ADVANCED, *HISTORY, *FULL)
+                for s in (*ADVANCED, *HISTORY, *FULL, *DEEP)
             ],
             "last": last and {key: last[key] for key in last if key != "path"},
         }

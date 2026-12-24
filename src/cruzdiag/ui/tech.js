@@ -22,9 +22,12 @@ const badge = (status, text) => `<span class="badge ${status}">${icon(ICON[statu
 
 const heads = (keys) => `<thead><tr>${keys.map((key) => `<th scope="col">${t(key)}</th>`).join("")}</tr></thead>`;
 
+/* A long time in seconds says nothing. */
+const plainDuration = (n) => (n < 120 ? plain("home.seconds", { n }) : plain("home.minutes", { n: Math.round(n / 60) }));
+const duration = (n) => esc(plainDuration(n));
 const symptomRow = ({ name, steps, seconds, level }) => {
   const text = `<b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span>`;
-  return `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${t("home.seconds", { n: seconds })}</td><td>${t(`home.${level}`)}</td></tr>`;
+  return `<tr><td><button class="pick" data-do="pick" value="${name}">${text}</button></td><td class="num">${steps.length}</td><td class="num">${duration(seconds)}</td><td>${t(`home.${level}`)}</td></tr>`;
 };
 
 const lastReport = (last) => {
@@ -51,7 +54,8 @@ const module = (name) => S.home.modules.find((m) => m.name === name);
 const symptomOf = (name) => S.home.symptoms.find((s) => s.name === name);
 const choose = (name) => { S.symptom = name; S.picks = new Set(symptomOf(name)?.steps); };
 /* Every check is always in the list, but some are only chosen in their level and mode. */
-const usable = (m) => (m.level === "basic" || S.home.level === "advanced") && (m.mode === "quick" || S.home.mode === "full");
+const ORDER = ["quick", "full", "deep"];
+const usable = (m) => (m.level === "basic" || S.home.level === "advanced") && ORDER.indexOf(m.mode) <= ORDER.indexOf(S.home.mode);
 const toggle = (name, on) => {
   const all = S.home.modules, at = all.indexOf(module(name));
   /* Each network layer needs the ones before it. tech.plan() makes sure of it too. */
@@ -62,7 +66,7 @@ const toggle = (name, on) => {
 const estimate = () => {
   if (!S.picks.size) return t("scan.pick");
   const sum = () => Math.max(1, Math.round([...S.picks].reduce((total, name) => total + module(name).seconds, 0)));
-  return t("scan.total", { n: S.picks.size, seconds: symptomOf(S.symptom)?.seconds ?? sum() });
+  return t("scan.total", { n: S.picks.size, time: plainDuration(symptomOf(S.symptom)?.seconds ?? sum()) });
 };
 
 /* The search ignores accents and capital letters, and every word must appear. */
@@ -74,13 +78,15 @@ const matches = (...keys) => {
 
 const symptomChoice = ({ name, seconds }) => {
   const text = `<span><b>${t(symptomKey(name))}</b><span class="muted">${t(`home.${name}`)}</span></span>`;
-  return `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${t("home.seconds", { n: seconds })}</td></tr>`;
+  return `<tr><td><label class="pick"><input type="radio" name="symptom" value="${name}"${S.symptom === name ? " checked" : ""}>${text}</label></td><td class="num">${duration(seconds)}</td></tr>`;
 };
 const moduleChoice = (m) => `<tr${usable(m) ? "" : ' class="off"'}><td><label class="pick"><input type="checkbox" name="module" value="${m.name}"${S.picks.has(m.name) ? " checked" : ""}${usable(m) ? "" : " disabled"}>${t(`check.${m.name}`)}</label></td><td>${t(`home.${m.level}`)}</td><td>${t(`mode.${m.mode}`)}</td><td>${t(`scan.${m.cost}`)}</td></tr>`;
 const switcher = (name, key, options) => `<fieldset class="level"><legend>${t(key)}</legend>${options.map(([value, text]) =>
   `<label><input type="radio" name="${name}" value="${value}"${S.home[name] === value ? " checked" : ""}>${t(text)}</label>`).join("")}</fieldset>`;
-const levels = () => switcher("mode", "mode.title", [["quick", "mode.quick"], ["full", "mode.full"]])
+const levels = () => switcher("mode", "mode.title", [["quick", "mode.quick"], ["full", "mode.full"], ["deep", "mode.deep"]])
   + switcher("level", "home.level", [["basic", "home.basic"], ["advanced", "home.advanced"]]);
+/* The Deep mode takes long, and in the Basic level it only adds the test of the connection. */
+const deepNote = () => (S.home.mode === "deep" ? `<section class="admin"><p>${t("scan.deep_note")}${S.home.level === "basic" ? ` ${t("scan.deep_basic")}` : ""}</p></section>` : "");
 /* Without the permission the scan can still start, and it says what it had to skip. */
 const needsAdmin = () => (S.home.level === "advanced" && !S.home.admin ? `<section class="admin"><p>${t("scan.needs_admin")}</p>${button("restartAsAdmin", "scan.restart_admin")}</section>` : "");
 
@@ -106,6 +112,7 @@ const refresh = () => {
 
 /* Scanning and results: the same list, with what each check found so far. */
 const running = () => S.screen === "scanning";
+const part = () => (S.progress.part ? t("scan.percent", { n: S.progress.part }) : "");
 const checkRow = (name, n) => {
   const check = S.progress.checks[n], now = running() && n === S.progress.checks.length;
   const state = check ? badge(check.status, t(`status.${check.status}`)) : now ? `<span class="badge testing">${t("scan.testing")}</span>`
@@ -113,7 +120,7 @@ const checkRow = (name, n) => {
   const found = running() ? [] : S.found?.causes || []; // While scanning, S.found is of the scan before.
   const consequence = found.some((c) => c.consequences.includes(name));
   const main = found[0]?.check === name && check?.status !== "ok"; // An own site can fail with the web layer OK.
-  const data = check ? t(`data.${check.data}`, check.values) + (consequence ? `, ${t("root.consequence")}` : "") : now ? t(`doing.${name}`) : running() ? "" : t("scan.not_reached");
+  const data = check ? t(`data.${check.data}`, check.values) + (consequence ? `, ${t("root.consequence")}` : "") : now ? `${t(`doing.${name}`)} <span id="part">${part()}</span>` : running() ? "" : t("scan.not_reached");
   return `<tr${now ? ' class="now" aria-current="step"' : main ? ' class="now"' : ""}><td><b>${n + 1}. ${t(`check.${name}`)}</b><span class="muted">${data}</span></td><td>${state}</td></tr>`;
 };
 const checkList = () => `<div><table>${heads(["report.check", "scan.state"])}<tbody>${S.progress.steps.map(checkRow).join("")}</tbody></table></div>`;
@@ -143,7 +150,7 @@ const causeSteps = (cause) => `<p class="sure"><b>${t(`confidence.${cause.confid
   <h3>${t("root.fix")}</h3><ol class="steps">${plain(`${cause.key}.steps`).trim().split("\n").map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
   <p>${t(`${cause.key}.command`)}</p>${command(cause.command)}`;
 const details = (name, heading, body) => `<details data-name="${name}"${S.open.has(name) ? " open" : ""}><summary>${heading}</summary><div>${body}</div></details>`;
-/* Only in the Full mode: what all of it means, and advice that is not about a problem. */
+/* Not in the Quick mode: what all of it means, and advice that is not about a problem. */
 const conclusion = () => (S.found.conclusion.length ? `<section class="verdict"><h2>${t("root.conclusion")}</h2>${S.found.conclusion.map((key) => `<p>${t(`verdict.${key}`)}</p>`).join("")}</section>` : "");
 const care = () => (S.found.care.length ? `<section><h2>${t("root.care")}</h2><p class="muted">${t("root.care_note")}</p><ul class="seen">${S.found.care.map(([key, values]) => `<li>${t(`care.${key}`, values)}</li>`).join("")}</ul></section>` : "");
 const causes = () => {
@@ -185,7 +192,7 @@ const factTable = (facts) => `<table class="tight facts-table"><tbody>${facts.ma
 /* The advanced part arrives little by little, below the rest. */
 const isAdvanced = () => S.home.level === "advanced";
 const advancedFacts = () => (S.advanced?.groups || []).map(({ title, facts }) => `<section class="facts-group"><h2>${t(title)}</h2>${factTable(facts)}</section>`).join("")
-  + (S.advanced?.running ? `<p class="wait muted" role="status">${t("device.reading", { name: plain(`check.${S.advanced.current}`) })} ${t("scanning.left", { seconds: S.advanced.seconds_left })}</p>` : "");
+  + (S.advanced?.running ? `<p class="wait muted" role="status">${t("device.reading", { name: plain(`check.${S.advanced.current}`) })} ${left(S.advanced)}</p>` : "");
 const deviceSheet = () => (S.sheet ? `${factTable(S.sheet.facts)}${isAdvanced() ? `<div id="advanced">${advancedFacts()}</div>` : ""}`
   : `<p class="wait muted" id="doing" role="status">${t("home.reading")}</p>`);
 const personal = () => `<section><h2>${t("device.personal")}</h2><dl>${(S.personal || PERSONAL.map((name) => ({ name, data: "device.hidden", values: {} })))
@@ -246,7 +253,7 @@ const TECH_SCREENS = {
 
   scan: () => ({ main: `${bar("home.menu_scan", `<p id="time" role="status">${estimate()}</p>${button("start", "scan.start", { main: true, disabled: !S.picks.size })}`)}
     <div class="tools"><div class="find">${icon("E721")}<input type="search" name="find" placeholder="${t("scan.search")}" aria-label="${t("scan.search")}" value="${esc(S.query)}"></div>${levels()}</div>
-    ${needsAdmin()}${message()}
+    ${deepNote()}${needsAdmin()}${message()}
     <div class="choices" id="choices">${choices()}</div>` }),
 
   scanning: () => {
@@ -456,6 +463,12 @@ launch({
   frame: (view) => (S.screen === "first" || S.screen === "failure" ? `<div class="wide">${wide(view)}</div>` : dense(view)),
   drawn: () => root.querySelector("table .now")?.scrollIntoView({ block: "nearest" }),
   finished,
+  /* Only the figures change, so the page keeps its place. */
+  moved: () => {
+    const place = document.getElementById("part");
+    if (place) place.innerHTML = part(); // Between two checks there is none.
+    document.getElementById("left").innerHTML = left(S.progress);
+  },
   renamed: async () => { S.preview = await api.preview(); },
   screens: TECH_SCREENS,
   actions: TECH_ACTIONS,

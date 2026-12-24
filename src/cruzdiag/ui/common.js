@@ -64,8 +64,9 @@ const scanStopped = () => S.result.problems.some((p) => p.step === "scan");
 const programError = () => (S.result.problems.length ? link("problem", scanStopped() ? "failure.link_scan" : "failure.link") : "");
 const problemView = () => back() + (scanStopped() ? failureView("failure.title_scan", "failure.lead", S.result.problems) : failureView("failure.title_check", "failure.lead_check", S.result.problems));
 
+const left = (p) => (p.seconds_left < 120 ? t("scanning.left", { seconds: p.seconds_left }) : t("scanning.minutes_left", { minutes: Math.round(p.seconds_left / 60) }));
 const progress = (p) => `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.done}" aria-label="${t("scanning.progress")}">${Array.from({ length: p.total }, (_, n) => `<i class="${n < p.done ? "done" : n === p.done ? "now" : ""}"></i>`).join("")}</div>
-    <p class="count"><b>${t("scanning.count", { n: Math.min(p.done + 1, p.total), total: p.total })}</b><span class="muted">${t("scanning.left", { seconds: p.seconds_left })}</span></p>`;
+    <p class="count"><b>${t("scanning.count", { n: Math.min(p.done + 1, p.total), total: p.total })}</b><span class="muted" id="left">${left(p)}</span></p>`;
 
 /* Screens and actions of both editions. */
 const SCREENS = {
@@ -105,6 +106,7 @@ async function watch(id) {
     return edition.finished();
   }
   if (p.done !== S.progress.done) { S.progress = p; draw(false); }
+  else if (p.part) { Object.assign(S.progress, { part: p.part, seconds_left: p.seconds_left }); edition.moved?.(); }
   timer = schedule(id);
 }
 async function stopScan() {
@@ -179,7 +181,7 @@ root.addEventListener("click", guard(async (event) => {
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 
-/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn() and renamed() are optional. */
+/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn(), renamed() and moved() are optional. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
   const begin = guard(async () => {

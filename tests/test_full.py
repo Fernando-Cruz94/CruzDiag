@@ -409,7 +409,7 @@ def test_the_mode_decides_which_checks_there_are():
     assert whole == [step.name for step in full.EVERY] and len(set(whole)) == len(whole)
     assert {name for added in tech.ADDED_FULL.values() for name in added} <= every
     assert "battery" in names("slow_pc", (), "basic", "full")
-    for wrong in (("full", (), "basic", "deep"), ("manual", ["battery"], "basic", "quick")):
+    for wrong in (("full", (), "basic", "deeper"), ("manual", ["battery"], "basic", "quick")):
         with pytest.raises(ValueError):
             tech.plan(*wrong)
 
@@ -448,7 +448,7 @@ def test_the_client_does_the_full_scan_without_causes_or_names(quick_steps, tmp_
 def test_the_technician_sees_the_names_the_conclusion_and_the_evidence(quick_steps, tmp_path):
     api = tech.TechApi(tmp_path / "settings.json", tmp_path / "reports")
     api.accept()
-    assert api.set_mode("full")["ok"] and not api.set_mode("deep")["ok"]
+    assert api.set_mode("full")["ok"] and not api.set_mode("deeper")["ok"]
     assert settings.load(api._path)[0].mode == api.home()["mode"] == "full"
     api.start_checks("full", [])
     api._session.wait()

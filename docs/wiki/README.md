@@ -101,6 +101,16 @@ En las dos ediciones. El [modo Completo](modo-completo.md) dice en qué síntoma
 8. [Plan de energía](plan-de-energia.md)
 9. [Salud de la batería](salud-de-la-bateria.md)
 
+## Solo en el modo Profundo
+
+Solo en la edición Técnico. El [modo Profundo](modo-profundo.md) dice cuánto tardan y en qué síntoma va cada una:
+
+1. [Estabilidad de la conexión](estabilidad-de-la-conexion.md)
+2. [Sistema de archivos](sistema-de-archivos.md)
+3. [Almacén de reparación de Windows](almacen-de-reparacion.md)
+4. [Archivos de Windows](archivos-de-windows.md)
+5. [Lectura de los discos](lectura-de-los-discos.md)
+
 ## Estados
 
 | Estado | Significa |
@@ -130,6 +140,7 @@ Razones de "Omitida":
 - [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)
 - [Modo Completo](modo-completo.md)
+- [Modo Profundo](modo-profundo.md) (solo Técnico)
 - [Nivel Avanzado](nivel-avanzado.md)
 - [Identidad del equipo](identidad-del-equipo.md)
 - [Escaneo en la terminal](terminal.md)

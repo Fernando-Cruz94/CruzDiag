@@ -1,7 +1,7 @@
 # Ajustes
 
 - **Qué son:** las preferencias de CruzDiag. Se guardan en `%LOCALAPPDATA%\CruzDiag\settings.json`.
-- **Nivel y permisos:** Básico, sin administrador. El [nivel](nivel-avanzado.md) y el [modo](modo-completo.md) del escaneo se eligen en Nuevo escaneo.
+- **Nivel y permisos:** Básico, sin administrador. El [nivel](nivel-avanzado.md) y el modo ([Completo](modo-completo.md) o [Profundo](modo-profundo.md)) del escaneo se eligen en Nuevo escaneo.
 
 | Ajuste | Cliente | Técnico |
 | --- | --- | --- |

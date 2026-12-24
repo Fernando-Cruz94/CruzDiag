@@ -78,7 +78,7 @@ not_full = "Escribe la ruta completa, por ejemplo D:\\Informes. No se cambió na
 folder_error = "No se puede usar esa carpeta: {reason}. No se cambió nada."
 both = "Elige solo una: una carpeta nueva o la predeterminada. No se cambió nada."
 not_saved = "No se pudo guardar el cambio: {reason}"
-mode_help = "Rápido (quick), o Completo (full) para añadir revisiones y mirar los últimos 30 días. Sin esta opción se usa el de los ajustes."
+mode_help = "Rápido (quick), Completo (full) para añadir revisiones y mirar los últimos 30 días, o Profundo (deep) para leer además los archivos de Windows y los discos. Sin esta opción se usa el de los ajustes."
 reports = "Informes de fallo de Windows"
 reports_note = "Tipo, código y cuántos distintos. CruzDiag solo clasifica los códigos que señalan una pieza; un equipo sano tiene algunos. Esta lista no se guarda en el informe."
 updates = "Actualizaciones que fallaron"
@@ -130,13 +130,14 @@ today = "Hace menos de un día"
 day = "Hace 1 día"
 days = "Hace {n} días"
 open_device = "Abrir ficha del equipo"
+minutes = "{n} min"
 
 [scan]
 search = "Buscar síntomas y revisiones"
 none = "Nada coincide con \"{query}\"."
 clear = "Borrar búsqueda"
 pick = "Elige un síntoma o algunas revisiones."
-total = "Revisiones: {n}. Tiempo estimado: {seconds} s."
+total = "Revisiones: {n}. Tiempo estimado: {time}."
 start = "Iniciar escaneo"
 by_hand = "O elige las revisiones"
 network = "Red"
@@ -161,6 +162,8 @@ stopped = "Detuviste el escaneo. Las revisiones que faltan dicen \"No probada\".
 needs_admin = "Algunas revisiones avanzadas necesitan permiso de administrador. Puedes empezar igual: esas saldrán como \"Omitida\"."
 restart_admin = "Reiniciar como administrador"
 admin_declined = "Windows no abrió CruzDiag como administrador. Nada ha cambiado y puedes escanear igual."
+deep_note = "El modo Profundo puede tardar de 20 minutos a una hora, y el equipo puede responder lento. Si es una laptop, conéctala a la corriente. Puedes detenerlo cuando quieras y se conserva lo ya revisado."
+deep_basic = "En el nivel Básico solo añade la estabilidad de la conexión. Para los archivos de Windows y los discos, elige Avanzado."
 
 [device]
 title = "Ficha del equipo"
@@ -662,6 +665,7 @@ fixable = "Parece tener arreglo sin formatear."
 fine = "No se encontraron problemas."
 partial = "No se encontraron problemas, pero algunas revisiones no se pudieron hacer."
 incomplete = "La revisión no terminó, así que todavía no hay conclusión."
+repair_install = "Windows está dañado y no puede repararse solo. Quizá haya que reinstalarlo conservando los archivos. Copia antes los datos."
 
 [care]
 backup = "Guarda una copia reciente de los archivos importantes fuera de este equipo."
@@ -748,3 +752,114 @@ En el Monitor de confiabilidad, mira qué días tienen una marca roja y qué fal
 Mira qué se instaló justo antes del primero, y actualízalo o desinstálalo.
 Arregla primero los otros problemas de esta revisión. Los puntos suben solos tras unos días sin fallos."""
 command = "Para ver cada fallo con su fecha, abre el Monitor de confiabilidad con:"
+
+[mode]
+deep = "Profundo"
+deep_scan = "Escaneo profundo"
+
+[doing]
+connection = "Probando la conexión durante un minuto…"
+file_system = "Revisando el sistema de archivos, sin reparar…"
+component_store = "Revisando las copias que Windows guarda para repararse…"
+system_files = "Revisando los archivos de Windows, sin reparar…"
+disk_read = "Leyendo los discos para encontrar zonas dañadas…"
+
+[check]
+connection = "Estabilidad de la conexión"
+file_system = "Sistema de archivos"
+component_store = "Almacén de reparación de Windows"
+system_files = "Archivos de Windows"
+disk_read = "Lectura de los discos"
+
+[data]
+steady = "Internet: {lost} de {total} pruebas perdidas, {n} ms de media, {jitter} ms de variación. Router: {router_lost} perdidas, {router_n} ms, {router_jitter} ms de variación"
+steady_only = "Internet: {lost} de {total} pruebas perdidas, {n} ms de media, {jitter} ms de variación. El router no responde a la prueba"
+unstable_local = "Ya falla hasta el router: {router_lost} de {total} pruebas perdidas, {router_n} ms, {router_jitter} ms de variación. Internet: {lost} perdidas, {n} ms, {jitter} ms de variación"
+unstable_internet = "Falla después del router. Internet: {lost} de {total} pruebas perdidas, {n} ms, {jitter} ms de variación. Router: {router_lost} perdidas, {router_n} ms, {router_jitter} ms de variación"
+unstable_internet_only = "Internet: {lost} de {total} pruebas perdidas, {n} ms de media, {jitter} ms de variación. El router no responde, así que no se sabe dónde falla"
+ping_no_answer = "Internet no responde a esta prueba. Algunas redes la bloquean"
+volumes_fine = "Sin problemas. Unidades revisadas: {n}"
+volumes_damaged = "Unidades con problemas: {n} de {total}. Primera: {drive}:"
+volumes_partial = "Sin problemas en {n} de {total} unidades. Las demás no se pudieron revisar"
+store_fine = "Sin daños"
+store_repairable = "Dañado, y se puede reparar"
+store_broken = "Dañado, y no se puede reparar"
+files_fine = "Todos están como deben"
+files_damaged = "Hay archivos dañados o cambiados"
+files_unsure = "Sin archivos dañados, pero los datos para compararlos están dañados"
+restart_first = "Windows tiene que terminar antes una reparación. Reinicia el equipo y revisa otra vez"
+windows_busy = "Windows está haciendo otra actualización o reparación. Prueba más tarde"
+areas_fine = "Sin zonas dañadas. Leído: {percent}% de {size} GB"
+areas_bad = "Disco {disk}: al menos {n} zonas no se pueden leer. Leído en total: {percent}% de {size} GB"
+disks_partial = "Sin zonas dañadas en {n} de {total} discos. Los demás no se pudieron leer. Leído: {percent}% de {size} GB"
+disk_at_risk = "Un disco avisa de que puede fallar. No se leyó para no forzarlo. Copia antes sus datos"
+
+[connection_local]
+title = "La conexión entre este equipo y el router no es estable"
+why = "Las llamadas, los juegos y las páginas se cortan o tardan, aunque el proveedor funcione bien."
+steps = """
+Conecta un cable de red y revisa otra vez. Si mejora, el problema es el Wi-Fi.
+Con Wi-Fi, acércate al router, usa la red de 5 GHz y aleja de él otros aparatos.
+Con cable, prueba otro cable y otro puerto del router.
+Reinicia el router e instala el driver del adaptador de red desde la página del fabricante del equipo."""
+command = "Para ver la señal y la velocidad del Wi-Fi, ejecuta:"
+
+[connection_internet]
+title = "La conexión a internet no es estable"
+why = "Hay internet, pero las llamadas, los juegos y las páginas se cortan o tardan."
+steps = """
+Pausa las descargas, los videos y las copias en la nube de todos los aparatos, desconecta la VPN y revisa otra vez.
+Conecta un cable de red para descartar el Wi-Fi.
+Reinicia el módem y el router, y espera 5 minutos.
+Si sigue, anota estas cifras a distintas horas del día y dáselas al proveedor."""
+command = "Para ver en qué paso se pierden las pruebas, ejecuta esto. Tarda unos 5 minutos:"
+
+[component_store]
+title = "El almacén que Windows usa para repararse está dañado"
+why = "Mientras esté dañado, las actualizaciones pueden fallar y Windows no puede reparar sus propios archivos."
+steps = """
+Copia los archivos importantes y conecta el cargador.
+Abre la terminal como administrador y ejecuta el comando de abajo. Necesita internet y puede tardar media hora.
+Reinicia el equipo y ejecuta sfc /scannow de la misma forma.
+Revisa otra vez en modo Profundo para confirmarlo."""
+command = "Este comando repara Windows. CruzDiag no lo ejecuta:"
+
+[component_store_broken]
+title = "Windows está dañado y no puede repararse solo"
+why = "Las actualizaciones y los programas pueden fallar, y la reparación normal no funciona."
+steps = """
+Copia los archivos importantes a otro disco y comprueba que se abren.
+Mira antes la salud del disco: si falla, reinstalar no sirve.
+En Windows 11, en Recuperación, busca la opción de solucionar problemas con Windows Update. Reinstala Windows y conserva archivos y programas.
+En Windows 10, o si no aparece, usa la herramienta de instalación de la página de Microsoft y elige conservar los archivos y los programas."""
+command = "Para abrir Recuperación, ejecuta:"
+
+[system_files]
+title = "Hay archivos de Windows dañados"
+why = "Pueden causar errores, programas que se cierran y actualizaciones que fallan."
+steps = """
+Copia los archivos importantes.
+Si este escaneo dice también que el almacén de reparación está dañado, arregla eso primero.
+Abre la terminal como administrador y ejecuta el comando de abajo. Puede tardar 15 minutos.
+Reinicia el equipo y revisa otra vez en modo Profundo. Si se vuelven a dañar, revisa el disco y la memoria."""
+command = "Este comando repara los archivos. CruzDiag no lo ejecuta:"
+
+[file_system]
+title = "El sistema de archivos de una unidad tiene errores"
+why = "Se pueden perder archivos o pueden dejar de abrirse. Con el equipo en uso, chkdsk ve a veces errores que no existen, así que confírmalo."
+steps = """
+Copia ahora los archivos importantes a otro disco.
+Si la salud del disco avisa, no lo repares: cambia antes el disco.
+Abre la terminal como administrador y ejecuta el comando de abajo. Revisa otra vez sin detener el equipo.
+Si confirma los errores, sigue lo que indique. La reparación de la unidad de Windows se hace al reiniciar y puede tardar horas."""
+command = "Para confirmarlo, ejecuta esto. También puede corregir errores pequeños:"
+
+[disk_read]
+title = "Hay zonas de un disco que no se pueden leer"
+why = "Lo que había ahí puede estar perdido, y suele ir a más. El disco puede dejar de funcionar sin avisar."
+steps = """
+Copia ahora los archivos importantes a otro disco, antes que nada, y empieza por los que no se pueden reemplazar.
+No ejecutes reparaciones de disco ni lo desfragmentes: el esfuerzo puede terminar de dañarlo.
+En una PC de escritorio, apágala y revisa el cable del disco.
+Confírmalo con la herramienta oficial del fabricante del disco, y cámbialo."""
+command = "Para ver qué disco es, por su número, ejecuta:"

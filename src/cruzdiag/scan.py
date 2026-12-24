@@ -9,7 +9,7 @@ from datetime import datetime
 
 from cruzdiag import __version__, audio, closings, disk, network, performance, temporary
 from cruzdiag.crash import Problem, log, system
-from cruzdiag.model import MODES, Check, Context, Limits, Skipped, Step
+from cruzdiag.model import MODES, Check, Context, Limits, Part, Skipped, Step
 
 # Every check of the Basic level once. The network goes last: when one of its layers fails, the
 # rest is not tested, and that must not reach the checks of the PC.
@@ -38,6 +38,7 @@ PLANS: dict[str, Sequence[Step]] = {
     "no_audio": audio.STEPS,
     "not_sure": EVERY,
 }
+KNOWN_PART = 0.05  # Before this, the pace of a check says little.
 NETWORK = {step.name for step in network.STEPS}
 
 
@@ -95,6 +96,7 @@ def attempt[T](work: Callable[[Context], T], shared: Context, limit: float) -> T
     """
     context, answer = Context(shared.limits, shared.days), []
     context.facts = deepcopy(shared.facts)
+    shared.part = context.part
 
     def run() -> None:
         try:
@@ -153,6 +155,7 @@ class ScanSession:
         self._context = Context(limits, MODES[mode])
         self.result = ScanResult(symptom, len(self.steps), mode=mode)
         self.events: list[Event] = []
+        self._step_start = time.monotonic()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -188,8 +191,9 @@ class ScanSession:
                 self.events.append(Event(datetime.now(), checks[-1]))
                 log.info("check %s", _brief(checks[-1]))
                 continue
-            start = time.monotonic()
+            start = self._step_start = time.monotonic()
             check = self._do(step)
+            self._context.part = Part()
             if check is None:
                 log.info("check %s: cancelled in %.1f s", step.name, time.monotonic() - start)
                 break
@@ -228,16 +232,24 @@ class ScanSession:
 
     def progress(self) -> dict:
         running = self._thread.is_alive()
-        done = len(self.result.checks)
+        done, part = len(self.result.checks), self._context.part.done
         return {
             "running": running,
             "done": done,
             "total": self.result.total,
             "current": self.steps[min(done, self.result.total - 1)].name if self.steps else "",
-            "seconds_left": seconds(self.steps[done:])
+            "part": int(part * 100),  # Percent of the current check, or 0 if it does not say it.
+            "seconds_left": self._seconds_left(done, part)
             if running and done < self.result.total
             else 0,
         }
+
+    def _seconds_left(self, done: int, part: float) -> int:
+        current, *others = self.steps[done:]
+        left = current.seconds
+        if part >= KNOWN_PART:  # Its own pace is better than the usual time.
+            left = (time.monotonic() - self._step_start) * (1 - part) / part
+        return max(1, round(left + sum(step.seconds for step in others)))
 
     def cancel(self) -> None:
         self._context.cancel.set()

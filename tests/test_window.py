@@ -46,6 +46,7 @@ SCREENS = {
         "no_match",
         "advanced",
         "full_mode",
+        "deep_mode",
         "declined",
         "scanning",
         "confirm",
@@ -141,7 +142,7 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
-    stayed |= {"advanced", "full_mode", "choose_full", "declined", "no_names"}
+    stayed |= {"advanced", "full_mode", "deep_mode", "choose_full", "declined", "no_names"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -202,7 +203,7 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "found": ["committed", "memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 37,  # The advanced ones are in the list, but turned off.
+            "cleared": 42,  # The advanced ones are in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
 
@@ -377,3 +378,15 @@ def test_technician_settings_marks_what_is_wrong(walk):
 
 def test_window_starts_with_the_color_of_its_theme():
     assert app.background("dark") != app.background("light")
+
+
+def test_technician_deep_mode_says_how_long_it_takes_and_how_it_goes(walk):
+    if walk["edition"] == "client":
+        pytest.skip("The client has no deep mode")
+    for view in views(walk, "deep_mode"):
+        texts = i18n.load(view["language"], technician=True)
+        assert texts["scan.deep_note"] in view["text"] and " min" in view["text"]
+        assert texts["scan.deep_basic"] not in view["text"]
+        assert texts["check.disk_read"] in view["text"]
+    for view in views(walk, "scanning"):
+        assert "50 %" in view["text"]

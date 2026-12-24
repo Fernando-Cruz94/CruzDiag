@@ -149,7 +149,12 @@ def build(path: Path) -> typer.Typer:
         steps = tech.plan(name, level=level, mode=mode)
         sites = current.test_sites if "web" in {step.name for step in steps} else []
         seconds = scan.seconds(steps) + bool(sites)
-        say(f"{texts['choose.time'].format(seconds=seconds)}. {texts['choose.safe']}")
+        total = texts["scan.total"].format(n=len(steps), time=screen.duration(seconds))
+        say(f"{total} {texts['choose.safe']}")
+        if mode is Mode.DEEP:
+            say(texts["scan.deep_note"], "yellow")
+            if level is Level.BASIC:
+                say(texts["scan.deep_basic"], "yellow")
         say(texts["tech.stop"] + "\n")
         usage = processes.Usage() if name in ("slow_pc", "full") else None
         session = scan.ScanSession(

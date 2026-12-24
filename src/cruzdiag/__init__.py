@@ -1,3 +1,3 @@
 """CruzDiag: read-only PC and network diagnostics for Windows."""
 
-__version__ = "0.7.0"  # The only place with it.
+__version__ = "0.8.0"  # The only place with it.

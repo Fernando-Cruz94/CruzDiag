@@ -71,6 +71,7 @@ count = "{n} of {total}"
 left = "About {seconds} seconds left"
 note = "You can keep using your PC while you wait."
 cancel = "Cancel"
+minutes_left = "About {minutes} minutes left"
 
 [doing]
 adapter = "Looking at your network connection…"

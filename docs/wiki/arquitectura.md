@@ -38,6 +38,7 @@ Todas están en `src/cruzdiag/`.
 | Textos del Técnico | `locales/tech/` | Técnico |
 | Nivel Avanzado | `health.py`, `events.py`, `services.py`, `devices.py`, `updates.py`, `security.py` y `firmware.py` | Las dos |
 | Modo Completo | `full.py` tiene la lista; las revisiones están en `kernel.py`, `drivers.py`, `condition.py` y `updates.py` | Las dos |
+| Modo Profundo | `deep.py` tiene las revisiones y `runner.py` ejecuta las herramientas largas de Windows y las cierra si se cancela | Técnico |
 | Permiso de administrador | `admin.py` | Las dos |
 | Diagnóstico | `explain.py`, `cause.py`, `compare.py`, `device.py`, `processes.py` | Técnico |
 
@@ -46,7 +47,7 @@ El Cliente nunca carga las piezas del Técnico y [su .exe](exe-del-cliente.md) n
 ## Qué pasa en un escaneo
 
 1. La ventana o la terminal crea un `ScanSession` con el síntoma elegido.
-2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En el Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico general, las revisiones elegidas a mano, las del nivel Avanzado y las del modo Completo. En el Cliente, el modo Completo hace `full.EVERY`. Su ventana y su terminal usan la misma función.
+2. `PLANS`, en `scan.py`, dice qué revisiones tocan y en qué orden. En el Técnico lo decide `plan()`, en `tech.py`, que añade el diagnóstico general, las revisiones elegidas a mano, las del nivel Avanzado y las de los modos Completo y Profundo. En el Cliente, el modo Completo hace `full.EVERY`. Su ventana y su terminal usan la misma función.
 3. Cada revisión (`Step`) devuelve un resultado (`Check`) con su estado. Si no puede hacerse, sale como "Omitida" con su razón. Trabaja con una copia de los datos: si agota su tiempo, lo que escriba después no llega a las siguientes.
 4. En "No hay internet", si una capa falla, las siguientes salen como "No probada".
 5. El Técnico pasa el resultado a `explain.py`. Elige las causas con `cause.py` y, si hace falta, pregunta a otros DNS o abre los sitios propios con `compare.py`. La ventana y la terminal usan la misma función, así que dan la misma causa.
@@ -79,6 +80,8 @@ La página habla con Python por la clase `Api` de `app.py`. Solo puede usar sus 
 Un síntoma nuevo se agrega solo en `PLANS`: la terminal y la ventana del Técnico toman de ahí su lista. La ventana del Cliente tiene la suya en `client.js`, con sus iconos.
 
 Si es del [nivel Avanzado](nivel-avanzado.md) o del [modo Completo](modo-completo.md), su `Step` lo dice en `level` y `mode`, y se agrega a `ADVANCED` o a `HISTORY` en `full.py`. El Cliente también la hace, así que su resultado va en los textos comunes. La causa y los pasos van siempre en `locales/tech/`.
+
+Si es del [modo Profundo](modo-profundo.md), va en `deep.py` y todos sus textos en `locales/tech/`. Una revisión larga avisa de cuánto lleva con `context.tell()`.
 
 ## Pruebas
 
