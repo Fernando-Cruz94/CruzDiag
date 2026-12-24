@@ -13,6 +13,7 @@
 | Límites de Atención y Crítico | No: siempre los predeterminados | Sí, en la ventana o la terminal |
 | Exportar e importar ajustes | No | Sí, en la ventana o la terminal |
 | Buscar versiones nuevas | No | Sí, en la ventana o la terminal |
+| Ver las [licencias](exe-del-cliente.md#licencias) | Sí, en la ventana | Sí, en la ventana |
 
 ## En la ventana del Técnico
 

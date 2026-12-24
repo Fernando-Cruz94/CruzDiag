@@ -331,6 +331,8 @@ about = "About"
 program = "Program"
 version = "Version"
 made_by = "Made by"
+notices = "Licenses of the libraries it uses"
+notices_error = "The licenses could not be opened: {reason}"
 restored = "The settings file was damaged. The default settings were restored."
 not_saved = "Your choice works now, but it could not be saved: {reason}"
 

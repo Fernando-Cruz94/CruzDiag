@@ -389,7 +389,15 @@ def _discard_output() -> None:
         os.dup2(sink.fileno(), sys.stdout.fileno())
 
 
+def _without_terminal() -> None:
+    """With a double click there may be no terminal, and Python has nowhere to write."""
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+
+
 def main() -> None:
+    _without_terminal()
     crash.start_log(crash.default_folder())
     path = settings.default_path()
     try:
