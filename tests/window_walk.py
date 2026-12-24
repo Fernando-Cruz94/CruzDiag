@@ -298,6 +298,10 @@ class TechWalk(Walk):
         self.levels_seen.append(facts)
 
     def scan_full(self) -> None:
+        # The page fills the zeros of a date the same way as Python.
+        self.until(
+            "plain('data.bios_date', { year: 2025, month: 4, day: 9 }).endsWith(' 2025-04-09')"
+        )
         gate.clear()
         asking.clear()
         self.press("scan", "scan")

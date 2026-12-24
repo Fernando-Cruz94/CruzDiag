@@ -47,7 +47,8 @@ def shown(check):
     for language in i18n.LANGUAGES:
         text = i18n.load(language, technician=True)[f"data.{check.data}"].format(**check.values)
         assert "{" not in text
-        assert all(str(value) in re.findall(r"\d+", text) for value in check.values.values())
+        numbers = {int(number) for number in re.findall(r"\d+", text)}
+        assert numbers >= set(check.values.values())
     return check.data, check.status, check.values
 
 

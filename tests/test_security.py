@@ -45,7 +45,8 @@ def shown(check):
     for language in i18n.LANGUAGES:
         text = i18n.load(language, technician=True)[f"data.{check.data}"].format(**check.values)
         assert "{" not in text
-        assert all(str(value) in re.findall(r"\d+", text) for value in check.values.values())
+        numbers = {int(number) for number in re.findall(r"\d+", text)}
+        assert numbers >= set(check.values.values())
     return check.data, check.status
 
 
@@ -205,6 +206,12 @@ def test_bios(monkeypatch, day, expected):
     assert shown(check) == ("bios_date" if expected else "bios_no_date", "ok")
     assert check.values == expected
     assert firmware.bios(context.facts) == [("Maker", SECRET)]
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_bios_date_always_has_two_figures(language):
+    text = i18n.load(language, technician=True)["data.bios_date"]
+    assert text.format(year=2025, month=4, day=9).endswith(" 2025-04-09")
 
 
 def test_a_pc_without_bios_data_is_skipped(monkeypatch):
