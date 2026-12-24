@@ -135,6 +135,7 @@ def test_interface_only_sees_public_methods(api):
         "problem_text",
         "save_problem",
         "open_crashes",
+        "open_notices",
     }
 
 
@@ -182,3 +183,15 @@ def test_a_failure_before_the_window_opens_is_explained(tmp_path, monkeypatch, l
 def test_only_webview2_can_show_the_window(monkeypatch, renderer, found):
     monkeypatch.setattr(app, "initialize", lambda: SimpleNamespace(renderer=renderer))
     assert app.has_webview2() is found
+
+
+def test_the_licenses_open_in_the_notepad(api, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr(app.subprocess, "Popen", opened.append)
+    path = tmp_path / "notices.txt"
+    monkeypatch.setattr(app, "notices", lambda: path)
+    assert api.open_notices() == {"ok": False, "reason": "notices.txt"} and not opened
+    path.write_text("Licenses", "utf-8")
+    assert api.open_notices() == {"ok": True}
+    ((program, shown),) = opened
+    assert program.is_absolute() and program.name == "notepad.exe" and shown == path

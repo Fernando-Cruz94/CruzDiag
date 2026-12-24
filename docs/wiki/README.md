@@ -136,6 +136,7 @@ Razones de "Omitida":
 ## El programa
 
 - [Arquitectura](arquitectura.md): las piezas del programa y cómo se conectan
+- [Descargar y abrir CruzDiag](descargar-y-abrir.md)
 - [El .exe del Cliente](exe-del-cliente.md)
 - [El .exe del Técnico](exe-del-tecnico.md) (solo Técnico)
 - [Ventana del Técnico](ventana-del-tecnico.md) (solo Técnico)

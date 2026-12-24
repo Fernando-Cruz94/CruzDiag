@@ -1,0 +1,59 @@
+# Builds the two .exe of a version when its tag (v0.10.0) arrives, and leaves them in a draft.
+# Nobody sees the draft until it is published by hand on GitHub.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install CruzDiag
+        run: python -m pip install ".[dev]"
+      - name: Check that the tag is the version of the program
+        run: |
+          $version = python -c "import cruzdiag; print(cruzdiag.__version__)"
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The program is v$version" }
+      - name: Run the tests
+        run: python -m pytest
+      - name: Build the programs
+        run: python exe/build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: programs
+          path: dist/
+          if-no-files-found: error
+
+  # Apart, so the code of the libraries never runs with permission to write.
+  draft:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: programs
+          path: dist
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >-
+          gh release create $env:GITHUB_REF_NAME --verify-tag --draft --prerelease
+          --title "CruzDiag $env:GITHUB_REF_NAME"
+          --notes "Test version. Check the files with SHA256SUMS.txt."
+          dist/CruzDiag.exe dist/CruzDiag-Tech.exe dist/SHA256SUMS.txt

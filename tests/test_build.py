@@ -1,10 +1,13 @@
 """Builds the two real .exe in a temporary folder and looks inside them."""
 
+import hashlib
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
 
+import pefile
 import pytest
 from PyInstaller.archive.readers import CArchiveReader
 
@@ -45,6 +48,7 @@ MODULES = {
     "windows",
 }
 FILES = {
+    "THIRD_PARTY_NOTICES.txt",
     "locales/en.toml",
     "locales/es.toml",
     "templates/client_report.html",
@@ -128,6 +132,7 @@ def test_technician_exe_has_everything_but_the_client_window(built):
         for path in (package / folder).rglob("*.*")
     }
     expected = {f"cruzdiag/{name}" for name in data if not name.startswith("ui/client.")}
+    expected.add("cruzdiag/THIRD_PARTY_NOTICES.txt")
     assert {name for name in files if "cruzdiag" in name} == expected
 
 
@@ -141,3 +146,49 @@ def test_technician_exe_runs_its_commands(built, tmp_path):
     )
     assert done.returncode == 0 and b"Warning 70, Critical 80" in done.stdout, done
     assert (tmp_path / "CruzDiag" / "settings.json").exists()
+
+
+@pytest.mark.parametrize("edition", NAMES)
+def test_every_library_inside_has_its_license(built, edition):
+    """Without it, the .exe could not be given to anyone."""
+    modules, _ = look(built[edition])
+    inside = {name.split(".")[0] for name in modules} - set(sys.stdlib_module_names) - {"cruzdiag"}
+    names = {"clr": "pythonnet", "dns": "dnspython", "markdown_it": "markdown_it_py"}
+    names["webview"] = "pywebview"
+    notices = CArchiveReader(str(built[edition])).extract("cruzdiag\\THIRD_PARTY_NOTICES.txt")
+    titles = [line for line in notices.decode("utf-8").splitlines() if line.startswith("## ")]
+    found = {title.split()[1].lower().replace("-", "_") for title in titles}
+    assert {names.get(name, name) for name in inside} <= found
+    assert {"python", "microsoft", "pyinstaller"} <= found
+
+
+def resources(program: Path, kind: str) -> list[bytes]:
+    with pefile.PE(str(program), fast_load=True) as image:
+        image.parse_data_directories([pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+        entries = [
+            leaf.data.struct
+            for group in image.DIRECTORY_ENTRY_RESOURCE.entries
+            if group.id == pefile.RESOURCE_TYPE[kind]
+            for item in group.directory.entries
+            for leaf in item.directory.entries
+        ]
+        return [image.get_data(entry.OffsetToData, entry.Size) for entry in entries]
+
+
+def test_both_have_the_icon_and_only_the_technician_the_console_policy(built):
+    icon = (ROOT / "exe" / "cruzdiag.ico").read_bytes()
+    for edition, program in built.items():
+        images = resources(program, "RT_ICON")
+        assert len(images) == 9 and all(image in icon for image in images)
+        (manifest,) = resources(program, "RT_MANIFEST")
+        assert (b">detached<" in manifest) == (edition == "tech")
+
+
+def test_the_sums_are_the_ones_of_the_files(tmp_path):
+    build = runpy.run_path(str(ROOT / "exe" / "build.py"))
+    assert build["PROGRAMS"] == NAMES
+    for name in NAMES.values():
+        (tmp_path / name).write_bytes(name.encode())
+    lines = build["write_sums"](tmp_path).read_text("ascii").splitlines()
+    expected = [f"{hashlib.sha256(n.encode()).hexdigest()}  {n}" for n in NAMES.values()]
+    assert lines == expected

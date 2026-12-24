@@ -6,6 +6,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 PACKAGE = Path(find_spec("cruzdiag").origin).parent
+NOTICES = Path(SPECPATH).parent / "THIRD_PARTY_NOTICES.md"
 FILES = [
     "locales/en.toml",
     "locales/es.toml",
@@ -25,12 +26,15 @@ analysis = Analysis(
     datas=[(str(PACKAGE / name), str(Path("cruzdiag", name).parent)) for name in FILES],
     excludes=["setuptools"],  # Only used to install packages.
 )
+# As .txt, so any PC can open it.
+analysis.datas.append(("cruzdiag/THIRD_PARTY_NOTICES.txt", str(NOTICES), "DATA"))
 EXE(
     PYZ(analysis.pure),
     analysis.scripts,
     analysis.binaries,
     analysis.datas,
     name="CruzDiag",
+    icon="cruzdiag.ico",
     console=False,
     upx=False,
 )

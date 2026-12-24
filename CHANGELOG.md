@@ -2,6 +2,16 @@
 
 ## Sin publicar
 
+## 0.10.0 · 23 dic 2026
+
+Primera versión preparada para probarse en otros equipos.
+
+- **Icono propio** en los dos programas.
+- **Licencias completas:** se añaden las de Python y WebView2, y se corrige la de proxy_tools. Van dentro del programa y se abren desde Ajustes.
+- **El Técnico ya no abre una terminal con doble clic** en Windows 11 24H2 o más nuevo. Sigue siendo un solo .exe.
+- **SHA-256** junto a los programas, para comprobar la descarga.
+- Al subir el tag de una versión, GitHub pasa las pruebas, construye los programas y prepara un borrador para publicar.
+
 ## 0.9.0 · 23 dic 2026
 
 Informes. Es de desarrollo y todavía no se puede descargar.

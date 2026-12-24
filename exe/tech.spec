@@ -5,6 +5,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 PACKAGE = Path(find_spec("cruzdiag").origin).parent
+NOTICES = Path(SPECPATH).parent / "THIRD_PARTY_NOTICES.md"
 FILES = [
     "locales/en.toml",
     "locales/es.toml",
@@ -27,13 +28,19 @@ analysis = Analysis(
     datas=[(str(PACKAGE / name), str(Path("cruzdiag", name).parent)) for name in FILES],
     excludes=["setuptools"],  # Only used to install packages.
 )
+# As .txt, so any PC can open it.
+analysis.datas.append(("cruzdiag/THIRD_PARTY_NOTICES.txt", str(NOTICES), "DATA"))
 EXE(
     PYZ(analysis.pure),
     analysis.scripts,
     analysis.binaries,
     analysis.datas,
     name="CruzDiag-Tech",
+    icon="cruzdiag.ico",
     console=True,  # The commands need a terminal.
-    hide_console="hide-early",  # With a double click there is only the window.
+    # With a double click there is only the window. The newest Windows 11 reads it in the manifest
+    # and opens no terminal. The others open one, and this hides it.
+    manifest="tech.manifest",
+    hide_console="hide-early",
     upx=False,
 )

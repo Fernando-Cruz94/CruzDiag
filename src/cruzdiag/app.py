@@ -330,6 +330,19 @@ class Api:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
 
+    @reported
+    def open_notices(self) -> dict:
+        """The licenses of the libraries, in the Notepad."""
+        path = notices()
+        if not path.is_file():
+            return {"ok": False, "reason": path.name}
+        try:
+            # With its whole path, so no other program with that name opens.
+            subprocess.Popen([Path(os.environ["SYSTEMROOT"], "System32", "notepad.exe"), path])
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}
+        return {"ok": True}
+
     def _problems(self) -> list[crash.Problem]:
         return [self._failure] if self._failure else self._current().result.problems
 
@@ -344,6 +357,12 @@ class Api:
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
+
+
+def notices() -> Path:
+    """The .exe has it inside. Without the .exe, it is the one of the project."""
+    inside = Path(str(files("cruzdiag").joinpath("THIRD_PARTY_NOTICES.txt")))
+    return inside if inside.is_file() else Path(__file__).parents[2] / "THIRD_PARTY_NOTICES.md"
 
 
 def show_message(problem: crash.Problem, language: str) -> None:

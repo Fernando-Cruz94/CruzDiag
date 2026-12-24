@@ -2,17 +2,17 @@
 
 `CruzDiag.exe` es un solo archivo de unos 11 MB. No se instala y no necesita Python.
 
-**Estado:** es una prueba de empaquetado para el equipo de desarrollo. Todavía no se reparte.
+**Estado:** versión de pruebas, para familia y amigos. Cómo [descargarlo, comprobarlo y abrirlo](descargar-y-abrir.md).
 
 ## Cómo se construye
 
 En la carpeta del proyecto, con su entorno ya instalado (`pip install -e ".[dev]"`):
 
 ```powershell
-.venv\Scripts\python -m PyInstaller --noconfirm exe/client.spec
+.venv\Scripts\python exe/build.py
 ```
 
-Tarda unos 15 segundos. El resultado queda en `dist/CruzDiag.exe`. Las carpetas `build/` y `dist/` no se suben a GitHub.
+Hace los dos programas en menos de un minuto y los deja en `dist/`, con sus SHA-256 en `SHA256SUMS.txt`. Las carpetas `build/` y `dist/` no se suben a GitHub.
 
 ## Qué lleva dentro
 
@@ -22,6 +22,14 @@ Solo lo que usa el Cliente. `exe/client.spec` tiene la lista de textos, pantalla
 
 - un archivo o una pieza de CruzDiag que no está en la lista del Cliente, como la causa raíz, la conclusión, la ficha, los demás [documentos](informes.md) o los textos del Técnico;
 - una librería que no está en la lista, como Typer, Rich o dnspython.
+
+## Publicar una versión
+
+Al subir el tag de una versión, por ejemplo `v0.10.0`, GitHub pasa las pruebas, construye los dos programas y los deja con sus SHA-256 en un **borrador**. Nadie lo ve hasta que se publica a mano. Si el tag no es la versión del programa, se detiene.
+
+## Licencias
+
+El .exe lleva dentro los avisos de todas las librerías que usa, de Python y de WebView2. Se abren en el Bloc de notas desde **Ajustes > Licencias de las librerías que usa**. Una prueba falla si a una librería le falta el suyo.
 
 ## Al abrirlo
 
@@ -35,4 +43,3 @@ Los ajustes, el registro y los informes de fallo se guardan en la carpeta del us
 
 - No está firmado. Windows (SmartScreen) o un antivirus pueden avisar al abrirlo en otro equipo.
 - Solo funciona en Windows de 64 bits. Se ha probado en un equipo con Windows 11.
-- Usa el icono de PyInstaller hasta que tenga el suyo.

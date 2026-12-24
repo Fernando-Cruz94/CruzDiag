@@ -30,7 +30,7 @@ const radios = (name, key, options, chosen) => `<fieldset class="lang"><legend>$
   `<label><input type="radio" name="${name}" value="${value}"${value === chosen ? " checked" : ""}>${text}</label>`).join("")}</fieldset>`;
 const language = () => radios("lang", "settings.language", boot.languages, boot.language);
 const about = () => `<section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
-  `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>`;
+  `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p style="margin-top:12px">${link("notices", "settings.notices")}</p></section>`;
 
 /* Which PC it is. Hidden names never arrive here. */
 const nameOf = (value) => (S.result.identity.hidden ? t("identity.hidden") : value ? esc(value) : t("identity.unknown"));
@@ -140,6 +140,7 @@ const ACTIONS = {
   folder: async () => { const r = await api.open_folder(); if (!r.ok) say(r.reason, true); },
   problem: () => { S.back = S.screen; go("problem"); },
   crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
+  notices: async () => { const r = await api.open_notices(); if (!r.ok) say(plain("settings.notices_error", { reason: r.reason }), true); },
   saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
   copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
   home: () => (boot.accepted ? edition.home() : go("first")),

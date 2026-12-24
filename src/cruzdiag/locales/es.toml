@@ -331,6 +331,8 @@ about = "Acerca de"
 program = "Programa"
 version = "Versión"
 made_by = "Hecho por"
+notices = "Licencias de las librerías que usa"
+notices_error = "No se pudieron abrir las licencias: {reason}"
 restored = "El archivo de ajustes estaba dañado. Se restauraron los ajustes predeterminados."
 not_saved = "Tu elección funciona ahora, pero no se pudo guardar: {reason}"
 

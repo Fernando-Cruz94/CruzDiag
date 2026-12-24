@@ -214,3 +214,19 @@ def test_the_version_is_written_in_one_place():
     assert "version" not in project["project"] and "version" in project["project"]["dynamic"]
     assert project["tool"]["setuptools"]["dynamic"]["version"] == {"attr": "cruzdiag.__version__"}
     assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+
+
+def test_a_double_click_without_a_terminal_opens_the_window(tmp_path, monkeypatch):
+    """The newest Windows 11 opens no terminal, so Python has no output."""
+    opened = []
+    monkeypatch.setattr(cli.tech, "open_window", lambda path: opened.append(path) or 0)
+    monkeypatch.setattr(cli.crash, "start_log", lambda folder: None)
+    path = tmp_path / "settings.json"
+    path.write_text("damaged", "utf-8")  # It also has something to say.
+    monkeypatch.setattr(cli.settings, "default_path", lambda: path)
+    monkeypatch.setattr(sys, "argv", ["cruzdiag-tech"])
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    with pytest.raises(SystemExit) as end:
+        cli.main()
+    assert end.value.code == 0 and opened == [path]
