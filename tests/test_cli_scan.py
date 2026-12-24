@@ -176,8 +176,9 @@ def test_the_full_scan_does_the_same_checks_as_the_window(path, tmp_path, monkey
     window.set_level(level)
     (row,) = (row for row in window.home()["symptoms"] if row["name"] == "full")
     assert asked == [("full", row["steps"])]
-    texts = i18n.load("en")
-    assert texts["choose.time"].format(seconds=row["seconds"]) in answer.output
+    total = i18n.load("en", technician=True)["scan.total"]
+    time = f"{row['seconds']} s"
+    assert total.format(n=len(row["steps"]), time=time) in answer.output
 
 
 @pytest.mark.parametrize("language", i18n.LANGUAGES)
@@ -224,4 +225,4 @@ def test_the_full_scan_opens_the_sites_of_the_technician(path, monkeypatch):
     )
     answer = CliRunner().invoke(cli.build(path), ["scan", "full"])
     assert answer.exit_code == 0 and "https://a.test" in answer.output
-    assert i18n.load("en")["choose.time"].format(seconds=2) in answer.output
+    assert "Estimated time: 2 s" in answer.output

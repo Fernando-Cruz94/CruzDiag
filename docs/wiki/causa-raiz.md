@@ -27,7 +27,7 @@ Solo en la [ventana del Técnico](ventana-del-tecnico.md). Se aplican las dos re
 
 1. La red da **una** sola causa, con sus consecuencias.
 2. Cada revisión del equipo que falla es un problema aparte. Los [errores de Windows](errores-de-windows.md) dan uno por cada tipo que aparece.
-3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. Dentro de cada grupo, lo que está "A vigilar" va al final. El primero es el principal.
+3. Primero van los que están en "Crítico" y después los de "Atención", en el orden del escaneo. Dentro de cada grupo, los fallos de disco o de hardware van delante y lo que está "A vigilar" va al final. El primero es el principal.
 4. Un sitio propio que no abre es un problema más, pero solo si la red está bien.
 
 ## Evidencia y confianza
@@ -42,9 +42,9 @@ Cada causa dice **qué se vio**: el resultado de la revisión y, en los errores 
 
 Sube un paso si pasó 3 veces o más, y otro si lo ven dos revisiones. En la red, baja a "A vigilar" si se omitió una revisión anterior.
 
-Si hay un problema de disco o de hardware, las pantallas azules, los apagados y los fallos de programas dicen que **pueden venir** de ahí.
+Si hay un problema de disco o de hardware, las pantallas azules, los apagados, los fallos de programas y los daños de Windows dicen que **pueden venir** de ahí.
 
-En [modo Completo](modo-completo.md) hay además una conclusión y consejos de prevención.
+En los modos [Completo](modo-completo.md) y [Profundo](modo-profundo.md) hay además una conclusión y consejos de prevención.
 
 ## Causas y comandos
 
@@ -86,6 +86,13 @@ En [modo Completo](modo-completo.md) hay además una conclusión y consejos de p
 | Firewall | Está desactivado o detenido, sin otro activo | `firewall.cpl` |
 | BitLocker | La protección está suspendida | `control.exe /name Microsoft.BitLockerDriveEncryption` |
 | TPM | Tiene un error | `tpm.msc` |
+| Estabilidad de la conexión | Falla entre el equipo y el router | `netsh wlan show interfaces` |
+| Estabilidad de la conexión | Falla después del router | `pathping -n 1.1.1.1` |
+| Sistema de archivos | Una unidad tiene errores | `chkdsk C: /scan` (con la letra de la unidad) |
+| Almacén de reparación | Está dañado | `DISM /Online /Cleanup-Image /RestoreHealth` |
+| Almacén de reparación | No se puede reparar | `start ms-settings:recovery` |
+| Archivos de Windows | Hay archivos dañados | `sfc /scannow` |
+| Lectura de los discos | Hay zonas que no se leen | `powershell -Command "Get-PhysicalDisk"` |
 | Reinicio pendiente | Windows espera un reinicio | `start ms-settings:windowsupdate` |
 | Fallos de programas | El mismo programa falla 3 veces o más | `perfmon /rel` |
 | Disco de Windows | Se queda sin espacio | `start ms-settings:storagesense` |
@@ -97,7 +104,7 @@ En [modo Completo](modo-completo.md) hay además una conclusión y consejos de p
 | Salida de sonido | No hay ninguna activa | `mmsys.cpl` |
 | Volumen | Está en silencio o a cero | `start ms-settings:sound` |
 
-**CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento. `powercfg /batteryreport` crea un archivo con el historial de la batería.
+**CruzDiag nunca ejecuta estos comandos:** los muestra para que los copies. Casi todos solo leen o abren una ventana de Windows. `ipconfig /renew` pide otra dirección al router y corta la conexión un momento. `powercfg /batteryreport` crea un archivo con el historial de la batería. `DISM /RestoreHealth` y `sfc /scannow` **reparan** Windows, y `chkdsk /scan` puede corregir errores pequeños: la pantalla lo avisa antes del comando.
 
 ## Límites
 

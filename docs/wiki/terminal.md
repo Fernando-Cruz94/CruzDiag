@@ -16,7 +16,7 @@
 | `cruzdiag-tech scan --save` | Además guarda el informe HTML en la [carpeta de informes](ajustes.md) |
 | `cruzdiag-tech scan --save --hide-names` | Guarda el informe [sin los nombres](identidad-del-equipo.md) del equipo y del usuario |
 | `cruzdiag-tech scan slow-pc --level advanced` | Añade las revisiones del [nivel Avanzado](nivel-avanzado.md). Con `--level basic` no se hacen. Sin la opción, usa el nivel guardado |
-| `cruzdiag-tech scan full --mode full` | Hace el [modo Completo](modo-completo.md). Con `--mode quick`, el Rápido. Sin la opción, usa el modo guardado |
+| `cruzdiag-tech scan full --mode full` | Hace el [modo Completo](modo-completo.md). Con `--mode deep`, el [Profundo](modo-profundo.md), y con `--mode quick`, el Rápido. Sin la opción, usa el modo guardado |
 | `cruzdiag-tech device` | Muestra la [ficha del equipo](ficha-del-equipo.md). También admite `--level advanced` |
 
 ## Qué muestra
@@ -28,7 +28,7 @@
 5. Si falla el DNS, qué responden [otros servidores](dns.md). Si elegiste [sitios propios](sitios-de-prueba.md), cuáles abren.
 6. Con `slow-pc` y `full`, los [programas que más consumen](programas-que-mas-consumen.md) y los [programas de inicio](programas-de-inicio.md). Con `apps-closing` y `full`, los [programas que fallaron](fallos-de-programas.md). En el nivel Avanzado, los servicios y dispositivos con un problema, los errores sin clasificar y la versión de la [BIOS](bios.md).
 
-`full` hace 18 revisiones en Básico, en unos 27 segundos, y 28 en Avanzado, en unos 45. En modo Completo y Avanzado son 37, en unos 55, con una conclusión y consejos al final. Primero revisa el equipo y al final la red.
+`full` hace 18 revisiones en Básico, en unos 27 segundos, y 28 en Avanzado, en unos 45. En modo Completo y Avanzado son 37, en unos 55, con una conclusión y consejos al final. En modo Profundo y Avanzado son 42, en unos 25 minutos o más. Primero revisa el equipo y al final la red; las revisiones del modo Profundo van las últimas.
 
 El idioma es el de los ajustes. Las direcciones de red salen ocultas, en pantalla y en el informe.
 

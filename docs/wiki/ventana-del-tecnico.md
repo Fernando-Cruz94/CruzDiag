@@ -30,7 +30,7 @@ Hay dos formas de elegir qué se revisa:
 
 Las revisiones de **red** van en orden, porque cada una necesita las anteriores. Al elegir "DNS" se eligen también adaptador, dirección IP, router e internet. Al quitar "Router" se quitan las que van después. Sin esa regla, el escaneo podría culpar a la parte equivocada.
 
-Junto al buscador se eligen el **modo**, Rápido o [Completo](modo-completo.md), y el **nivel**, Básico o [Avanzado](nivel-avanzado.md). Las revisiones de otro modo o nivel salen en la lista, pero no se pueden marcar.
+Junto al buscador se eligen el **modo**, Rápido, [Completo](modo-completo.md) o [Profundo](modo-profundo.md), y el **nivel**, Básico o [Avanzado](nivel-avanzado.md). Las revisiones de otro modo o nivel salen en la lista, pero no se pueden marcar.
 
 Cada revisión muestra su nivel, su modo y su costo:
 
@@ -38,6 +38,7 @@ Cada revisión muestra su nivel, su modo y su costo:
 | --- | --- |
 | Rápida | Termina en unos 4 segundos o menos |
 | Media | Tarda unos 10 segundos, o bastante más en equipos lentos |
+| Lenta | Tarda minutos. Solo en modo Profundo |
 | Lenta | Tarda más. Hoy no hay ninguna |
 
 Arriba se ve siempre cuántas revisiones hay y el tiempo estimado. El **buscador** filtra síntomas y revisiones, sin distinguir mayúsculas ni acentos. Lo que ya estaba elegido sigue elegido aunque el filtro lo oculte.
@@ -47,6 +48,7 @@ Arriba se ve siempre cuántas revisiones hay y el tiempo estimado. El **buscador
 A la izquierda, cada revisión con su estado: terminada, "Revisando…" o "En espera". A la derecha, el progreso, el tiempo restante y un **registro con la hora** de cada resultado. El registro no lleva datos personales. Si una revisión corrige a otra anterior, la línea dice "corregido".
 
 - Si una revisión falla o tarda demasiado, sale como "Omitida" con su razón y el escaneo sigue.
+- En las revisiones largas dice el porcentaje hecho y los minutos que faltan.
 - **Cancelar** pide confirmación, y el escaneo sigue mientras tanto. Al detenerlo se conserva lo ya revisado, y el resultado dice que está incompleto.
 - El menú se desactiva hasta que el escaneo termina o se detiene, para no dejar ninguno corriendo sin que se vea.
 
@@ -58,7 +60,7 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 
 | Parte | Qué muestra |
 | --- | --- |
-| Conclusión | Qué significa todo junto, solo en [modo Completo](modo-completo.md) |
+| Conclusión | Qué significa todo junto, en los modos [Completo](modo-completo.md) y [Profundo](modo-profundo.md) |
 | Causa raíz o problema principal | Uno solo: su [confianza](causa-raiz.md#evidencia-y-confianza), qué se vio, por qué importa, los pasos para arreglarlo y un comando con el botón **Copiar**. CruzDiag no lo ejecuta |
 | Otros problemas | Los demás, cerrados. Al pulsar uno se ven también su porqué, sus pasos y su comando |
 | Otros servidores DNS | Si responden, solo cuando falla el [DNS](dns.md) del equipo |
@@ -67,8 +69,8 @@ Arriba, cuántas revisiones hay de cada estado; la suma es siempre el total. A l
 | Servicios con un problema | Cuáles y si están detenidos o desactivados, si se revisaron los [servicios esenciales](servicios-esenciales.md) |
 | Dispositivos con error | Su nombre, código y modelo, si se revisaron los [dispositivos](dispositivos-con-error.md) |
 | Errores de Windows sin clasificar | Los 5 que más se repiten, si se revisaron los [errores de Windows](errores-de-windows.md) |
-| Informes de fallo, actualizaciones, drivers y driver gráfico | Sus nombres o códigos, si se revisaron en modo Completo |
-| Para prevenir problemas | Consejos sobre lo que hoy no es un problema, solo en modo Completo |
+| Informes de fallo, actualizaciones, drivers y driver gráfico | Sus nombres o códigos, si se revisaron en modo Completo o Profundo |
+| Para prevenir problemas | Consejos sobre lo que hoy no es un problema, en modo Completo o Profundo |
 | Versión de la BIOS | Su fabricante y su versión, si se revisó la [BIOS](bios.md) |
 | Programas que más usan | Los [5 primeros](programas-que-mas-consumen.md) de memoria y de procesador, si se revisó esa parte |
 | Programas que arrancan con Windows | Sus nombres, si se revisaron los [programas de inicio](programas-de-inicio.md) |

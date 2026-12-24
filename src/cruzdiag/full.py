@@ -26,4 +26,5 @@ ADVANCED = (
 )
 # Only in the Full mode. They look further back or take longer.
 HISTORY = (*kernel.STEPS, updates.FAILURES, *drivers.STEPS, *condition.STEPS)
+MODES = ("quick", "full")  # The ones that both editions have.
 EVERY = (*ADVANCED, *HISTORY, *scan.EVERY)

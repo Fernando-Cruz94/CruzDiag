@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+## 0.8.0 · 23 dic 2026
+
+Modo Profundo, solo en la edición Técnico. Es de desarrollo y todavía no se puede descargar.
+
+- **Modo Profundo:** comprueba los archivos de Windows (`sfc /verifyonly`), su almacén de reparación (`DISM`), el sistema de archivos (`chkdsk`) y lee los discos en busca de zonas dañadas. Solo comprueba: no repara nada.
+- **Estabilidad de la conexión:** 60 pruebas al router y a internet a la vez. Dice si el problema está en casa o después del router.
+- **Avance dentro de cada revisión larga,** con su porcentaje y los minutos que faltan. Se puede cancelar y conserva lo ya revisado.
+- **Nada queda trabajando:** si se cancela o se cierra CruzDiag, se cierra también la herramienta de Windows que estaba usando.
+- Si un disco avisa de que va a fallar, CruzDiag no lo lee entero para no forzarlo.
+- Una sola respuesta perdida en la prueba corta ya no sale como problema si la larga sale bien.
+- La conclusión puede decir que Windows no puede repararse solo y que quizá haya que reinstalarlo conservando los archivos.
+- Los fallos de disco o de hardware van delante de los demás problemas críticos.
+- Los tiempos largos se muestran en minutos.
+
 ## 0.7.0 · 23 dic 2026
 
 Modo Completo. Es de desarrollo y todavía no se puede descargar.

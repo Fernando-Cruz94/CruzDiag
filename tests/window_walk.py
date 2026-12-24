@@ -111,6 +111,7 @@ def invented(real: Step, position: int) -> Step:
 
     def run(context):
         if position >= WAIT_FROM:
+            context.tell(0.5)  # The page shows it without being drawn again.
             while not gate.wait(0.02) and not context.cancel.is_set():
                 pass
         return Check(real.name, data, status, values)
@@ -309,6 +310,9 @@ class TechWalk(Walk):
         self.click("[name=mode][value=full]")
         self.until("S.home.mode === 'full' && S.picks.has('battery') && S.picks.has('drivers')")
         self.see("full_mode", "scan")
+        self.click("[name=mode][value=deep]")
+        self.until("S.home.mode === 'deep' && S.picks.has('disk_read')")
+        self.see("deep_mode", "scan")
         self.click("[name=mode][value=quick]")
         self.until("S.home.mode === 'quick' && !S.picks.has('battery')")
         self.click("[data-do=restartAsAdmin]")

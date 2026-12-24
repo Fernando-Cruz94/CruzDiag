@@ -61,6 +61,13 @@ COMMANDS = {
     "updates": "start ms-settings:windowsupdate",
     "pending_restart": "start ms-settings:windowsupdate",
     "closings": "perfmon /rel",
+    "connection_local": "netsh wlan show interfaces",
+    "connection_internet": "pathping -n 1.1.1.1",
+    "component_store": "DISM /Online /Cleanup-Image /RestoreHealth",
+    "component_store_broken": "start ms-settings:recovery",
+    "system_files": "sfc /scannow",
+    "file_system": "chkdsk DRIVE: /scan",
+    "disk_read": 'powershell -Command "Get-PhysicalDisk"',
     "windows_disk": "start ms-settings:storagesense",
     "other_disks": "explorer.exe shell:MyComputerFolder",
     "memory": "taskmgr",
@@ -79,6 +86,7 @@ CONFIRMED = {
     *("firewall", "bitlocker", "tpm", "updates", "update_failures", "pending_restart"),
     *("windows_disk", "other_disks", "audio", "audio_output", "audio_volume"),
     *("graphics", "drivers", "battery", "power_plan"),
+    *("component_store", "component_store_broken", "system_files", "disk_read"),
 }
 # One reading, or something that also happens on a healthy PC.
 TO_WATCH = {
@@ -86,9 +94,12 @@ TO_WATCH = {
     *("events_off", "kernel_graphics", "processor", "committed", "stability"),
 }
 REPEATED = 3  # From here on, something to watch is probable, and something probable, confirmed.
-SERIOUS = ("disk_health", "events_disk", "events_hardware")
+SERIOUS = ("disk_health", "events_disk", "disk_read", "events_hardware")
 # What a failing disk or another part may cause.
-MAY_COME = ("events_blue", "events_slow", "events_off", "closings", "kernel_graphics", "stability")
+MAY_COME = (
+    *("events_blue", "events_slow", "events_off", "closings", "kernel_graphics", "stability"),
+    *("component_store", "component_store_broken", "system_files", "file_system"),
+)
 
 
 @dataclass(frozen=True)
@@ -132,11 +143,13 @@ def causes(result: ScanResult, when: Dates | None = None) -> list[Cause]:
     times: dict[str, int] = {}
     for check in _failed(result, [c for c in result.checks if c.name not in LAYERS]):
         for key, status, seen, count in _problems(check, when or {}):
-            known = found.get(key) or Cause(key, check.name, COMMANDS[key], status)
+            known = found.get(key) or Cause(key, check.name, _command(key, check), status)
             if status == "critical":
                 known = replace(known, status=status)
             found[key] = replace(known, evidence=(*known.evidence, seen))
             times[key] = max(times.get(key, 0), count)
+    if "component_store_broken" in found:
+        found.pop("component_store", None)  # The same store, seen by the other tool.
     rated = [
         replace(root, confidence=_confidence(key, times[key], len(root.evidence)))
         for key, root in found.items()
@@ -144,10 +157,20 @@ def causes(result: ScanResult, when: Dates | None = None) -> list[Cause]:
     serious = next((root.key for root in rated if root.key in SERIOUS), "")
     pc = [replace(root, related=serious) if root.key in MAY_COME else root for root in rated]
     network = _network(result, [c for c in result.checks if c.name in LAYERS])
-    # Something to watch never goes before a problem that is there for sure.
+    # Something to watch never goes before a problem that is there for sure. A part that is failing
+    # goes first even if it was the last to be checked, because its data is at risk.
     return sorted(
-        [*pc, *network], key=lambda root: (root.status != "critical", root.confidence == "to_watch")
+        [*pc, *network],
+        key=lambda root: (
+            root.status != "critical",
+            root.confidence == "to_watch",
+            root.key not in SERIOUS,
+        ),
     )
+
+
+def _command(key: str, check: Check) -> str:
+    return COMMANDS[key].replace("DRIVE", str(check.values.get("drive", "")))
 
 
 def _problems(check: Check, when: Dates) -> list[tuple[str, str, Evidence, int]]:
@@ -176,6 +199,14 @@ def _problems(check: Check, when: Dates) -> list[tuple[str, str, Evidence, int]]
         ]
     if check.name == "dumps":
         return [("events_blue", check.status, seen, values["n"])]
+    if check.name == "connection":
+        key = "connection_local" if check.data == "unstable_local" else "connection_internet"
+        return [(key, check.status, seen, 1)]
+    if check.data in ("store_broken", "files_unsure"):
+        # The second one is Windows saying, from another tool, that its store is damaged.
+        broken = check.data == "store_broken"
+        key = "component_store_broken" if broken else "component_store"
+        return [(key, check.status, seen, 1)]
     return [(check.name, check.status, seen, 1)]
 
 

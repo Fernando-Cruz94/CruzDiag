@@ -82,7 +82,9 @@ class Screen:
 
             def draw(progress: dict) -> None:
                 # All of it each time, because a later check may correct an earlier one.
-                text = f"{self.texts['doing.' + progress['current']]} {self.left(progress)}"
+                part = progress["part"]
+                done = f"{self.texts['scan.percent'].format(n=part)}. " if part else ""
+                text = f"{self.texts['doing.' + progress['current']]} {done}{self.left(progress)}"
                 live.update(Group(self.table(session.result), Text(text, "dim")), refresh=True)
 
             with contextlib.suppress(KeyboardInterrupt):
@@ -91,7 +93,16 @@ class Screen:
         console.print(self.table(session.result, root.consequences if root else ()))
 
     def left(self, progress: dict) -> str:
-        return self.texts["scanning.left"].format(seconds=progress["seconds_left"])
+        seconds = progress["seconds_left"]
+        if seconds < 120:
+            return self.texts["scanning.left"].format(seconds=seconds)
+        return self.texts["scanning.minutes_left"].format(minutes=round(seconds / 60))
+
+    def duration(self, seconds: int) -> str:
+        """A long time in seconds says nothing."""
+        if seconds < 120:
+            return self.texts["home.seconds"].format(n=seconds)
+        return self.texts["home.minutes"].format(n=round(seconds / 60))
 
     def table(self, result: scan.ScanResult, consequences: tuple[str, ...] = ()) -> Table:
         grid = columns()
@@ -200,7 +211,7 @@ class Screen:
         self.note_mechanical(found)
 
     def show_care(self, found: explain.Explanation) -> None:
-        """Advice of the Full mode, apart from the problems."""
+        """Advice of the Full and Deep modes, apart from the problems."""
         if found.care:
             self.say(f"\n{self.texts['root.care']}", "bold")
             self.say(self.texts["root.care_note"], "dim")

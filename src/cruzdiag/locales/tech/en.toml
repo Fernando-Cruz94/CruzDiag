@@ -78,7 +78,7 @@ not_full = "Write the full path, for example D:\\Reports. Nothing was changed."
 folder_error = "That folder cannot be used: {reason}. Nothing was changed."
 both = "Choose only one: a new folder or the default one. Nothing was changed."
 not_saved = "The change could not be saved: {reason}"
-mode_help = "Quick, or Full to add more checks and look at the last 30 days. Without it, the one in the settings."
+mode_help = "Quick, Full to add more checks and look at the last 30 days, or Deep to also read the files of Windows and the disks. Without it, the one in the settings."
 reports = "Failure reports of Windows"
 reports_note = "Type, code and how many different ones. CruzDiag only classifies the codes that name a part; a healthy PC has some. This list is not saved in the report."
 updates = "Updates that failed"
@@ -130,13 +130,14 @@ today = "Less than a day ago"
 day = "1 day ago"
 days = "{n} days ago"
 open_device = "Open device info"
+minutes = "{n} min"
 
 [scan]
 search = "Search symptoms and checks"
 none = "Nothing matches \"{query}\"."
 clear = "Clear search"
 pick = "Choose a symptom or some checks."
-total = "Checks: {n}. Estimated time: {seconds} s."
+total = "Checks: {n}. Estimated time: {time}."
 start = "Start scan"
 by_hand = "Or choose the checks"
 network = "Network"
@@ -161,6 +162,8 @@ stopped = "You stopped the scan. The checks that are missing say \"Not tested\".
 needs_admin = "Some advanced checks need administrator permission. You can start anyway: those will say \"Skipped\"."
 restart_admin = "Restart as administrator"
 admin_declined = "Windows did not open CruzDiag as administrator. Nothing has changed, and you can still scan."
+deep_note = "The Deep mode can take from 20 minutes to an hour, and the PC may respond late. If it is a laptop, plug it in. You can stop at any time and keep what is done."
+deep_basic = "In the Basic level it only adds the stability of the connection. For the files of Windows and the disks, choose Advanced."
 
 [device]
 title = "Device info"
@@ -662,6 +665,7 @@ fixable = "It seems to have a fix without reinstalling Windows."
 fine = "No problems were found."
 partial = "No problems were found, but some checks could not be done."
 incomplete = "The scan did not finish, so there is no conclusion yet."
+repair_install = "Windows is damaged and cannot repair itself. It may have to be reinstalled, keeping the files. Copy the data first."
 
 [care]
 backup = "Keep a recent copy of the important files outside this PC."
@@ -748,3 +752,114 @@ In Reliability Monitor, look at which days have a red mark and what failed.
 Look at what was installed just before the first one, and update it or uninstall it.
 Fix first the other problems of this scan. The points go up by themselves after some days without failures."""
 command = "To see each failure with its date, open Reliability Monitor with:"
+
+[mode]
+deep = "Deep"
+deep_scan = "Deep scan"
+
+[doing]
+connection = "Testing the connection for one minute…"
+file_system = "Checking the file system, without repairing…"
+component_store = "Checking the copies that Windows keeps to repair itself…"
+system_files = "Checking the files of Windows, without repairing…"
+disk_read = "Reading the disks to find damaged areas…"
+
+[check]
+connection = "Stability of the connection"
+file_system = "File system"
+component_store = "Windows repair store"
+system_files = "Windows files"
+disk_read = "Reading of the disks"
+
+[data]
+steady = "Internet: {lost} of {total} tests lost, {n} ms on average, {jitter} ms of variation. Router: {router_lost} lost, {router_n} ms, {router_jitter} ms of variation"
+steady_only = "Internet: {lost} of {total} tests lost, {n} ms on average, {jitter} ms of variation. The router does not answer the test"
+unstable_local = "It already fails up to the router: {router_lost} of {total} tests lost, {router_n} ms, {router_jitter} ms of variation. Internet: {lost} lost, {n} ms, {jitter} ms of variation"
+unstable_internet = "It fails after the router. Internet: {lost} of {total} tests lost, {n} ms, {jitter} ms of variation. Router: {router_lost} lost, {router_n} ms, {router_jitter} ms of variation"
+unstable_internet_only = "Internet: {lost} of {total} tests lost, {n} ms on average, {jitter} ms of variation. The router does not answer, so it is not known where it fails"
+ping_no_answer = "The internet does not answer this test. Some networks block it"
+volumes_fine = "No problems. Drives checked: {n}"
+volumes_damaged = "Drives with problems: {n} of {total}. First: {drive}:"
+volumes_partial = "No problems in {n} of {total} drives. The others could not be checked"
+store_fine = "No damage"
+store_repairable = "Damaged, and it can be repaired"
+store_broken = "Damaged, and it cannot be repaired"
+files_fine = "All are as they should be"
+files_damaged = "Some are damaged or changed"
+files_unsure = "No damaged files, but the data used to compare them is damaged"
+restart_first = "Windows has to finish a repair first. Restart the PC and scan again"
+windows_busy = "Windows is doing another update or repair. Try again later"
+areas_fine = "No damaged areas. Read: {percent}% of {size} GB"
+areas_bad = "Disk {disk}: at least {n} areas cannot be read. Read in total: {percent}% of {size} GB"
+disks_partial = "No damaged areas in {n} of {total} disks. The others could not be read. Read: {percent}% of {size} GB"
+disk_at_risk = "A disk warns that it may fail. It was not read, so as not to strain it. Copy its data first"
+
+[connection_local]
+title = "The connection between this PC and the router is not stable"
+why = "Calls, games and pages are cut off or late, even if the provider works well."
+steps = """
+Connect with a network cable and scan again. If it improves, the problem is the Wi-Fi.
+With Wi-Fi, move closer to the router, use the 5 GHz network, and take other devices away from it.
+With a cable, try another cable and another port of the router.
+Restart the router, and install the driver of the network adapter from the page of the PC maker."""
+command = "To see the signal and the speed of the Wi-Fi, run:"
+
+[connection_internet]
+title = "The internet connection is not stable"
+why = "The internet works, but calls, games and pages are cut off or late."
+steps = """
+Pause downloads, video and cloud copies on every device, disconnect the VPN and scan again.
+Connect with a network cable to rule out the Wi-Fi.
+Restart the modem and the router, and wait 5 minutes.
+If it goes on, write down these figures at different times of the day and give them to the provider."""
+command = "To see at which step tests are lost, run this. It takes about 5 minutes:"
+
+[component_store]
+title = "The store that Windows uses to repair itself is damaged"
+why = "While it is damaged, updates can fail and Windows cannot repair its own files."
+steps = """
+Copy the important files and plug in the charger.
+Open the terminal as administrator and run the command below. It needs internet and can take half an hour.
+Restart the PC and run sfc /scannow in the same way.
+Scan again in Deep mode to confirm it."""
+command = "This command repairs Windows. CruzDiag does not run it:"
+
+[component_store_broken]
+title = "Windows is damaged and cannot repair itself"
+why = "Updates and programs can fail, and the usual repair does not work."
+steps = """
+Copy the important files to another disk, and check that they open.
+Check first the health of the disk: if it fails, reinstalling is no use.
+In Windows 11, in Recovery, look for Fix problems using Windows Update. It reinstalls Windows and keeps files and programs.
+In Windows 10, or if it does not appear, use the installation tool from the Microsoft page and choose to keep the files and programs."""
+command = "To open Recovery, run:"
+
+[system_files]
+title = "There are damaged Windows files"
+why = "They can cause errors, programs that close and updates that fail."
+steps = """
+Copy the important files.
+If this scan also says that the repair store is damaged, fix that first.
+Open the terminal as administrator and run the command below. It can take 15 minutes.
+Restart the PC and scan again in Deep mode. If they are damaged again, check the disk and the memory."""
+command = "This command repairs the files. CruzDiag does not run it:"
+
+[file_system]
+title = "The file system of a drive has errors"
+why = "Files can be lost or fail to open. With the PC in use, chkdsk sometimes sees errors that are not there, so confirm it."
+steps = """
+Copy the important files to another disk now.
+If the health of the disk warns, do not repair it: replace the disk first.
+Open the terminal as administrator and run the command below. It checks again without stopping the PC.
+If it confirms the errors, follow what it says. The repair of the Windows drive is done when the PC restarts and can take hours."""
+command = "To confirm it, run this. It can also correct small errors:"
+
+[disk_read]
+title = "There are areas of a disk that cannot be read"
+why = "What was there may be lost, and it usually gets worse. The disk can stop working without notice."
+steps = """
+Copy the important files to another disk now, before anything else, starting with the ones that cannot be replaced.
+Do not run disk repairs or defragment it: the effort can finish it off.
+On a desktop PC, turn it off and check the cable of the disk.
+Confirm it with the official tool of the disk maker, and replace the disk."""
+command = "To see which disk it is, by its number, run:"

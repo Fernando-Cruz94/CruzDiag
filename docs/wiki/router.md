@@ -17,3 +17,5 @@
 Algunos routers ignoran el ping aunque funcionen. Por eso, con 0 respuestas se comprueba internet antes de culparlo.
 
 **Límites:** con 0 respuestas y sin internet, el problema puede estar en el router o en la conexión hasta él.
+
+Son pocas pruebas. En el Técnico, la [estabilidad de la conexión](estabilidad-de-la-conexion.md) hace 60.

@@ -15,3 +15,5 @@
 | No se pudo ejecutar ping y la conexión normal tampoco funcionó | Omitida |
 
 **Límites:** 4 pruebas detectan un corte, pero no miden la calidad ni la velocidad de la conexión.
+
+Son pocas pruebas. En el Técnico, la [estabilidad de la conexión](estabilidad-de-la-conexion.md) hace 60.

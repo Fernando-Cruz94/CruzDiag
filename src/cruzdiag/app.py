@@ -33,7 +33,7 @@ from cruzdiag import (
     settings,
     storage,
 )
-from cruzdiag.model import MODES, Limits, Step
+from cruzdiag.model import Limits, Step
 
 SUPPORT_EMAIL = "fernando@cruztechsupport.com"
 WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2"
@@ -139,7 +139,7 @@ class Api:
     @reported
     def start_scan(self, symptom: str, mode: str) -> dict:
         """The Full mode does every check, whatever the symptom is."""
-        if symptom not in scan.PLANS or mode not in MODES:
+        if symptom not in scan.PLANS or mode not in full.MODES:
             raise ValueError("Unknown symptom or mode")
         return self._start(symptom, full.EVERY if mode == "full" else None, mode=mode)
 
@@ -386,7 +386,7 @@ def main() -> int:
     parser.add_argument("--lang", choices=i18n.LANGUAGES)
     parser.add_argument("--theme", choices=settings.THEMES)
     parser.add_argument("--symptom", choices=scan.PLANS, default="")
-    parser.add_argument("--mode", choices=MODES, default="quick")
+    parser.add_argument("--mode", choices=full.MODES, default="quick")
     options = parser.parse_args()
     crash.start_log(crash.default_folder())
     return run(

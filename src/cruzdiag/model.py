@@ -11,7 +11,7 @@ from cruzdiag.crash import log
 
 LEVELS = ("basic", "advanced")
 # How far a scan looks, and how many days back it reads the logs of Windows.
-MODES = {"quick": 7, "full": 30}
+MODES = {"quick": 7, "full": 30, "deep": 30}
 PUBLIC_IPS = ("1.1.1.1", "8.8.8.8")  # Cloudflare and Google.
 MB, GB = 1024**2, 1024**3  # Windows labels binary sizes as MB and GB.
 
@@ -73,6 +73,13 @@ class Limits:
                 raise ValueError(f"{name}: {warning}, {critical}")
 
 
+@dataclass
+class Part:
+    """How much of one check is done. Only the long checks say it."""
+
+    done: float = 0.0
+
+
 class Context:
     """What the checks of one scan share."""
 
@@ -81,6 +88,11 @@ class Context:
         self.days = days  # How far back to read the logs of Windows.
         self.cancel = threading.Event()
         self.facts: dict = {}
+        self.part = Part()
+
+    def tell(self, done: float) -> None:
+        """How much of the current check is done, from 0 to 1. It never goes back."""
+        self.part.done = min(1.0, max(self.part.done, done))
 
     def run(self, command: list[str], timeout: float) -> str:
         """Run a read-only system command; it is stopped on cancel or when time runs out."""
@@ -129,7 +141,7 @@ class Step:
     ``seconds`` is the usual time (for the estimate) and ``limit`` the longest wait. When a
     ``layer`` is critical, the steps after it are not tested. ``after`` may correct earlier
     results once this one is known. ``cost`` tells the technician how long it can take.
-    ``level`` says if it belongs to the Advanced level, and ``mode`` if only the Full scan has it.
+    ``level`` says if it belongs to the Advanced level, and ``mode`` which is the first with it.
     """
 
     name: str

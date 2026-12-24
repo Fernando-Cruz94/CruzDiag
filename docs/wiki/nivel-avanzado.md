@@ -28,7 +28,7 @@ El nivel es distinto del **modo**: el nivel dice qué tan técnica es una revisi
 
 Todas van también en el **diagnóstico general** y se pueden elegir **a mano**. "Poco espacio en disco" hace lo mismo en los dos niveles.
 
-Con el modo Completo se suman cuatro más: [informes de fallo de Windows](informes-de-fallo-de-windows.md), [volcados](volcados-de-memoria.md), [actualizaciones fallidas](actualizaciones-fallidas.md) y [drivers](drivers.md).
+Con el modo Completo se suman cuatro más: [informes de fallo de Windows](informes-de-fallo-de-windows.md), [volcados](volcados-de-memoria.md), [actualizaciones fallidas](actualizaciones-fallidas.md) y [drivers](drivers.md). Con el [modo Profundo](modo-profundo.md), otras cuatro.
 
 La [Ficha del equipo](ficha-del-equipo.md) también muestra los resultados de casi todas. La excepción son los servicios esenciales.
 

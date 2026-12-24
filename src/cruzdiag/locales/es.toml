@@ -71,6 +71,7 @@ count = "{n} de {total}"
 left = "Faltan unos {seconds} segundos"
 note = "Puedes seguir usando el equipo mientras esperas."
 cancel = "Cancelar"
+minutes_left = "Faltan unos {minutes} minutos"
 
 [doing]
 adapter = "Mirando tu conexión de red…"
