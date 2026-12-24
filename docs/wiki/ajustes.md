@@ -17,6 +17,7 @@
 - Cada cambio se guarda al salir del campo o con `Enter`. No hay botón de guardar.
 - Un valor que no sirve sale en rojo, con la razón al lado, y no se guarda. Sigue ahí al volver a Ajustes, para corregirlo. En los servidores y en los sitios, un error en una línea impide guardar los cambios de toda la lista.
 - Deja vacías las líneas que no uses. Tiene que haber al menos un servidor DNS.
+- Los servidores DNS de aquí solo sirven para comparar: no cambian el DNS de Windows.
 - **Volver a los valores predeterminados** cambia los límites y los servidores DNS, y quita tus sitios. Pide confirmación. No toca el idioma, el tema ni la carpeta.
 
 ## Comandos del Técnico

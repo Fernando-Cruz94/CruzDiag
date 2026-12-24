@@ -128,7 +128,7 @@ def test_no_text_is_cut_in_the_smallest_window(walk):
 
 def test_no_text_is_left_unfilled(walk):
     for view in walk["seen"]:
-        assert not re.search(r"undefined|null|NaN|{\w+}", view["text"]), view["name"]
+        assert not re.search(r"undefined|null|NaN|{\w+[}:]", view["text"]), view["name"]
 
 
 def test_keyboard_starts_at_the_title_of_each_screen(walk):

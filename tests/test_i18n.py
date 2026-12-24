@@ -27,7 +27,7 @@ def test_catalogs_have_the_same_keys_and_placeholders():
     assert en.keys() == es.keys()
     for key in en:
         assert en[key].strip() and es[key].strip(), key
-        assert set(re.findall(r"{\w+}", en[key])) == set(re.findall(r"{\w+}", es[key])), key
+        assert set(re.findall(r"{[^}]+}", en[key])) == set(re.findall(r"{[^}]+}", es[key])), key
 
 
 @pytest.mark.parametrize("names, technician", UI_FILES.items())

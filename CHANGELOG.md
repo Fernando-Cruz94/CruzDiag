@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+## 0.6.0 · 23 dic 2026
+
+Primera versión anotada con su número: reúne todo lo hecho desde el principio. Es de desarrollo y todavía no se puede descargar.
+
 - Ventana de la edición Cliente con el diseño aprobado: primer uso, elegir, revisar, resultado, vista previa, correo y ajustes.
 - Inglés (predeterminado) y español. Temas Oscuro y Claro.
 - Guarda el informe en HTML. El correo solo se prepara; nunca se envía solo.
@@ -72,4 +76,6 @@
 - **Datos avanzados en la Ficha del equipo (Técnico, Avanzado):** discos, seguridad, errores, dispositivos, programas de inicio y actualizaciones, debajo de lo de siempre. En la terminal, `cruzdiag-tech device --level advanced`. Además, cada parte de la Ficha tiene un tiempo máximo, para que una que no responde no la detenga.
 - **Diagnóstico completo en la terminal del Técnico:** `cruzdiag-tech scan full` hace las mismas revisiones que la ventana, en Básico y en Avanzado.
 - GitHub muestra en cada PR qué parte del código ejecutan las pruebas. Solo informa.
+- La fecha de la BIOS sale siempre con dos cifras en el mes y el día (2025-04-29).
+- Los ajustes del Técnico aclaran que los servidores DNS para comparar no cambian el DNS de Windows.
 - Wiki en español de las seis revisiones y de los informes de fallo.

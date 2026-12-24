@@ -9,10 +9,12 @@ let boot, api, timer, edition;
 const ICON = { check: "E73E", back: "E72B", eye: "E890", pc: "E977", mail: "E715", save: "E74E", retry: "E72C", ok: "E73E", warning: "E7BA", critical: "E711", not_tested: "E738", skipped: "E893" };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// {month:02} fills with zeros up to two digits, the same as Python does.
+const fill = (text, values) => text.replace(/\{(\w+)(?::0(\d))?\}/g, (_, name, width) => String(values[name]).padStart(width || 0, "0"));
 const t = (key, values = {}) => {
   const text = boot.texts[boot.language][key];
   if (text === undefined) throw new Error(`Missing text: ${key}`);
-  return esc(text.replace(/\{(\w+)\}/g, (_, name) => values[name]));
+  return esc(fill(text, values));
 };
 const icon = (code) => `<i class="i" aria-hidden="true">&#x${code};</i>`;
 const button = (action, key, { icon: code, main, disabled } = {}) =>
@@ -22,7 +24,7 @@ const title = (key) => `<h1 tabindex="-1">${t(key)}</h1>`;
 const back = () => `<button class="back" data-do="back">${icon(ICON.back)}${t("app.back")}</button>`;
 const message = () => `<p class="msg${S.message?.bad ? " bad" : ""}" role="status">${S.message ? esc(S.message.text) : ""}</p>`;
 const say = (text, bad = false) => { S.message = { text, bad }; draw(false); root.querySelector(".msg")?.scrollIntoView({ block: "nearest" }); };
-const plain = (key, values = {}) => boot.texts[boot.language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+const plain = (key, values = {}) => fill(boot.texts[boot.language][key], values);
 
 const radios = (name, key, options, chosen) => `<fieldset class="lang"><legend>${t(key)}</legend>${Object.entries(options).map(([value, text]) =>
   `<label><input type="radio" name="${name}" value="${value}"${value === chosen ? " checked" : ""}>${text}</label>`).join("")}</fieldset>`;
