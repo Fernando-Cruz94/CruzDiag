@@ -95,3 +95,9 @@ Si es del [modo Profundo](modo-profundo.md), va en `deep.py` y todos sus textos 
 - Las revisiones se prueban con datos inventados, sin tocar la red.
 - `test_window.py` abre las dos ventanas reales, ocultas, y las recorre con pulsaciones de verdad. Si el equipo no tiene WebView2, esa prueba se omite.
 - `test_build.py` construye los dos .exe en una carpeta temporal y revisa lo que llevan dentro.
+
+## Protección de la ventana y de las consultas
+
+- Cada página lleva una política (CSP) que solo permite sus propios archivos. Nada de internet puede cargarse dentro.
+- Un archivo que se suelta sobre la ventana no se abre: podría ser una página que llamara a CruzDiag.
+- Los programas y las librerías de Windows se abren por su ruta completa, y PowerShell solo busca módulos en la carpeta de Windows. Así, un archivo con el mismo nombre en Descargas o en Documentos no se usa, tampoco con permiso de administrador.

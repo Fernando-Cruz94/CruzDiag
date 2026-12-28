@@ -10,7 +10,7 @@ En `%LOCALAPPDATA%\CruzDiag`:
 
 | Carpeta | Contenido |
 | --- | --- |
-| `crashes` | Un archivo `crash-CÓDIGO.json` por cada error distinto. Máximo 20: al pasar el límite se borra el que lleva más tiempo sin repetirse. |
+| `crashes` | Un archivo `crash-CÓDIGO.json` por cada error distinto, y `open-….txt` mientras la ventana está abierta. Máximo 20: al pasar el límite se borra el que lleva más tiempo sin repetirse. |
 | `logs` | Registro de cada escaneo. Máximo 3 archivos de unos 200 KB. |
 
 ## Qué dice el registro
@@ -34,17 +34,19 @@ El registro no guarda lo que responden esos programas, porque puede traer direcc
 | --- | --- |
 | `code` | La huella del error |
 | `kind` y `cause` | Tipo de error y causa probable |
-| `step` | La revisión que falló, o `scan` (el escaneo), `window` (la ventana) o `start` (al abrir) |
+| `step` | La revisión que falló, o `scan` (el escaneo), `window` (la ventana), `background` (una tarea interna), `terminal` o `start` (al abrir) |
 | `place` | Archivo y línea del código |
+| `screen` | La pantalla que estaba abierta |
+| `trace` | El recorrido del error: archivo, línea y función. La última línea es donde falló. |
 | `message` | Mensaje del error, con los datos personales ocultos |
 | `version` y `system` | Versión de CruzDiag y de Windows |
 | `first`, `last` y `count` | Primera vez, última vez y cuántas veces |
 
-Causas conocidas: Windows no dio permiso, falta un archivo, memoria agotada y disco lleno. Las demás salen como **"Error inesperado"**.
+Causas conocidas: Windows no dio permiso, falta un archivo, memoria agotada, disco lleno y CruzDiag se cerró solo. Las demás salen como **"Error inesperado"**.
 
 ## La huella
 
-El código sale del tipo de error, la revisión y la versión. Si el error se repite, no se crea otro archivo: sube el contador y se actualizan la fecha, el lugar y el mensaje.
+El código sale del tipo de error, la revisión, el lugar del código y la versión. Si el error se repite, no se crea otro archivo: sube el contador y se actualizan la fecha y el mensaje.
 
 ## Qué ve el usuario
 
@@ -52,7 +54,17 @@ El código sale del tipo de error, la revisión y la versión. Si el error se re
 - **Se detiene el escaneo:** el resultado sale como incompleto, con el mismo enlace.
 - **Falla la ventana:** aparece la pantalla "CruzDiag dejó de funcionar". Si la ventana no llega a abrirse, sale un mensaje normal de Windows.
 
+- **CruzDiag se cierra solo:** al abrirlo otra vez, un aviso dice que el informe está en Ajustes. Lleva la última revisión que estaba haciendo y, si Python pudo anotarlo, el lugar del código. Cerrar la ventana, apagar Windows o cerrar la sesión no cuenta como fallo.
+
 Los botones permiten abrir la carpeta, copiar los datos o guardar una copia de texto en `Documentos\CruzDiag`.
+
+## Cómo enviar los fallos a quien corrige el programa
+
+1. Abre **Ajustes > Informes de fallo**.
+2. Pulsa **Guardar todo en un archivo**. Queda en `Documentos\CruzDiag`, o en la carpeta de informes que haya elegido el Técnico.
+3. Entrega ese archivo. Lleva todos los informes de ese equipo y las últimas 60 líneas del registro.
+
+Si falla una revisión en el Cliente, el recorrido del error también va dentro del informe que se guarda.
 
 ## Privacidad
 
@@ -62,8 +74,9 @@ Nada se envía. Antes de guardar se ocultan el usuario, el nombre del equipo, la
 
 - Si otro programa corta la salida de la terminal, como `more` al cerrarlo antes del final, no es un fallo de CruzDiag y no deja informe.
 - Si rediriges la salida a un archivo y se llena el disco, CruzDiag intenta guardar el informe de fallo y muestra el aviso por la salida de errores de la terminal.
-- Dos errores distintos del mismo tipo, en la misma revisión y versión, comparten archivo. Se conservan los datos del último.
+- El recorrido guarda las 16 líneas más cercanas al error.
 - Si el informe no se puede escribir, CruzDiag lo avisa y no lo intenta otra vez hasta que se abra de nuevo. Copiar y Guardar siguen disponibles.
 - Si la ventana y la terminal fallan a la vez, Windows da turno a cada una y el contador las suma.
-- Un cierre brusco de Windows o del proceso no deja informe.
+- Tras un cierre brusco se sabe qué revisión estaba en marcha, pero no siempre la línea. En la terminal, un cierre brusco no deja informe.
+- Si alguien termina CruzDiag desde el Administrador de tareas, también sale como cierre brusco.
 - Se ocultan los datos personales con formato conocido. Conviene leer el informe antes de compartirlo.

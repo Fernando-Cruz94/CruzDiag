@@ -188,6 +188,8 @@ def test_both_have_the_icon_and_only_the_technician_the_console_policy(built):
         assert len(images) == 9 and all(image in icon for image in images)
         (manifest,) = resources(program, "RT_MANIFEST")
         assert (b">detached<" in manifest) == (edition == "tech")
+        # Without the Id of Windows 10 and 11, Windows says that it is an older one.
+        assert b"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" in manifest
 
 
 def test_the_sums_are_the_ones_of_the_files(tmp_path):

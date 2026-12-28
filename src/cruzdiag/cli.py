@@ -399,6 +399,7 @@ def _without_terminal() -> None:
 def main() -> None:
     _without_terminal()
     crash.start_log(crash.default_folder())
+    crash.watch_threads(crash.CrashLog(crash.default_folder()))
     path = settings.default_path()
     try:
         # A name the terminal cannot draw must not stop the program.

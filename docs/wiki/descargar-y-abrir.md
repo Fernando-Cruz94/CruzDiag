@@ -35,4 +35,6 @@ No apagues el antivirus. Si lo bloquea, avisa a Cruz Tech Support.
 ## Límites
 
 - La huella dice que el archivo es el publicado. No sustituye a la firma de código, que queda para más adelante.
-- Necesita Windows de 64 bits y Microsoft Edge WebView2, que Windows 11 ya trae.
+- Necesita Windows 10 u 11 de 64 bits. No funciona en Windows 7, 8 ni 8.1, porque Python 3.13 y WebView2 actual ya no los admiten.
+- Necesita Microsoft Edge WebView2. Windows 11 lo trae y muchos equipos con Windows 10 también. Si falta, CruzDiag lo dice y da la página de Microsoft.
+- En un equipo con disco mecánico puede tardar varias veces más. El tiempo que falta se corrige durante el escaneo.

@@ -30,12 +30,25 @@ TO_JSON = r""" |
 """
 
 
+# An old laptop with a mechanical disk can take many seconds only to open PowerShell.
+PATIENCE = 45
+LIMIT = PATIENCE + 5  # Of a check that asks once.
+# Modules come only from Windows. By default PowerShell looks first in the documents of the user,
+# where another program could leave one with the same name, also for an administrator.
+ONLY_WINDOWS = r"$env:PSModulePath = $PSHOME + '\Modules'; "
+
+
+def library(name: str) -> ctypes.WinDLL:
+    """A library of Windows by its whole path, never one next to CruzDiag."""
+    return ctypes.WinDLL(str(SYSTEM / name))
+
+
 def read(
     context: Context,
     name: str,
     query: str,
     summarize: Callable[[dict], dict],
-    timeout: float = 20,
+    timeout: float = PATIENCE,
 ) -> dict:
     """Answer of ``query``. Windows is asked once per scan and ``name``, even if it fails."""
     if name not in context.facts:
@@ -58,7 +71,8 @@ def _ask(
 ) -> dict:
     powershell = SYSTEM / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     output = context.run(
-        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", query], timeout=timeout
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command", ONLY_WINDOWS + query],
+        timeout=timeout,
     )
     try:
         raw = json.loads(output)

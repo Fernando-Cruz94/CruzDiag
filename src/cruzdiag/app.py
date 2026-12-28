@@ -91,6 +91,7 @@ class Api:
         self._crashes = crashes or crash.CrashLog(settings_path.parent)
         self._failure: crash.Problem | None = None  # What stopped the window, if anything.
         self._unseen = False  # True until the window asks for that failure.
+        self._closed = False  # True when the last window ended without closing.
         self._ready = False
         self._path = settings_path
         self._folder = reports_folder
@@ -113,6 +114,7 @@ class Api:
             "theme": self._theme,
             "accepted": self._settings.agreed,
             "restored": self._restored,
+            "closed": self._closed,
             "email": SUPPORT_EMAIL,
             "languages": i18n.LANGUAGES,
             "texts": {code: i18n.load(code, self._technician) for code in i18n.LANGUAGES},
@@ -288,9 +290,19 @@ class Api:
         self.open_folder()
         return {**saved, "opened": opened}
 
-    def window_failed(self, name: str, message: str, line: str) -> list[dict]:
+    def window_failed(
+        self,
+        name: str,
+        message: str,
+        line: str,
+        trace: list[str] | None = None,
+        screen: str = "",
+    ) -> list[dict]:
         """The window stopped. Report it, unless the error came from one of these methods."""
-        if not self._unseen:
+        screen = screen if isinstance(screen, str) else ""
+        if self._unseen:
+            self._crashes.seen_in(self._failure, screen)
+        else:
             kind = (
                 name
                 if name
@@ -305,21 +317,37 @@ class Api:
                 }
                 else "Error"
             )
-            place = line if re.fullmatch(r"(?:common|client|tech)\.js:\d+", line) else ""
-            self._failure = self._crashes.add(kind, "window", message, place)
+            ours = re.compile(r"(?:common|client|tech)\.js:\d+(?: [\w.$<>]{1,80})?")
+            calls = trace if isinstance(trace, list) else []
+            calls = [call for call in calls if isinstance(call, str) and ours.fullmatch(call)]
+            place = line if ours.fullmatch(line) else ""
+            self._failure = self._crashes.add(
+                kind, "window", message, place, trace=calls, screen=screen
+            )
         self._unseen = False
         if not self._ready:  # The window has no texts yet, so it cannot explain it.
             show_message(self._failure, self._language)
         return [asdict(self._failure)]
 
-    def problem_text(self) -> str:
-        return crash.as_text(self._problems(), i18n.load(self._language, self._technician))
+    def crash_reports(self) -> list[dict]:
+        """Every crash report of this PC, also the ones of other days."""
+        return [asdict(problem) for problem in self._crashes.all()]
 
-    def save_problem(self) -> dict:
+    def problem_text(self, every: bool = False) -> str:
+        """What failed now, or every report and the end of the log."""
+        texts = i18n.load(self._language, self._technician)
+        if not every:
+            return crash.as_text(self._problems(), texts)
+        log = crash.log_end(self._crashes.folder.parent)
+        parts = [crash.as_text(self._crashes.all(), texts)]
+        parts += ["\n".join([f"{texts['failure.log']}:", *log]) + "\n"] if log else []
+        return "\n".join(parts)
+
+    def save_problem(self, every: bool = False) -> dict:
         """Save a readable copy next to the reports."""
         stem = f"CruzDiag-problem-{datetime.now():%Y-%m-%d-%H%M%S}"
         try:
-            path = storage.save_new(self.problem_text(), self._folder, stem, ".txt")
+            path = storage.save_new(self.problem_text(every), self._folder, stem, ".txt")
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True, "name": path.name, "folder": str(path.parent)}
@@ -410,6 +438,8 @@ def create_window(api: Api) -> webview.Window:
 def run(make_api: Callable[[crash.CrashLog], Api], language: str) -> int:
     """Open the window and wait until it closes. ``language`` is for a failure before that."""
     crashes = crash.CrashLog(crash.default_folder())
+    crash.watch_threads(crashes)
+    session = None
     try:
         api = make_api(crashes)
         if not has_webview2():
@@ -418,11 +448,17 @@ def run(make_api: Callable[[crash.CrashLog], Api], language: str) -> int:
             text = texts["start.no_webview2"].format(page=WEBVIEW2_PAGE)
             message_box(texts["start.no_webview2_title"], text, WARNING_ICON)
             return 1
-        create_window(api)
+        api._closed = crash.find_closed(crashes) > 0
+        session = crash.Session(crash.default_folder())
+        # Also when Windows shuts down or the person signs out: that is not a failure.
+        create_window(api).events.closing += session.end
         webview.start()
     except Exception as error:
         show_message(crashes.record(error, "start"), language)
         return 1
+    finally:
+        if session:
+            session.end()
     return 0
 
 

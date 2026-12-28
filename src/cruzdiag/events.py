@@ -141,4 +141,4 @@ def unclassified(facts: dict) -> list[tuple[str, int]]:
     return windows.known(facts, "events", "others")[:TOP]
 
 
-STEP = Step("events", check_events, seconds=1.5, limit=25, level="advanced")
+STEP = Step("events", check_events, seconds=1.5, limit=windows.LIMIT, level="advanced")

@@ -53,9 +53,10 @@ def pc(monkeypatch):
     fake = SimpleNamespace(raw=json.loads(json.dumps(RAW)), asked=[])
 
     def run(context, command, timeout):
-        fake.asked.append(command[-1])
+        question = command[-1].removeprefix(windows.ONLY_WINDOWS)
+        fake.asked.append(question)
         answers = {device.QUERY: fake.raw, device.PERSONAL_QUERY: PERSONAL, disk.QUERY: DISKS}
-        return json.dumps(answers[command[-1]])
+        return json.dumps(answers[question])
 
     monkeypatch.setattr(Context, "run", run)
     monkeypatch.setenv("SYSTEMDRIVE", "C:")

@@ -196,7 +196,7 @@ def check_internet_ip(context: Context) -> Check:
 def resolves(name: str) -> bool:
     """Ask Windows for a name without its cache or the hosts file (DnsQuery_W)."""
     type_a, options, record = 1, 0x8 | 0x40, ctypes.c_void_p()
-    dns = ctypes.WinDLL("dnsapi")
+    dns = windows.library("dnsapi.dll")
     dns.DnsFree.argtypes = (ctypes.c_void_p, ctypes.c_int)
     failed = dns.DnsQuery_W(
         ctypes.c_wchar_p(name), type_a, options, None, ctypes.byref(record), None
@@ -299,8 +299,8 @@ def check_web(context: Context) -> Check:
 
 
 STEPS = (
-    Step("adapter", check_adapter, seconds=2, limit=25, layer=True),
-    Step("local_ip", check_local_ip, seconds=0.2, limit=25, layer=True),
+    Step("adapter", check_adapter, seconds=2, limit=windows.LIMIT, layer=True),
+    Step("local_ip", check_local_ip, seconds=0.2, limit=windows.LIMIT, layer=True),
     Step("router", check_router, seconds=3.5, limit=25, layer=True),
     Step("internet_ip", check_internet_ip, 3.5, limit=25, layer=True, after=settle_router),
     Step("dns", check_dns, seconds=0.5, limit=12, layer=True),

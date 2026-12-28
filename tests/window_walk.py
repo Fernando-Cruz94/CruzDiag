@@ -224,6 +224,9 @@ class Walk:
         self.see("offline", "done")
         self.js("guard(async () => { throw new TypeError('invented'); })()")
         self.see("failure", "failure")
+        self.js("go('settings')")
+        self.press("faults", "faults")
+        self.press("back", "settings")
 
     def everything(self) -> None:
         self.first_run()
@@ -267,6 +270,14 @@ class TechWalk(Walk):
         self.see("home_gone", "home")
         self.js("guard(async () => { throw new TypeError('invented'); })()")
         self.see("failure", "failure")
+        self.press("home", "home")
+        # Outside a button there is no guard: the window itself has to see it.
+        self.js("setTimeout(() => { null.stray; }, 0)")
+        self.see("stray", "failure")
+        self.press("home", "home")
+        self.press("settings", "settings")
+        self.press("faults", "faults")
+        self.press("back", "settings")
         self.press("home", "home")
 
     def picked(self) -> list[str]:

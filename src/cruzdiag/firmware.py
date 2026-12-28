@@ -92,6 +92,6 @@ def bios(facts: dict) -> list[tuple[str, str]]:
 
 
 STEPS = (
-    Step("tpm", check_tpm, seconds=1.5, limit=25, level="advanced"),
+    Step("tpm", check_tpm, seconds=1.5, limit=windows.LIMIT, level="advanced"),
     Step("bios", check_bios, seconds=0.1, limit=10, level="advanced"),
 )

@@ -364,12 +364,22 @@ save = "Guardar"
 copy = "Copiar"
 copied = "Copiado."
 not_written = "No se pudo escribir el informe de fallo: {reason}. CruzDiag no lo intentará otra vez hasta que lo abras de nuevo."
+screen = "Pantalla"
+trace = "Recorrido del error"
+log = "Final del registro"
+all = "Informes de fallo"
+all_lead = "Errores de CruzDiag en este equipo. Copia o guarda todos y dáselos a quien corrige el programa."
+none = "CruzDiag no ha anotado ningún error en este equipo."
+copy_all = "Copiar todo"
+save_all = "Guardar todo en un archivo"
+closed = "La última vez, CruzDiag se cerró solo. El informe está en Ajustes, en Informes de fallo."
 
 [where]
 scan = "Durante la revisión"
 window = "La ventana de CruzDiag"
 start = "Al abrir CruzDiag"
 terminal = "La terminal"
+background = "En una tarea interna"
 
 [cause]
 unexpected = "Error inesperado"
@@ -382,6 +392,8 @@ memory = "El equipo se quedó sin memoria"
 memory_do = "Cierra algunos programas e inténtalo otra vez."
 disk_full = "El disco está lleno"
 disk_full_do = "Libera espacio e inténtalo otra vez."
+closed = "CruzDiag se cerró solo"
+closed_do = "Terminó sin cerrar su ventana. Pudo cerrarlo Windows, el antivirus o una persona."
 
 [details]
 title = "Lo que anotó Windows"

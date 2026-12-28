@@ -30,7 +30,7 @@ const radios = (name, key, options, chosen) => `<fieldset class="lang"><legend>$
   `<label><input type="radio" name="${name}" value="${value}"${value === chosen ? " checked" : ""}>${text}</label>`).join("")}</fieldset>`;
 const language = () => radios("lang", "settings.language", boot.languages, boot.language);
 const about = () => `<section class="group"><h2>${t("settings.about")}</h2><dl class="data" style="margin-top:12px">${[["program", "CruzDiag"], ["version", boot.version], ["made_by", "Cruz Tech Support"]].map(([k, v]) =>
-  `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p style="margin-top:12px">${link("notices", "settings.notices")}</p></section>`;
+  `<div><dt>${t(`settings.${k}`)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p style="margin-top:12px">${link("notices", "settings.notices")}</p><p style="margin-top:6px">${link("faults", "failure.all")}</p></section>`;
 
 /* Which PC it is. Hidden names never arrive here. */
 const nameOf = (value) => (S.result.identity.hidden ? t("identity.hidden") : value ? esc(value) : t("identity.unknown"));
@@ -52,13 +52,27 @@ const wide = (view) => `<aside>${brand()}${view.aside || ""}</aside><main class=
 
 const box = (text, action, key) => `<div class="box"><code>${esc(text)}</code>${link(action, key)}</div>`;
 
+/* One crash report. The other edition may have written it, with a check that has no text here. */
+const problemRows = (p) => {
+  const where = ["check", "where"].map((group) => `${group}.${p.step}`).find((key) => boot.texts.en[key]);
+  return `<dl class="data">${[
+    ["failure.what", `<b>${t(`cause.${p.cause}`)}</b> (${esc(p.kind)})<br><span class="muted">${t(`cause.${p.cause}_do`)}</span>`],
+    ["failure.step", where ? t(where) : esc(p.step)],
+    ...(p.place ? [["failure.place", `<code>${esc(p.place)}</code>`]] : []),
+    ...(p.screen ? [["failure.screen", esc(p.screen)]] : []),
+    ...(p.last ? [["failure.last", esc(p.last)]] : []),
+    ["failure.code", `<code>${esc(p.code)}</code>`], ["failure.count", p.count],
+  ].map(([key, html]) => `<div><dt>${t(key)}</dt><dd>${html}</dd></div>`).join("")}</dl>`;
+};
+
+/* Every crash report of this PC, to give all of them to whoever fixes the program. */
+const faultsView = () => `${back()}${title("failure.all")}<p class="lead">${t(S.faults.length ? "failure.all_lead" : "failure.none")}</p>
+    ${S.faults.length ? `<div class="acts">${button("copyFaults", "failure.copy_all", { main: true })}${button("saveFaults", "failure.save_all", { icon: ICON.save })}${button("crashes", "failure.open")}</div>` : ""}${message()}
+    ${S.faults.map(problemRows).join("")}<p class="note">${t("failure.local")}</p>`;
+
 const failureView = (heading, lead, problems, home = "") => {
   const notWritten = problems.find((p) => p.write_error)?.write_error;
-  return `${title(heading)}<p class="lead">${t(lead)}</p><p class="note">${t("failure.note")}</p>${problems.map((p) => `<dl class="data">${[
-    ["failure.what", `<b>${t(`cause.${p.cause}`)}</b> (${esc(p.kind)})<br><span class="muted">${t(`cause.${p.cause}_do`)}</span>`],
-    ["failure.step", t(boot.texts.en[`check.${p.step}`] ? `check.${p.step}` : `where.${p.step}`)],
-    ["failure.code", `<code>${esc(p.code)}</code>`], ["failure.count", p.count],
-  ].map(([key, html]) => `<div><dt>${t(key)}</dt><dd>${html}</dd></div>`).join("")}</dl>`).join("")}
+  return `${title(heading)}<p class="lead">${t(lead)}</p><p class="note">${t("failure.note")}</p>${problems.map(problemRows).join("")}
     <p class="note${notWritten ? " bad" : ""}">${notWritten ? t("failure.not_written", { reason: notWritten }) : t("failure.local")}</p>
     ${problems.length ? `<div class="acts">${home}${notWritten ? "" : button("crashes", "failure.open")}${button("saveProblem", "failure.save", { icon: ICON.save })}${button("copyProblem", "failure.copy")}</div>` : `<div class="acts">${home}</div>`}${message()}`;
 };
@@ -79,6 +93,8 @@ const SCREENS = {
       `<li>${icon(c)}<div><b>${t(`first.${k}`)}</b><span class="muted">${t(`first.${k}_text`)}</span></div></li>`).join("")}</ul>
     <label class="agree"><input type="checkbox" name="agree"${S.accepted ? " checked" : ""}>${t("first.agree")}</label>
     <div class="acts">${button("accept", "first.continue", { main: true, disabled: !S.accepted })}</div>${message()}` }),
+
+  faults: () => ({ top: true, main: faultsView() }),
 
   failure: () => ({ main: failureView("failure.title", "failure.lead", S.failure, button("home", "failure.home", { main: true })) }),
 };
@@ -143,6 +159,9 @@ const ACTIONS = {
   crashes: async () => { const r = await api.open_crashes(); if (!r.ok) say(r.reason, true); },
   notices: async () => { const r = await api.open_notices(); if (!r.ok) say(plain("settings.notices_error", { reason: r.reason }), true); },
   saveProblem: async () => { const r = await api.save_problem(); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
+  faults: async () => { S.faults = await api.crash_reports(); S.backFaults = S.screen; go("faults"); },
+  copyFaults: async () => copy(await api.problem_text(true), "failure.copied"),
+  saveFaults: async () => { const r = await api.save_problem(true); say(r.ok ? plain("done.saved", { path: `${r.folder}\\${r.name}` }) : plain("done.save_error", { reason: r.reason }), !r.ok); },
   copyProblem: async () => copy(await api.problem_text(), "failure.copied"),
   home: () => (boot.accepted ? edition.home() : go("first")),
 };
@@ -167,15 +186,22 @@ const CHANGES = {
 };
 
 /* Python writes the crash report. If even that fails, show the screen and do not insist. */
+let broken = false;
+/* Only file, line and function, with the failure at the end as in Python. */
+const callsOf = (stack) => String(stack || "").split("\n").flatMap((text) => {
+  const place = /\w+\.js:\d+/.exec(text)?.[0], name = /^\s*at (?:async )?([\w.$<>]+) \(/.exec(text)?.[1];
+  return place ? [name ? `${place} ${name}` : place] : [];
+}).reverse();
 const fail = async (error) => {
+  if (broken) return;
   generation++;
   clearTimeout(timer);
   S.failure = [];
   try {
-    const line = /\w+\.js:\d+/.exec(error?.stack)?.[0] || "";
-    S.failure = await api.window_failed(String(error?.name), String(error?.message), line);
+    const calls = callsOf(error?.stack);
+    S.failure = await api.window_failed(String(error?.name), String(error?.message ?? error), calls[calls.length - 1]?.split(" ")[0] || "", calls, S.screen);
   } catch { /* The failure screen can still offer a way back. */ }
-  if (boot) go("failure");
+  try { if (boot) go("failure"); } catch { broken = true; }
 };
 const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };
 
@@ -188,6 +214,12 @@ root.addEventListener("click", guard(async (event) => {
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 
+/* What fails outside a button, or in a promise that nobody waits for, is also written down. */
+window.addEventListener("error", (event) => fail(event.error ?? new Error(event.message)));
+window.addEventListener("unhandledrejection", (event) => fail(event.reason));
+/* A file dropped here would replace this page, and a page can call CruzDiag. */
+for (const name of ["dragover", "drop"]) window.addEventListener(name, (event) => event.preventDefault());
+
 /* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn(), renamed() and moved() are optional. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
@@ -197,6 +229,7 @@ function launch(own) {
     document.documentElement.dataset.theme = boot.theme;
     await edition.actions.home();
     if (boot.restored) say(plain("settings.restored"), true);
+    else if (boot.closed && boot.accepted) say(plain("failure.closed"), true);
   });
   if (window.pywebview?.api?.boot) begin();
   else window.addEventListener("pywebviewready", begin);

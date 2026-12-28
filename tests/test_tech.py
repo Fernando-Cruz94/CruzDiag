@@ -1,6 +1,7 @@
 """Technician window: what its Python side answers."""
 
 import json
+from unittest.mock import MagicMock
 
 import pytest
 from typer.testing import CliRunner
@@ -419,7 +420,7 @@ def test_the_command_alone_opens_the_window(tmp_path, monkeypatch):
     path, opened = tmp_path / "settings.json", []
     settings.save(settings.Settings("es", "light", True, str(tmp_path / "Informes")), path)
     monkeypatch.setattr(app, "has_webview2", lambda: True)
-    monkeypatch.setattr(app, "create_window", opened.append)
+    monkeypatch.setattr(app, "create_window", lambda api: opened.append(api) or MagicMock())
     monkeypatch.setattr(app.webview, "start", lambda: None)
     assert CliRunner().invoke(cli.build(path), []).exit_code == 0
     (api,) = opened

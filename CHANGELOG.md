@@ -2,6 +2,20 @@
 
 ## Sin publicar
 
+## 0.10.2 · 27 dic 2026
+
+Mejores informes de fallo y preparación para equipos con Windows 10.
+
+- **Informes de fallo más completos:** llevan el recorrido del error (archivo, línea y función) y la pantalla que estaba abierta.
+- **Un archivo por cada error distinto.** Antes, dos errores del mismo tipo en la ventana compartían archivo y el segundo borraba los datos del primero.
+- **Se anotan errores que antes se perdían:** los de la ventana fuera de un botón, los de las tareas internas y los cierres bruscos. Tras un cierre brusco, CruzDiag avisa al abrirse otra vez.
+- **Ajustes > Informes de fallo:** muestra todos los de ese equipo y permite copiarlos o guardarlos en un solo archivo, con el final del registro.
+- **El informe del Cliente** lleva el recorrido del error si falla una revisión, para que el Técnico lo reciba.
+- **Equipos lentos:** Windows tiene 45 segundos para contestar, en vez de 20, y el tiempo que falta se ajusta al ritmo del equipo.
+- **Corregido:** el .exe del Técnico decía "Windows 10 (9200)" en cualquier equipo.
+- **Corregido:** con un WebView2 antiguo no se veía qué modo o nivel estaba elegido en el Técnico.
+- **Seguridad:** la ventana no puede cargar nada de fuera ni abrir un archivo que se suelte encima, y las librerías y los módulos de PowerShell salen solo de la carpeta de Windows.
+
 ## 0.10.1 · 27 dic 2026
 
 - **Ventanas nuevas**, en el Cliente y en el Técnico: tema Oscuro casi negro y tema Claro gris muy claro, paneles redondeados, botones en forma de píldora y la letra Urbanist, que va dentro del programa. El color se reserva para los estados: OK, Atención y Crítico. Las pantallas y las funciones son las mismas.

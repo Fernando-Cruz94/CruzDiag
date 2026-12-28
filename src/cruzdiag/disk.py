@@ -140,7 +140,7 @@ def check_disk_type(context: Context) -> Check:
 
 
 STEPS = (
-    Step("windows_disk", check_windows_disk, seconds=2, limit=25),
-    Step("other_disks", check_other_disks, seconds=0.2, limit=25),
-    Step("disk_type", check_disk_type, seconds=0.2, limit=25),
+    Step("windows_disk", check_windows_disk, seconds=2, limit=windows.LIMIT),
+    Step("other_disks", check_other_disks, seconds=0.2, limit=windows.LIMIT),
+    Step("disk_type", check_disk_type, seconds=0.2, limit=windows.LIMIT),
 )
