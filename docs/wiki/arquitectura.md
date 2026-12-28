@@ -64,7 +64,8 @@ Está hecha con HTML y CSS dentro de `ui/`:
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `tokens.css` | Colores de los dos temas y tipografías. Es el único lugar con colores de la ventana |
+| `tokens.css` | Colores de los dos temas, tipografías y radios. Es el único lugar con colores de la ventana, menos el blanco de la página del informe |
+| `urbanist-*.woff2` | La letra Urbanist, con licencia SIL Open Font 1.1. Va dentro del programa: no se descarga nada. Si no carga, sale Segoe UI |
 | `common.css`, `common.js` | Lo que comparten las ventanas: botones, textos, primer uso, aviso de fallo y seguimiento del escaneo |
 | `client.html`, `client.css`, `client.js` | Las pantallas del Cliente |
 | `tech.html`, `tech.css`, `tech.js` | Las pantallas del [Técnico](ventana-del-tecnico.md) |

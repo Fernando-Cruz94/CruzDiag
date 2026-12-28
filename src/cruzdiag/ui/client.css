@@ -2,7 +2,7 @@
 
 /* Steps and Settings, under the brand */
 .steps li { display: flex; align-items: center; gap: 14px; font-size: 17px; padding: 10px 0; color: var(--muted); }
-.steps span { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
+.steps span { width: 28px; height: 28px; border: 1px solid var(--line-2); border-radius: 50%; display: grid; place-items: center; font-size: 13px; }
 .steps .i { color: var(--ok); }
 .steps [aria-current] { color: var(--text); font-weight: 600; }
 .steps [aria-current] span { background: var(--text); border-color: var(--text); color: var(--bg); }
@@ -15,12 +15,13 @@ main > .link + .link { margin-top: 12px; align-self: flex-start; }
 
 /* Choices */
 .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
-.opt { display: grid; grid-template-columns: 28px 1fr 20px; gap: 14px; align-items: center; min-height: 76px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
-.opt > .i { font-size: 24px; color: var(--accent); }
-.opt b { display: block; font-size: 18px; line-height: 1.3; }
+.opt { display: grid; grid-template-columns: 28px 1fr 20px; gap: 12px; align-items: center; min-height: 76px; padding: 12px 18px; background: var(--well); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; transition: background-color .2s; }
+.opt > .i { font-size: 24px; color: var(--muted); }
+.opt b { display: block; font-size: 17px; line-height: 1.3; }
 .opt small { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); }
-.opt:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.opt:hover { border-color: var(--muted); }
+.opt:hover { background: var(--chosen); }
+.opt:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--card); }
+.opt:has(:checked) > .i { color: var(--text); }
 .start { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; }
 .start b { display: block; font-size: 18px; }
 
@@ -31,7 +32,7 @@ main > .link + .link { margin-top: 12px; align-self: flex-start; }
 .modes small { display: block; font-size: 14px; line-height: 1.35; color: var(--muted); }
 
 /* Report preview: only the sheet scrolls. */
-.sheet { flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding: 16px 26px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.sheet { flex: 1; min-height: 0; overflow-y: auto; margin-top: 14px; padding: 16px 26px 12px; background: var(--card); border: 1px solid var(--line-2); border-radius: var(--radius-field); }
 .sheet h2 { font-size: 20px; }
 .sheet p { margin-top: 4px; font-size: 15px; }
 .sheet table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }

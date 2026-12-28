@@ -42,6 +42,7 @@ SNAPSHOT = """(() => {
     language: document.documentElement.lang,
     theme: document.documentElement.dataset.theme,
     background: getComputedStyle(document.body).backgroundColor,
+    fonts: [...document.fonts].map((font) => font.status),
     cut: all.filter(cut).map((e) => `${e.tagName}.${e.className}`),
     layout: all.map((e) => {
       const box = e.getBoundingClientRect(), style = getComputedStyle(e);
