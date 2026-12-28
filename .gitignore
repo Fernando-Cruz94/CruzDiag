@@ -1,13 +1,21 @@
 # Private working documents (kept only on this computer)
-/CLAUDE.md
-/README.md
-/.claude/
-/docs/*
-!/docs/wiki/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+/docs/
 /*.pdf
 
-# Third-party projects used only as reference
-/references/
+# Readme, guides and wikis: not published while the program is not finished
+README*
+GUIA*.md
+GUIDE*.md
+wiki/
+wikis/
+
+# Other projects used only as reference
+references/
+References/
 
 # Python
 __pycache__/
