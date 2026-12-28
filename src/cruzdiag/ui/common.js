@@ -88,6 +88,7 @@ function draw(focusTitle = true) {
   const active = mark(document.activeElement);
   const atTitle = document.activeElement?.tagName === "H1";
   document.documentElement.lang = boot.language;
+  root.classList.toggle("enter", focusTitle);
   root.innerHTML = edition.frame(view);
   edition.drawn?.();
   if (focusTitle || atTitle) root.querySelector("h1").focus();

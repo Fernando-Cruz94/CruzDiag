@@ -122,7 +122,7 @@ Si el informe se borró o se movió, Inicio dice que no hay informes.
 
 ## Idioma y tema
 
-Se cambian en Ajustes, al momento y sin reiniciar. Los temas cambian solo los colores. El idioma es el mismo que usa la terminal.
+Se cambian en Ajustes, al momento y sin reiniciar. Los temas cambian solo los colores. Los dos son neutros, Oscuro casi negro y Claro gris muy claro, y el color se reserva para los estados, siempre con un texto y un icono. El idioma es el mismo que usa la terminal.
 
 ## Límites
 

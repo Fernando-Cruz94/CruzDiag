@@ -60,6 +60,12 @@ FILES = {
     "ui/mark-dark.png",
     "ui/mark-light.png",
     "ui/tokens.css",
+    "ui/urbanist-500.woff2",
+    "ui/urbanist-600.woff2",
+    "ui/urbanist-700.woff2",
+    "ui/urbanist-ext-500.woff2",
+    "ui/urbanist-ext-600.woff2",
+    "ui/urbanist-ext-700.woff2",
 }
 LIBRARIES = {
     "bottle",

@@ -1,20 +1,36 @@
-/* CruzDiag color tokens. Themes change colors only, never structure. */
+/* CruzDiag design tokens. Themes change colors only, never structure. */
 [data-theme="dark"] {
-  --bg: #16221C; --card: #1E2D26; --line: #2D4338;
-  --text: #F2EEE9; --muted: #A9B8AF;
-  --accent: #E08A61; --on-accent: #16221C;
-  --ok: #7FD6A4; --warn: #F2C55C; --crit: #FF9C9C;
-  color-scheme: dark; --logo-blend: lighten;
+  --bg: #0B0B0B; --panel: #161616; --card: #202020;
+  --line: rgba(255, 255, 255, .085); --line-2: rgba(255, 255, 255, .16); --edge: #757571;
+  --well: rgba(255, 255, 255, .065); --chosen: rgba(255, 255, 255, .15);
+  --text: #EDEDEB; --muted: #A9A9A5;
+  --accent: #EDEDEB; --on-accent: #111111; --accent-hover: #CFCFCB;
+  --ok: #6FD3B0; --warn: #E8BD62; --crit: #F2937C;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 24px 48px -30px rgba(0, 0, 0, .8);
+  --glow-a: rgba(255, 255, 255, .05); --glow-b: rgba(255, 255, 255, .035);
+  color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: #F5F2EB; --card: #FFFFFF; --line: #D5D3C6;
-  --text: #192E23; --muted: #4F6358;
-  --accent: #A24A21; --on-accent: #FFFFFF;
-  --ok: #1E6B45; --warn: #7A5200; --crit: #B3261E;
-  color-scheme: light; --logo-blend: darken;
+  --bg: #EFEFED; --panel: #FAFAF9; --card: #FFFFFF;
+  --line: rgba(17, 17, 17, .09); --line-2: rgba(17, 17, 17, .17); --edge: #83837E;
+  --well: rgba(17, 17, 17, .06); --chosen: #FFFFFF;
+  --text: #121212; --muted: #4F4F4C;
+  --accent: #121212; --on-accent: #F6F6F4; --accent-hover: #3A3A38;
+  --ok: #22735C; --warn: #85580A; --crit: #B1412A;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 22px 44px -30px rgba(0, 0, 0, .22);
+  --glow-a: #F9F9F7; --glow-b: #E6E6E3;
+  color-scheme: light;
 }
 :root {
-  --sans: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --sans: "Urbanist", "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
   --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  --radius: 22px; --radius-field: 14px; --pill: 999px; --gap: 12px;
 }
+/* Urbanist, under the SIL Open Font License 1.1 (see THIRD_PARTY_NOTICES). */
+@font-face { font-family: "Urbanist"; font-weight: 500; src: url("urbanist-ext-500.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+100-10F, U+112-113, U+116-122, U+124-125, U+128-12B, U+12E-130, U+132-137, U+139-13E, U+143-148, U+14C-14D, U+150-151, U+154-165, U+168-17E, U+1CD-1DC, U+1DE-1DF, U+1E2-1E3, U+1E6-1E9, U+218-21B, U+22A-22B, U+232-233, U+237, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+323, U+1E04-1E05, U+1E0C-1E0D, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, U+1E3E-1E47, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF5, U+1EF8-1EF9, U+2020; }
+@font-face { font-family: "Urbanist"; font-weight: 600; src: url("urbanist-ext-600.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+100-10F, U+112-113, U+116-122, U+124-125, U+128-12B, U+12E-130, U+132-137, U+139-13E, U+143-148, U+14C-14D, U+150-151, U+154-165, U+168-17E, U+1CD-1DC, U+1DE-1DF, U+1E2-1E3, U+1E6-1E9, U+218-21B, U+22A-22B, U+232-233, U+237, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+323, U+1E04-1E05, U+1E0C-1E0D, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, U+1E3E-1E47, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF5, U+1EF8-1EF9, U+2020; }
+@font-face { font-family: "Urbanist"; font-weight: 700; src: url("urbanist-ext-700.woff2") format("woff2"); unicode-range: U+0, U+D, U+20, U+A0, U+100-10F, U+112-113, U+116-122, U+124-125, U+128-12B, U+12E-130, U+132-137, U+139-13E, U+143-148, U+14C-14D, U+150-151, U+154-165, U+168-17E, U+1CD-1DC, U+1DE-1DF, U+1E2-1E3, U+1E6-1E9, U+218-21B, U+22A-22B, U+232-233, U+237, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+323, U+1E04-1E05, U+1E0C-1E0D, U+1E20-1E21, U+1E24-1E25, U+1E2E-1E2F, U+1E36-1E37, U+1E3E-1E47, U+1E62-1E63, U+1E6C-1E6D, U+1E80-1E85, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF5, U+1EF8-1EF9, U+2020; }
+@font-face { font-family: "Urbanist"; font-weight: 500; src: url("urbanist-500.woff2") format("woff2"); unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+22A-22B, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+323, U+1E2E-1E2F, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Urbanist"; font-weight: 600; src: url("urbanist-600.woff2") format("woff2"); unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+22A-22B, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+323, U+1E2E-1E2F, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Urbanist"; font-weight: 700; src: url("urbanist-700.woff2") format("woff2"); unicode-range: U+0, U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+22A-22B, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+323, U+1E2E-1E2F, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }

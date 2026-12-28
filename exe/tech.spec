@@ -21,6 +21,12 @@ FILES = [
     "ui/tech.html",
     "ui/tech.js",
     "ui/tokens.css",
+    "ui/urbanist-500.woff2",
+    "ui/urbanist-600.woff2",
+    "ui/urbanist-700.woff2",
+    "ui/urbanist-ext-500.woff2",
+    "ui/urbanist-ext-600.woff2",
+    "ui/urbanist-ext-700.woff2",
 ]
 
 analysis = Analysis(

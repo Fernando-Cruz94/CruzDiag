@@ -2,8 +2,11 @@
 
 ## Sin publicar
 
-## 0.10.1 · 24 dic 2026
+## 0.10.1 · 27 dic 2026
 
+- **Ventanas nuevas**, en el Cliente y en el Técnico: tema Oscuro casi negro y tema Claro gris muy claro, paneles redondeados, botones en forma de píldora y la letra Urbanist, que va dentro del programa. El color se reserva para los estados: OK, Atención y Crítico. Las pantallas y las funciones son las mismas.
+- **Modo y nivel** se eligen en una sola barra junto al buscador de Nuevo escaneo.
+- **Logo** con fondo transparente.
 - **Seguridad:** los programas de Windows se abren siempre con su ruta completa, y esa ruta se pregunta a Windows. Antes, un `explorer.exe` falso en la misma carpeta que CruzDiag se habría abierto al mostrar la carpeta del informe.
 
 ## 0.10.0 · 23 dic 2026

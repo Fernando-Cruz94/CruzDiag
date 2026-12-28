@@ -144,6 +144,12 @@ def test_no_text_is_cut_in_the_smallest_window(walk):
     assert not [(v["name"], v["language"], v["cut"]) for v in walk["seen"] if v["cut"]]
 
 
+def test_the_font_inside_the_program_is_the_one_shown(walk):
+    # Without it, Windows would show another one, with other widths.
+    assert not [v["name"] for v in walk["seen"] if "error" in v["fonts"]]
+    assert walk["seen"][-1]["fonts"].count("loaded") >= 2
+
+
 def test_no_text_is_left_unfilled(walk):
     for view in walk["seen"]:
         assert not re.search(r"undefined|null|NaN|{\w+[}:]", view["text"]), view["name"]
@@ -423,6 +429,25 @@ def test_client_sees_the_lists_of_the_report_before_sending_it(walk):
     for view in views(walk, "preview", "no_names"):
         texts = i18n.load(view["language"])
         assert texts["details.closings"] in view["text"] and "an-app.exe" in view["text"]
+
+
+def light_of(color: str) -> float:
+    parts = [int(color[n : n + 2], 16) / 255 for n in (1, 3, 5)]
+    parts = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_the_colors_of_each_theme_can_be_read(theme):
+    css = Path(app.__file__).with_name("ui").joinpath("tokens.css").read_text("utf-8")
+    block = css.split(f'[data-theme="{theme}"] {{')[1].split("}")[0]
+    colors = dict(re.findall(r"--([\w-]+): (#\w{6});", block))
+    pairs = [(text, back) for text in ("text", "muted") for back in ("bg", "panel", "card")]
+    pairs += [(status, back) for status in ("ok", "warn", "crit") for back in ("panel", "card")]
+    pairs += [("on-accent", "accent"), ("on-accent", "accent-hover")]
+    for text, back in pairs:
+        dark, light = sorted((light_of(colors[text]), light_of(colors[back])))
+        assert (light + 0.05) / (dark + 0.05) >= 4.5, (text, back)
 
 
 def test_window_starts_with_the_color_of_its_theme():
