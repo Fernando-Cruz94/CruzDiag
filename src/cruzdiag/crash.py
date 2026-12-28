@@ -34,20 +34,22 @@ REPORT_NAME = re.compile(r"crash-[0-9A-F]{8}\.json")
 CODE_LINE = re.compile(r"[\w.-]+\.(?:py|js):\d+(?: [\w.$<>]{1,80})?")  # File, line and function.
 CAUSES = ("unexpected", "permission", "missing", "memory", "disk_full", "closed")
 HIDDEN = "[hidden]"
-PRIVATE = (
+ADDRESSES = (
     re.compile(r"(?:https?|file)://[^\s'\"<>]+", re.I),
-    re.compile(
-        r"\b(?:authorization|bearer|token|api[_-]?key|password|passwd|secret)\b"
-        r"[\"']?\s*[:= ]\s*.+",
-        re.I,
-    ),
     re.compile(r"(?<=[\\/]Users[\\/])[^\\/'\"]+", re.I),
     re.compile(r"(?<=[\\/]Users\\\\)[^\\/'\"]+", re.I),  # Paths inside quotes: C:\\Users\\name
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"),
-    re.compile(r"(?<![\w:])(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![\w:])", re.I),  # IPv6, MAC
-    re.compile(r"(?<!\w)(?:[0-9a-f]{2}-){5}[0-9a-f]{2}(?!\w)", re.I),
-    re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w)"),
+    # IPv6, MAC and IPv4. A low line may join them to a name, as in "app_192.0.2.1.exe".
+    re.compile(r"(?<![^\W_])(?<!:)(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}(?![^\W_]|:)", re.I),
+    re.compile(r"(?<![^\W_])(?:[0-9a-f]{2}-){5}[0-9a-f]{2}(?![^\W_])", re.I),
+    re.compile(r"(?<![^\W_])(?<!\.)(?:\d{1,3}\.){3}\d{1,3}(?![^\W_])"),
 )
+SECRET = re.compile(
+    r"\b(?:authorization|bearer|token|api[_-]?key|password|passwd|secret)\b"
+    r"[\"']?\s*[:= ]\s*.+",
+    re.I,
+)
+PRIVATE = (SECRET, *ADDRESSES)
 
 log = logging.getLogger("cruzdiag")
 

@@ -7,6 +7,7 @@ from cruzdiag import (
     events,
     firmware,
     health,
+    installed,
     kernel,
     scan,
     security,
@@ -25,6 +26,6 @@ ADVANCED = (
     *firmware.STEPS,
 )
 # Only in the Full mode. They look further back or take longer.
-HISTORY = (*kernel.STEPS, updates.FAILURES, *drivers.STEPS, *condition.STEPS)
+HISTORY = (*kernel.STEPS, installed.RECENT, updates.FAILURES, *drivers.STEPS, *condition.STEPS)
 MODES = ("quick", "full")  # The ones that both editions have.
 EVERY = (*ADVANCED, *HISTORY, *scan.EVERY)

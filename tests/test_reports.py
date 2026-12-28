@@ -1,6 +1,7 @@
 """The report that travels, and what the technician makes from it. Every name is invented."""
 
 import html
+import http.client
 import io
 import json
 import re
@@ -137,12 +138,100 @@ def test_hidden_names_are_not_in_the_lists_either():
     assert not re.search(r"\bana\b|lopez", shown, re.I) and "[hidden]-tool.exe" in shown
 
 
+@pytest.mark.parametrize("names", (None, details.names_of(ANA)))
+def test_addresses_and_mails_are_always_hidden(names):
+    """Also when the names of the PC and the user are shown, which is the usual report."""
+    private = ("192.0.2.55", "lab@example.org", "AA-BB-CC-DD-EE-FF", "2001:db8::7")
+    apps = [(f"app{sign}{text}.exe", 3) for text in private for sign in "-_ "]
+    facts = FACTS | {
+        "closings": {"programs": apps[:6]},
+        "events": {"others": [(name, n) for name, n in apps[6:]], "when": {}},
+        "services": {"problems": [("Agent 192.0.2.55", "stopped")]},
+    }
+    whole = page(facts=facts, names=names)
+    assert not [text for text in private if text in whole]
+    assert whole.count("[hidden]") >= 2 * (len(apps) + 1)  # In the page and in its data.
+
+
+@pytest.mark.parametrize("names", (None, details.names_of(ANA)))
+def test_a_version_is_not_taken_for_an_address(names):
+    facts = FACTS | {
+        "graphics": {"cards": [("Card 3000", "9.18.13.697")]},
+        "bios": {"version": [("Maker", "1.2.3.4")]},
+    }
+    whole = page(facts=facts, names=names)
+    assert whole.count("9.18.13.697") == whole.count("1.2.3.4") == 2
+    assert "Password Safe.exe" in page(facts={"closings": {"programs": [("Password Safe.exe", 3)]}})
+
+
+@pytest.mark.parametrize("language", i18n.LANGUAGES)
+@pytest.mark.parametrize("user", ("stop", "disable", "disk", "hidden", "times", "browsers"))
+def test_a_name_that_is_also_a_word_of_cruzdiag_breaks_nothing(tmp_path, language, user):
+    who = Identity(f"{user}-PC", user, "Maker")
+    names, texts = details.names_of(who), i18n.load(language, technician=True)
+    facts = FACTS | {
+        "services": {"problems": [(f"{user} service", "stopped"), ("Other", "disabled")]},
+        "space": {"places": [("browsers", 700)]},
+    }
+    whole = page(who=who.without_names(), facts=facts, language=language, names=names)
+    there = received.read(saved(tmp_path, whole))
+    states = [state for _, state in there.facts["services"]["problems"]]
+    assert states == ["stopped", "disabled"] and f"{user} service" not in whole
+    assert there.facts["events"]["when"] == {"disk": (20, 2)}
+    for evidence in (details.collect(facts), details.collect(facts, names)):
+        case = replace(case_of(), who=who, names=names, details=evidence)
+        text, _ = documents.write("ai", "md", case, texts, language)
+        assert f"{user} service" not in text
+
+
+@pytest.mark.parametrize("length", (200, 201, 5000))
+def test_a_long_name_is_cut_and_the_report_still_opens(tmp_path, length):
+    name = "a" * (length - 4) + ".exe"
+    who = Identity("PC", "user", "M" * length)
+    whole = page(who=who, facts=FACTS | {"closings": {"programs": [(name, 3)]}})
+    there = received.read(saved(tmp_path, whole))
+    ((shown, times),) = there.facts["closings"]["programs"]
+    assert times == 3 and len(shown) == len(there.who.model) == 200
+    assert shown == name if length == 200 else shown == name[:199] + "…"
+    assert whole.count(shown) == 2  # The page and its data say the same.
+
+
+def test_a_name_that_grows_when_it_is_hidden_also_opens(tmp_path):
+    facts = FACTS | {"closings": {"programs": [("ana " * 50, 3)]}}
+    whole = page(who=ANA.without_names(), facts=facts, names=details.names_of(ANA))
+    assert received.read(saved(tmp_path, whole))
+
+
 def test_an_incomplete_scan_with_an_error_travels(tmp_path):
     here = result_of(CHECKS[0], total=2)
     problem = Problem("0A1B2C3D", "KeyError", "memory", "", "", "unexpected", "0.9.0", "", "", "")
     here.problems = [problem]
     there = received.read(saved(tmp_path, page(here))).result
     assert not there.complete and there.total == 2 and there.problems[0].code == "0A1B2C3D"
+
+
+def test_a_report_of_a_version_before_the_list_of_space_still_opens(tmp_path):
+    def before(data):
+        data["format"] = 1
+        del data["details"]["space"]
+
+    there = received.read(changed(tmp_path, before))
+    assert there.result.to_dict() == result_of(*CHECKS).to_dict()
+    assert details.places(there.facts) == []
+
+
+def test_the_sizes_travel_with_their_group(tmp_path):
+    facts = FACTS | {"space": {"places": [("hibernation", 26110), ("browsers", 700)]}}
+    whole = page(facts=facts)
+    assert "700 MB. Can be recovered" in whole and "25.4 GB. Do not touch" in whole
+    there = received.read(saved(tmp_path, whole))
+    assert details.places(there.facts) == details.places(facts)
+
+
+def test_an_unknown_place_is_damaged(tmp_path):
+    change = put("details", "space", value=[["My photos", 5]])
+    with pytest.raises(received.NotAReport, match="damaged"):
+        received.read(changed(tmp_path, change))
 
 
 # A file from outside is never trusted
@@ -176,7 +265,7 @@ def test_other_bytes_are_damaged(tmp_path):
 
 def test_a_newer_format_says_so(tmp_path):
     with pytest.raises(received.NotAReport, match="newer"):
-        received.read(changed(tmp_path, lambda data: data.update(format=2)))
+        received.read(changed(tmp_path, lambda data: data.update(format=details.FORMAT + 1)))
 
 
 def put(*path, value):
@@ -604,3 +693,8 @@ def test_the_terminal_moves_the_settings_and_looks_for_versions(tmp_path, monkey
     assert done.exit_code == 0 and "99.0.0" in done.output and releases.PAGE in done.output
     monkeypatch.setattr(releases, "look", lambda: ("failed", ""))
     assert run("updates").exit_code == 1
+
+
+def test_an_answer_cut_in_the_middle_is_only_a_failed_look(monkeypatch):
+    github(monkeypatch, http.client.IncompleteRead(b""))
+    assert releases.look() == ("failed", "")

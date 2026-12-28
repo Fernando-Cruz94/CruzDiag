@@ -7,7 +7,18 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
-from cruzdiag import __version__, audio, closings, disk, network, performance, temporary
+from cruzdiag import (
+    __version__,
+    audio,
+    closings,
+    disk,
+    installed,
+    network,
+    performance,
+    space,
+    temporary,
+    tuning,
+)
 from cruzdiag.crash import Problem, doing, log, system
 from cruzdiag.model import MODES, Check, Context, Limits, Part, Skipped, Step
 
@@ -21,19 +32,23 @@ EVERY = tuple(
             closings.STEP,
             *disk.STEPS,
             temporary.STEP,
+            space.STEP,
+            installed.STEP,
+            tuning.STEP,
             *audio.STEPS,
             *network.STEPS,
         )
     }.values()
 )
 PLANS: dict[str, Sequence[Step]] = {
-    "no_internet": network.STEPS,
-    "slow_pc": performance.STEPS,
-    "low_disk": (*disk.STEPS, temporary.STEP),
+    "no_internet": (tuning.STEP, *network.STEPS),
+    "slow_pc": (*performance.STEPS, installed.STEP, tuning.STEP),
+    "low_disk": (*disk.STEPS, temporary.STEP, space.STEP),
     # Without memory or without space, programs close too.
     "apps_closing": (
         closings.STEP,
         *(step for step in performance.STEPS if step.name in ("memory", "windows_disk")),
+        tuning.STEP,
     ),
     "no_audio": audio.STEPS,
     "not_sure": EVERY,

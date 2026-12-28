@@ -78,3 +78,10 @@ def test_a_startup_folder_that_windows_does_not_allow(registry, monkeypatch):
 def test_this_pc_answers():
     assert startup.names() == sorted(startup.names(), key=str.casefold)
     assert windows.values(PC, r"Software\CruzDiag-does-not-exist") == {}
+
+
+def test_a_wrong_mark_or_a_name_of_only_spaces_does_not_stop_the_list(registry):
+    """Another program can write a mark that is not bytes, which made the check fail."""
+    registry[USER, startup.RUN[0][1]] = {"Music": "a.exe", " ": "b.exe"}
+    registry[USER, rf"{APPROVED}\Run"] = {"Music": 3}
+    assert startup.names() == ["Music"]

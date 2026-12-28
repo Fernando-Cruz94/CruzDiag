@@ -19,37 +19,50 @@ $ProgressPreference = 'SilentlyContinue'
 $filter = '*[System[((Provider[@Name=''Application Error''] and EventID=1000) or
   (Provider[@Name=''Application Hang''] and EventID=1002)) and
   TimeCreated[timediff(@SystemTime) <= MILLISECONDS]]]'
+$now = Get-Date
 $first = (Get-WinEvent -LogName Application -Oldest -MaxEvents 1).TimeCreated
 $e = @()
 try { $e = Get-WinEvent -LogName Application -FilterXPath $filter -MaxEvents 5000 } catch {
   if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw }
 }
-$p = $e | Group-Object { $_.Properties[0].Value } -NoElement | Select-Object Name, Count
-@{ days = ((Get-Date) - $first).TotalDays; programs = @($p) }"""
+$p = $e | Group-Object { $_.Properties[0].Value } | ForEach-Object {
+  @{ Name = $_.Name; Count = $_.Count
+    First = [int][math]::Floor([math]::Max(0, ($now - $_.Group[-1].TimeCreated).TotalDays)) }
+}
+@{ days = ($now - $first).TotalDays; programs = @($p) }"""
     + windows.TO_JSON
 )
 
 
 def summarize(raw: dict, days: int = MODES["quick"]) -> dict:
-    found = []
+    found, began = [], []
     for row in windows.rows(raw, "programs"):
-        count = row["Count"]
+        count, first = row["Count"], row["First"]
         if type(count) is not int or count < 1 or not isinstance(row["Name"], str):
             raise ValueError("Invalid event group")
+        if type(first) is not int or first < 0:
+            raise ValueError("Invalid date")
+        if count >= REPEATED:
+            began.append(first)
         found.append((row["Name"].strip(), count))
     return {
         "days": windows.reviewed(raw, days),
         "programs": sorted(found, key=lambda program: (-program[1], program[0].casefold())),
+        "first": max(began, default=None),  # Days since the first failure that came back.
     }
 
 
-def check_closings(context: Context) -> Check:
-    found = windows.read(
+def read(context: Context) -> dict:
+    return windows.read(
         context,
         "closings",
         windows.period(QUERY, context.days),
         lambda raw: summarize(raw, context.days),
     )
+
+
+def check_closings(context: Context) -> Check:
+    found = read(context)
     counts, days = [count for _, count in found["programs"]], found["days"]
     if not counts:
         return Check("closings", "closings_none", "ok", {"days": days})

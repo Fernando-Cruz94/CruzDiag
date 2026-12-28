@@ -15,6 +15,7 @@ CHECK_FILES = (
     "restart.py",
     "closings.py",
     "temporary.py",
+    *("space.py", "installed.py", "tuning.py"),
     *("health.py", "events.py", "services.py", "devices.py", "updates.py", "security.py"),
     *("firmware.py", "kernel.py", "drivers.py", "condition.py"),
     "windows.py",

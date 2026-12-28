@@ -13,7 +13,7 @@ from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
-from cruzdiag import cause, details, events, explain, i18n
+from cruzdiag import cause, details, events, explain, i18n, space
 from cruzdiag.crash import MAX_TRACE, Problem, clean_trace, log
 from cruzdiag.identity import Identity
 from cruzdiag.last_report import HEADINGS
@@ -21,7 +21,6 @@ from cruzdiag.model import MODES, Check
 from cruzdiag.scan import PLANS, ScanResult
 
 LARGEST = 2 * 1024 * 1024  # Bytes. A real report has less than 100 KB.
-LONGEST = 200  # Letters of a name.
 MOST_CHECKS = 100
 BIGGEST = 10**9
 STATES = {"services": ("stopped", "disabled")}
@@ -35,7 +34,9 @@ ROWS = {
     "updates": (str, int),
     "cards": (str, str),
     "bios": (str, str),
+    "space": (str, int),
 }
+NEWER = {"space"}  # The reports before 0.11 do not have them.
 
 
 class NotAReport(Exception):
@@ -151,7 +152,7 @@ def _some(rows: object, most: int) -> list:
     return rows
 
 
-def _name(value: object, longest: int = LONGEST) -> str:
+def _name(value: object, longest: int = details.LONGEST) -> str:
     """A name without signs that cannot be seen, which could change what is on screen."""
     if not isinstance(value, str) or len(value) > longest:
         raise ValueError("Invalid name")
@@ -200,13 +201,15 @@ def _details(data: dict) -> dict:
     found: dict = {}
     for key, kinds in ROWS.items():
         found[key] = []
-        for row in _some(data[key], details.MOST):
+        for row in _some(data.get(key, []) if key in NEWER else data[key], details.MOST):
             if len(row) != len(kinds):
                 raise ValueError("Invalid line")
             pairs = zip(row, kinds, strict=True)
             found[key].append([_name(v) if kind is str else _number(v) for v, kind in pairs])
             if key in STATES and row[-1] not in STATES[key]:
                 raise ValueError("Unknown state")
+            if key == "space" and row[0] not in space.GROUP_OF:
+                raise ValueError("Unknown place")
     found["when"] = {}
     for kind, days in data["when"].items():
         first, last = map(_number, days)

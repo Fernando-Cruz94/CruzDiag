@@ -210,6 +210,9 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
         "closings",
         "other_disks",
         "temporary",
+        "space",
+        "installed",
+        "windows_settings",
         "audio",
         "audio_output",
         "audio_volume",
@@ -225,7 +228,7 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "found": ["committed", "memory"],
             "still_ready": True,
             "typing": "find",
-            "cleared": 42,  # The advanced ones are in the list, but turned off.
+            "cleared": 46,  # The advanced ones are in the list, but turned off.
         }
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
 
@@ -236,7 +239,7 @@ def test_technician_chooses_the_level(walk):
     assert len(walk["levels"]) == 4
     for facts in walk["levels"]:
         everything = facts["advanced"]
-        assert everything[0] == "disk_health" and len(everything) == 28 and facts["off"]
+        assert everything[0] == "disk_health" and len(everything) == 31 and facts["off"]
         assert facts["basic"] == [n for n in everything[10:] if n != "memory"]
     for view in views(walk, "advanced", "declined", "scan"):
         texts = i18n.load(view["language"], technician=True)
@@ -249,11 +252,11 @@ def test_technician_sees_each_check_while_it_scans(walk):
         pytest.skip("The client only sees the progress")
     for view in views(walk, "scanning", "kept"):
         english = view["language"] == "en"
-        assert ("4 of 18" if english else "4 de 18") in view["text"]
-        assert view["text"].count("Waiting" if english else "En espera") == 14
+        assert ("4 of 21" if english else "4 de 21") in view["text"]
+        assert view["text"].count("Waiting" if english else "En espera") == 17
         assert len(re.findall(r"\d\d:\d\d:\d\d", view["text"])) == 3
     for view in views(walk, "incomplete"):
-        assert ("3 of 18" if view["language"] == "en" else "3 de 18") in view["text"]
+        assert ("3 of 21" if view["language"] == "en" else "3 de 21") in view["text"]
 
 
 def test_technician_results_count_every_check(walk):
@@ -263,8 +266,8 @@ def test_technician_results_count_every_check(walk):
     assert len(seen) == 8
     for view in seen:
         head = view["text"].split("CruzDiag", 1)[1]
-        counts = re.findall(r"^(\d+) [^\d\n]+$", head, re.M)
-        assert sum(map(int, counts)) == 18, view["text"]
+        counts = re.findall(r"^(\d+) [^\d\n.]+$", head, re.M)
+        assert sum(map(int, counts)) == 21, view["text"]
     corrected = [v["text"].count("correct" if v["language"] == "en" else "corregido") for v in seen]
     assert sorted(corrected) == [0] * 4 + [1] * 4  # The internet layer cleared the router.
 

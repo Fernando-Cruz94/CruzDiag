@@ -16,10 +16,9 @@ def folders() -> list[str]:
     return list({os.path.normcase(os.path.normpath(path)): path for path in found if path}.values())
 
 
-def check_temporary(context: Context) -> Check:
-    """Only informs. "At least", because Windows hides some folders without administrator."""
-    pending, total, read = folders(), 0, False
-    end = time.monotonic() + SECONDS
+def add_up(context: Context, pending: list[str], end: float) -> int | None:
+    """Bytes inside some folders, until ``end``. None if Windows did not let any be read."""
+    pending, total, read = list(pending), 0, False
     while pending and time.monotonic() < end and not context.cancel.is_set():
         try:
             with os.scandir(pending.pop()) as entries:
@@ -38,7 +37,13 @@ def check_temporary(context: Context) -> Check:
                             total += entry.stat(follow_symlinks=False).st_size
         except OSError:  # Windows does not allow it.
             continue
-    if not read:
+    return total if read else None
+
+
+def check_temporary(context: Context) -> Check:
+    """Only informs. "At least", because Windows hides some folders without administrator."""
+    total = add_up(context, folders(), time.monotonic() + SECONDS)
+    if total is None:
         raise Skipped("windows_no_answer")
     if total < GB:
         return Check("temporary", "temporary_mb", "ok", {"n": total // MB})

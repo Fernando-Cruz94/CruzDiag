@@ -75,7 +75,7 @@ def test_every_problem_is_shown_and_none_hides_another(load, monkeypatch):
     session = scan.ScanSession("slow_pc")
     session.wait()
     result = session.result
-    assert [(c.name, c.status) for c in result.checks] == [
+    assert [(c.name, c.status) for c in result.checks[:6]] == [
         ("windows_disk", "critical"),
         ("disk_type", "ok"),
         ("startup", "ok"),

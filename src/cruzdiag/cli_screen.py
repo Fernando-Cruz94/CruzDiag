@@ -16,12 +16,14 @@ from rich.text import Text
 from cruzdiag import (
     cause,
     crash,
+    details,
     device,
     devices,
     drivers,
     events,
     explain,
     firmware,
+    installed,
     kernel,
     processes,
     scan,
@@ -250,7 +252,20 @@ class Screen:
             self.say(self.texts[note], "dim")
 
     def show_windows(self, facts: dict) -> None:
-        """Services, devices, errors and BIOS version that the Advanced level found."""
+        """What the scan found besides its results: space, programs, services, devices, errors."""
+        sizes = [
+            (self.texts[row["data"]].format(**row["values"]), self.texts[row["label"]])
+            for row in details.places(facts)
+        ]
+        self.show_list("details.space", sizes, "tech.space_note")
+        found = [
+            (self.texts[f"tech.group_{group}"], name) for name, group in installed.names(facts)
+        ]
+        self.show_list("tech.installed", found, "tech.installed_note")
+        near = [
+            (self.texts["tech.days_ago"].format(n=n), name) for name, n in installed.recent(facts)
+        ]
+        self.show_list("tech.recent", near, "tech.recent_note")
         stopped = [(self.texts[f"tech.service_{s}"], name) for name, s in services.problems(facts)]
         self.show_list("tech.services", stopped)
         broken = [

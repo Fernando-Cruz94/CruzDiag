@@ -3,20 +3,22 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from cruzdiag import cause
+from cruzdiag import cause, tuning
 from cruzdiag.identity import Identity
 from cruzdiag.model import Check
 from cruzdiag.scan import ScanResult
 
 RANK = {"ok": 0, "warning": 1, "critical": 2}  # The others say nothing about the PC.
 ORDER = ("worse", "fixed", "better", "unknown", "same")
-# One check of the logs finds several of these, so its status does not say which one is there.
-MANY = {
+# These checks find several of these, so its status does not say which one is there.
+LOGS = {
     *("events_disk", "events_hardware", "events_blue", "events_slow", "events_off"),
     "kernel_graphics",
 }
+MANY = LOGS | {"installed_antivirus", "installed_optimizers"}
+MANY |= {f"setting_{name}" for name in tuning.SETTINGS}
 # The logs of Windows keep a failure for weeks, so it is still there after it is fixed.
-FROM_LOGS = MANY | {"closings", "stability", "update_failures"}
+FROM_LOGS = LOGS | {"closings", "recent", "stability", "update_failures"}
 
 
 @dataclass(frozen=True)
@@ -84,7 +86,8 @@ def _looked(root: cause.Cause, result: ScanResult, new: dict[str, Check]) -> boo
     if not result.complete or root.key == "own_site":
         return False
     good = RANK if root.key in MANY else ("ok",)
-    seen = {evidence.check for evidence in root.evidence} or {root.check}
+    support = cause.SUPPORT.get(root.key, ())
+    seen = {e.check for e in root.evidence if e.check not in support} or {root.check}
     return all(name in new and new[name].status in good for name in seen)
 
 

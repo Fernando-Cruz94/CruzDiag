@@ -33,7 +33,7 @@ def render(
 
     ``evidence`` is what ``details.collect`` chose from the answers of Windows.
     """
-    found = evidence or details.collect({})
+    found = details.fit(evidence or details.collect({}))
     return _template().render(
         result=result,
         t=texts,
