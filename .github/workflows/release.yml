@@ -1,4 +1,4 @@
-# Builds the two .exe of a version when its tag (v0.10.0) arrives, and leaves them in a draft.
+# Builds the client .exe of a version when its tag (v0.10.0) arrives, and leaves it in a draft.
 # Nobody sees the draft until it is published by hand on GitHub.
 name: Release
 
@@ -28,8 +28,8 @@ jobs:
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The program is v$version" }
       - name: Run the tests
         run: python -m pytest
-      - name: Build the programs
-        run: python exe/build.py
+      - name: Build the client program
+        run: python exe/build.py client
       - uses: actions/upload-artifact@v7
         with:
           name: programs
@@ -56,4 +56,4 @@ jobs:
           gh release create $env:GITHUB_REF_NAME --verify-tag --draft --prerelease
           --title "CruzDiag $env:GITHUB_REF_NAME"
           --notes "Test version. Check the files with SHA256SUMS.txt."
-          dist/CruzDiag.exe dist/CruzDiag-Tech.exe dist/SHA256SUMS.txt
+          dist/CruzDiag.exe dist/SHA256SUMS.txt

@@ -77,7 +77,7 @@ def test_theme_is_remembered_and_a_wrong_one_is_not_saved(api):
 def test_home_counts_the_real_checks(api):
     rows = {row["name"]: row for row in api.home()["symptoms"]}
     assert list(rows) == [*tech.SYMPTOMS, "full"]
-    assert len(rows["no_internet"]["steps"]) == 6
+    assert len(rows["no_internet"]["steps"]) == 7
     assert all(row["steps"] for row in rows.values())
     full = [step.name for step in tech.FULL]
     real = {s.name for name in scan.PLANS for s in scan.PLANS[name]}

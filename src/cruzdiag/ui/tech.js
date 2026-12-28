@@ -167,10 +167,13 @@ const pairs = (key, rows, note = "") => `<section><h2>${t(key)}</h2>${rows.lengt
 const answer = (good, key) => `<span class="st ${good ? "ok" : "warning"}">${icon(ICON[good ? "ok" : "warning"])}${t(key)}</span>`;
 const amount = (key) => ([name, value]) => [name, t(key, { n: value.toLocaleString(boot.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })];
 const extras = () => {
-  const { servers, sites, programs, closings, services, devices, events, reports, updates, drivers, cards, bios, startup } = S.found;
+  const { servers, sites, programs, closings, services, devices, events, reports, updates, drivers, cards, bios, installed, recent, space, startup } = S.found;
   return [
     servers.length ? pairs("tech.dns_title", servers.map(([name, good]) => [name, answer(good, good ? "tech.dns_yes" : "tech.dns_no")])) : "",
     sites.length ? pairs("tech.sites", sites.map(([name, state]) => [name, answer(state === "open", `tech.site_${state}`)])) : "",
+    space.length ? pairs("details.space", space.map((row) => [plain(row.label), t(row.data, row.values)]), `<p class="muted">${t("tech.space_note")}</p>`) : "",
+    installed.length ? pairs("tech.installed", installed.map(([name, group]) => [name, t(`tech.group_${group}`)]), `<p class="muted">${t("tech.installed_note")}</p>`) : "",
+    recent.length ? pairs("tech.recent", recent.map(([name, n]) => [name, t("tech.days_ago", { n })]), `<p class="muted">${t("tech.recent_note")}</p>`) : "",
     closings.length ? pairs("tech.closings", closings.map(([name, n]) => [name, esc(n)]), `<p class="muted">${t("tech.closings_note")}</p>`) : "",
     services.length ? pairs("tech.services", services.map(([name, state]) => [name, t(`tech.service_${state}`)])) : "",
     devices.length ? pairs("tech.devices", devices.map(([name, n, model]) => [name || plain("tech.device_unknown"), [t("tech.device_code", { n }), esc(model)].filter(Boolean).join(" · ")]), `<p class="muted">${t("tech.devices_note")}</p>`) : "",

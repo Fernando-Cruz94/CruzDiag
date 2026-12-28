@@ -116,13 +116,17 @@ def summarize(raw: dict, days: int = MODES["quick"]) -> dict:
     }
 
 
-def check_events(context: Context) -> Check:
-    found = windows.read(
+def read(context: Context) -> dict:
+    return windows.read(
         context,
         "events",
         windows.period(QUERY, context.days),
         lambda raw: summarize(raw, context.days),
     )
+
+
+def check_events(context: Context) -> Check:
+    found = read(context)
     values = {name: found[name] for name in (*KINDS, "other", "days")}
     for kind, status in KINDS.items():
         if found[kind]:

@@ -8,14 +8,15 @@ what the person has or uses without helping (other apps, devices, updates) are l
 import json
 import re
 
-from cruzdiag import __version__, windows
-from cruzdiag.crash import HIDDEN, PRIVATE
+from cruzdiag import __version__, space, windows
+from cruzdiag.crash import ADDRESSES, HIDDEN, PRIVATE
 from cruzdiag.identity import Identity
 from cruzdiag.scan import ScanResult
 
-FORMAT = 1  # Goes up when an older CruzDiag could not understand the file.
+FORMAT = 2  # Goes up when an older CruzDiag could not understand the file.
 DATA_ID = "cruzdiag-data"  # The part of the report that CruzDiag reads.
 MOST = 10  # Lines of each list.
+LONGEST = 200  # Letters of a name. ``received.py`` rejects a longer one.
 # Name in the report, the fact that a scan keeps and the list inside it.
 LISTS = {
     "closings": ("closings", "programs"),
@@ -26,7 +27,11 @@ LISTS = {
     "updates": ("update_failures", "failed"),
     "cards": ("graphics", "cards"),
     "bios": ("bios", "version"),
+    "space": ("space", "places"),
 }
+CLOSED = ("space", "when")  # Only words of CruzDiag itself, so there is no name to remove.
+STATES = {"services": 1}  # The column that is a word of CruzDiag, not a name.
+VERSIONS = {"cards": 1, "bios": 1}  # The column that may look like an address.
 UPDATE = re.compile(r"KB\d{6,8}", re.I)
 SHORT = 4  # A name with fewer letters may be part of any word.
 GENERIC = {"desktop", "laptop", "notebook", "windows", "home", "office", "user", "admin"}
@@ -39,9 +44,9 @@ def names_of(who: Identity) -> set[str]:
     return {who.pc.strip(), who.user.strip()} - {""} | useful
 
 
-def scrub(text: str, names: set[str]) -> str:
+def scrub(text: str, names: set[str], patterns: tuple[re.Pattern, ...] = PRIVATE) -> str:
     """Remove the names and anything that looks like an address, a mail or a password."""
-    for pattern in PRIVATE:
+    for pattern in patterns:
         text = pattern.sub(HIDDEN, text)
     for name in sorted(names, key=len, reverse=True):
         found = re.escape(name)
@@ -51,8 +56,42 @@ def scrub(text: str, names: set[str]) -> str:
     return text
 
 
+def clean(details: dict, names: set[str], patterns: tuple[re.Pattern, ...] = PRIVATE) -> dict:
+    """The lists without what is private. The words that CruzDiag looks up later stay."""
+
+    def cell(key: str, column: int, value: str | int) -> str | int:
+        if not isinstance(value, str) or STATES.get(key) == column:
+            return value
+        return scrub(value, names, () if VERSIONS.get(key) == column else patterns)
+
+    return {
+        key: rows
+        if key in CLOSED
+        else [[cell(key, column, value) for column, value in enumerate(row)] for row in rows]
+        for key, rows in details.items()
+    }
+
+
+def _short(value: object) -> object:
+    """A name that the technician edition can open. The last sign says that it was cut."""
+    if isinstance(value, str) and len(value) > LONGEST:
+        return value[: LONGEST - 1] + "…"
+    return value
+
+
+def fit(details: dict) -> dict:
+    """The lists with no name longer than what can be opened."""
+    return {
+        key: rows if key in CLOSED else [[_short(value) for value in row] for row in rows]
+        for key, rows in details.items()
+    }
+
+
 def collect(facts: dict, names: set[str] | None = None) -> dict:
-    """Lists that a scan already read. ``names`` are the ones that must not appear."""
+    """Lists that a scan already read. ``names`` are the ones that must not appear.
+
+    An address or a mail never appears, even if the names do.
+    """
     found = {
         key: [list(row) for row in windows.known(facts, *place)[:MOST]]
         for key, place in LISTS.items()
@@ -64,11 +103,7 @@ def collect(facts: dict, names: set[str] | None = None) -> dict:
         [number[0].upper() if (number := UPDATE.search(name)) else "", count]
         for name, count in found["updates"]
     ]
-    if names:
-        found = {
-            key: [[scrub(v, names) if isinstance(v, str) else v for v in row] for row in rows]
-            for key, rows in found.items()
-        }
+    found = clean(found, names or set(), PRIVATE if names else ADDRESSES)
     when = facts.get("events")
     dates = when.get("when", {}) if isinstance(when, dict) else {}
     found["when"] = {kind: list(days) for kind, days in dates.items()}
@@ -82,6 +117,16 @@ def to_facts(details: dict) -> dict:
         facts.setdefault(fact, {})[place] = [tuple(row) for row in details[key]]
     facts["events"]["when"] = {kind: tuple(days) for kind, days in details["when"].items()}
     return facts
+
+
+def places(facts: dict) -> list[dict]:
+    """What takes up space, as lines of a list. Each one says its group."""
+    lines = []
+    for group, name, size in space.rows(facts):
+        unit, values = space.amount(size)
+        data = f"details.{group}_{unit}"
+        lines.append({"name": "", "label": f"space.{name}", "data": data, "values": values})
+    return lines
 
 
 def sections(details: dict) -> list[dict]:
@@ -115,6 +160,7 @@ def sections(details: dict) -> list[dict]:
             row(name, "is", "" if name else "check.bios", name=version)
             for name, version in details["bios"]
         ],
+        "space": places(to_facts(details)),
     }
     return [{"title": f"details.{key}", "rows": rows} for key, rows in found.items() if rows]
 
@@ -153,9 +199,9 @@ def payload(result: ScanResult, who: Identity, details: dict) -> dict:
             for p in result.problems
         ],
         "identity": {
-            "pc": who.pc,
-            "user": who.user,
-            "model": who.model,
+            "pc": _short(who.pc),
+            "user": _short(who.user),
+            "model": _short(who.model),
             "board": who.board,
             "hidden": who.hidden,
         },

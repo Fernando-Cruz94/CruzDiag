@@ -28,6 +28,7 @@ from cruzdiag import (
     full,
     i18n,
     identity,
+    installed,
     kernel,
     last_report,
     processes,
@@ -64,7 +65,8 @@ ADDED_FULL = {
         *("power_plan", "battery"),
     ),
     "apps_closing": (
-        *("kernel_reports", "dumps", "update_failures", "graphics", "stability", "committed"),
+        *("kernel_reports", "dumps", "recent", "update_failures", "graphics", "stability"),
+        "committed",
     ),
     "no_audio": ("drivers",),
 }
@@ -270,6 +272,9 @@ class TechApi(app.Api):
             "drivers": drivers.names(facts),
             "cards": drivers.cards(facts),
             "bios": firmware.bios(facts),
+            "installed": installed.names(facts),
+            "recent": installed.recent(facts),
+            "space": details.places(facts),
             "startup": startup.programs(facts) if result.complete and "startup" in done else None,
         }
 

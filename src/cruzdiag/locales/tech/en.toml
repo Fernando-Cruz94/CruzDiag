@@ -100,6 +100,15 @@ export_help = "Save the settings in a file, to use them on another PC."
 import_help = "Use the settings of an exported file."
 alone = "Use --export or --import alone, without other options. Nothing was changed."
 updates_help = "Ask GitHub if there is a newer version. It downloads nothing."
+installed = "Programs that get in the way"
+installed_note = "Only shown here: the names are not saved in the report."
+group_antivirus = "Antivirus"
+group_optimizer = "Optimizer"
+group_maker = "Of the PC maker"
+recent = "Installed just before the failures"
+recent_note = "Being close in time does not prove anything. Only shown here: it is not saved in the report."
+days_ago = "Days ago: {n}"
+space_note = "Only sizes: CruzDiag did not open or delete any file."
 
 [home]
 full_name = "General diagnosis"
@@ -779,6 +788,8 @@ drivers = "Drivers more than 5 years old: {n}. Change them only if that device f
 updates = "Windows Update offers optional updates or drivers: {n}. Look at whether any is for a device that fails."
 startup = "Programs that start with Windows: {n}. Turn off the ones that are not needed."
 temporary = "There are at least {n} GB of temporary files. They can be cleaned in Settings, Storage."
+space = "Besides the temporary files, {n} GB can be recovered without losing anything: caches, thumbnails and downloads of updates."
+maker = "Programs that the PC maker installed: {n}. Uninstall the ones that nobody uses."
 
 [kernel_graphics]
 title = "The graphics stopped answering more than once"
@@ -967,3 +978,122 @@ Do not run disk repairs or defragment it: the effort can finish it off.
 On a desktop PC, turn it off and check the cable of the disk.
 Confirm it with the official tool of the disk maker, and replace the disk."""
 command = "To see which disk it is, by its number, run:"
+
+
+[installed_antivirus]
+title = "There is more than one antivirus"
+why = "Two antivirus programs check the same files at the same time. The PC becomes slow, and programs may fail."
+steps = """
+Look below at which ones are installed, and ask which one is paid for or in use.
+Uninstall the others in Programs and Features. Keep only one.
+Restart the PC, and check in Windows Security that the one that stays is active.
+If one of them does not uninstall, use the removal tool on the page of its maker."""
+command = "To see the installed programs, run:"
+
+
+[installed_optimizers]
+title = "There is a program that promises to speed up the PC"
+why = "These programs change Windows, its registry or its drivers by themselves. They rarely help, and they can cause failures."
+steps = """
+Look below at which one it is, and ask if someone installed it on purpose.
+Uninstall it in Programs and Features, if nobody needs it.
+Restart the PC and scan again."""
+command = "To see the installed programs, run:"
+
+
+[recent]
+title = "Something was installed just before the failures began"
+why = "It may be a coincidence, but a new program or a new version is a common reason for new failures."
+steps = """
+Look below at which programs they are, and ask if the failures began after one of them.
+Update that program, or uninstall it if it is not needed. Try only one at a time.
+Use the PC as usual for a few days and scan again."""
+command = "To see the installed programs with their dates, run:"
+
+
+[setting_safe_mode]
+title = "Windows is in safe mode"
+why = "In safe mode Windows starts without most drivers and services, so the sound, the network or some programs may not work."
+steps = """
+Save your work and restart the PC. Safe mode usually ends there.
+If it comes back to safe mode, open System Configuration and look at the Boot page.
+Clear the Safe boot box, accept and restart."""
+command = "To open System Configuration, run:"
+seen = "Windows started in safe mode"
+
+
+[setting_boot_limits]
+title = "Windows starts with limits on the processor or the memory"
+why = "Someone limited how many processors or how much memory Windows can use. The PC works with less than it has."
+steps = """
+Open System Configuration, go to the Boot page and open Advanced options.
+Clear the boxes Number of processors and Maximum memory.
+Accept and restart the PC. Then scan again."""
+command = "To open System Configuration, run:"
+seen = "Windows started with a limit on the processors or the memory"
+
+
+[setting_no_page_file]
+title = "Windows has no page file"
+why = "Without it, programs close or fail when the memory fills up, and Windows cannot save the data of a blue screen."
+steps = """
+Open Performance Options, go to Advanced and, in Virtual memory, press Change.
+Turn on Automatically manage paging file size for all drives.
+Accept and restart the PC."""
+command = "To open Performance Options, run:"
+seen = "The page file is turned off"
+
+
+[setting_slow_processor]
+title = "The power plan limits the processor"
+why = "The plan does not let the processor reach its full speed, even when the PC is plugged in."
+steps = """
+Ask if someone did it on purpose, for example because of the heat or the noise.
+In Power Options, open the advanced settings of the plan and look at Processor power management.
+Set Maximum processor state to 100 % and scan again. If the PC gets too hot, clean its fans first."""
+command = "To open Power Options, run:"
+seen = "The maximum state of the processor is below 100 %"
+
+
+[setting_proxy]
+title = "Internet goes through a proxy"
+why = "If that proxy does not answer, no page opens even if the connection works. A virus or an old VPN can also leave one."
+steps = """
+Ask if the PC belongs to a company or uses a VPN or a filter. In that case it may be correct.
+Look at which address the proxy has. If nobody knows it, turn off Use a proxy server.
+Open a page to test it. If the proxy comes back by itself, scan the PC with the antivirus."""
+command = "To open the proxy settings, run:"
+seen = "A proxy is turned on by hand"
+
+
+[setting_hosts]
+title = "Addresses that Windows needs are blocked"
+why = "The hosts file sends these addresses to another place. Windows may not update, or may say that there is no internet."
+steps = """
+Open the hosts file and look for lines with addresses of Microsoft or Windows Update.
+Ask if someone added them on purpose. Some programs that block advertising do it.
+Make a copy of the file. Then, as administrator, delete only those lines and save."""
+command = "To see the file, run:"
+seen = "The hosts file changes addresses that Windows needs"
+
+
+[setting_no_updates]
+title = "The automatic updates are turned off"
+why = "A policy does not let Windows update by itself, so it is left without security fixes."
+steps = """
+Ask if a company manages the PC. In that case the policy may be correct.
+If nobody manages it, look for the program or the person that turned off the updates.
+Meanwhile, look for updates by hand in Settings, Windows Update."""
+command = "To see the policy, run:"
+seen = "A policy turns off the automatic updates"
+
+
+[setting_no_clock]
+title = "The clock is not set by itself"
+why = "With a wrong date or time, secure pages do not open and some programs do not sign in."
+steps = """
+Check that the date, the time and the time zone are right.
+In Date and Time, open Internet Time and turn on the synchronization.
+If the clock is late again after turning off the PC, the battery of the motherboard may be used up."""
+command = "To open Date and Time, run:"
+seen = "The synchronization of the clock is turned off"

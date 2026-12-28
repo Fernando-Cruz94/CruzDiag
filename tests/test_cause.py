@@ -103,9 +103,12 @@ def test_the_pc_without_problems_has_no_main_one():
     assert cause.find(pc(total=5, memory="critical")).key == "memory"
 
 
+SEVERAL = {"installed", "windows_settings"}  # Each one finds several problems.
+
+
 def test_every_check_of_the_pc_that_can_fail_has_a_cause():
     names = {step.name for name in ("slow_pc", "low_disk") for step in scan.PLANS[name]}
-    assert names - {"disk_type", "startup", "temporary"} <= cause.COMMANDS.keys()
+    assert names - {"disk_type", "startup", "temporary", "space", *SEVERAL} <= cause.COMMANDS.keys()
 
 
 def test_every_symptom_of_the_terminal_has_its_advice():

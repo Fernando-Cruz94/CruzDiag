@@ -4,6 +4,7 @@ It reads one public page of GitHub and sends nothing about the PC. It never down
 the technician opens the page and decides.
 """
 
+import http.client
 import json
 import re
 import urllib.error
@@ -36,7 +37,7 @@ def look() -> tuple[str, str]:
     except urllib.error.HTTPError as error:
         # GitHub answers 404 while there is nothing published.
         answer = ("none" if error.code == 404 else "failed", "")
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
         answer = ("failed", "")
     log.info("newer version: %s", answer[0])
     return answer

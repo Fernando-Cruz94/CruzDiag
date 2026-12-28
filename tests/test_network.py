@@ -271,7 +271,7 @@ def scan_with(monkeypatch, pings, connects=False, found=True, page="ok"):
     monkeypatch.setattr(network, "resolves", lambda name: found)
     monkeypatch.setattr(network, "open_plain_page", lambda: page)
     monkeypatch.setattr(network, "open_secure_page", lambda: page)
-    session = scan.ScanSession("no_internet")
+    session = scan.ScanSession("no_internet", network.STEPS)
     session.wait()
     return session.result
 

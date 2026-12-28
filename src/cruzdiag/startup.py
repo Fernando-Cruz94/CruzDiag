@@ -41,13 +41,13 @@ def names() -> list[str]:
             if windows.values(USER, rf"{STORE}\{package}\{task}").get("State") in STORE_ON:
                 # "Maker.Program_code": only the program says something to a person.
                 found.add(package.split("_")[0].split(".", 1)[-1])
-    return sorted({name.strip() for name in found}, key=str.casefold)
+    return sorted({name.strip() for name in found} - {""}, key=str.casefold)
 
 
 def _turned_on(root: int, approved: str, programs: list[str]) -> set[str]:
     """Task Manager writes an odd first byte for what it turns off. No entry means on."""
     marks = windows.values(root, rf"{VERSION}\Explorer\StartupApproved\{approved}")
-    marks = {name.casefold(): mark for name, mark in marks.items()}
+    marks = {name.casefold(): mark for name, mark in marks.items() if isinstance(mark, bytes)}
     return {name for name in programs if not (marks.get(name.casefold()) or b"\0")[0] % 2}
 
 

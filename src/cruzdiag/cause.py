@@ -9,7 +9,7 @@ It only reads the results of a scan. The commands are shown to be copied and nev
 
 from dataclasses import dataclass, field, replace
 
-from cruzdiag import events, kernel
+from cruzdiag import events, kernel, tuning
 from cruzdiag.model import Check
 from cruzdiag.network import STEPS
 from cruzdiag.scan import ScanResult
@@ -75,6 +75,19 @@ COMMANDS = {
     "audio": "services.msc",
     "audio_output": "mmsys.cpl",
     "audio_volume": "start ms-settings:sound",
+    "installed_antivirus": "appwiz.cpl",
+    "installed_optimizers": "appwiz.cpl",
+    "recent": "appwiz.cpl",
+    "setting_safe_mode": "msconfig",
+    "setting_boot_limits": "msconfig",
+    "setting_no_page_file": "SystemPropertiesPerformance",
+    "setting_slow_processor": "powercfg.cpl",
+    "setting_proxy": "start ms-settings:network-proxy",
+    "setting_hosts": r"notepad %SystemRoot%\System32\drivers\etc\hosts",
+    "setting_no_updates": (
+        r'reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"'
+    ),
+    "setting_no_clock": "timedate.cpl",
 }
 
 
@@ -87,11 +100,14 @@ CONFIRMED = {
     *("windows_disk", "other_disks", "audio", "audio_output", "audio_volume"),
     *("graphics", "drivers", "battery", "power_plan"),
     *("component_store", "component_store_broken", "system_files", "disk_read"),
+    *("setting_safe_mode", "setting_boot_limits", "setting_no_page_file"),
 }
 # One reading, or something that also happens on a healthy PC.
 TO_WATCH = {
     *("router_warning", "internet_ip_warning", "dns_warning", "web_warning", "events_slow"),
     *("events_off", "kernel_graphics", "processor", "committed", "stability"),
+    *("installed_optimizers", "recent", "setting_slow_processor", "setting_proxy"),
+    *("setting_hosts", "setting_no_updates", "setting_no_clock"),
 }
 REPEATED = 3  # From here on, something to watch is probable, and something probable, confirmed.
 SERIOUS = ("disk_health", "events_disk", "disk_read", "events_hardware")
@@ -100,6 +116,17 @@ MAY_COME = (
     *("events_blue", "events_slow", "events_off", "closings", "kernel_graphics", "stability"),
     *("component_store", "component_store_broken", "system_files", "file_system"),
 )
+
+
+# Checks that never find a problem, and say more about one that is there.
+SUPPORT = {"windows_disk": ("temporary", "space")}
+# A setting that may be behind a failure of the network.
+BEHIND = {
+    "web_critical": ("setting_proxy", "setting_hosts"),
+    "web_warning": ("setting_proxy", "setting_hosts"),
+    "sign_in": ("setting_proxy",),
+    "certificate": ("setting_no_clock",),
+}
 
 
 @dataclass(frozen=True)
@@ -156,7 +183,11 @@ def causes(result: ScanResult, when: Dates | None = None) -> list[Cause]:
     ]
     serious = next((root.key for root in rated if root.key in SERIOUS), "")
     pc = [replace(root, related=serious) if root.key in MAY_COME else root for root in rated]
-    network = _network(result, [c for c in result.checks if c.name in LAYERS])
+    network = [
+        replace(root, related=next((key for key in BEHIND.get(root.key, ()) if key in found), ""))
+        for root in _network(result, [c for c in result.checks if c.name in LAYERS])
+    ]
+    pc = [replace(root, evidence=(*root.evidence, *_support(root.key, result))) for root in pc]
     # Something to watch never goes before a problem that is there for sure. A part that is failing
     # goes first even if it was the last to be checked, because its data is at risk.
     return sorted(
@@ -167,6 +198,14 @@ def causes(result: ScanResult, when: Dates | None = None) -> list[Cause]:
             root.key not in SERIOUS,
         ),
     )
+
+
+def _support(key: str, result: ScanResult) -> list[Evidence]:
+    return [
+        Evidence(check.name, f"data.{check.data}", check.values)
+        for check in result.checks
+        if check.name in SUPPORT.get(key, ()) and check.status == "ok"
+    ]
 
 
 def _command(key: str, check: Check) -> str:
@@ -197,6 +236,12 @@ def _problems(check: Check, when: Dates) -> list[tuple[str, str, Evidence, int]]
             for kind, key in keys.items()
             if values[kind] >= (kernel.REPEATED if kind == "graphics" else 1)
         ]
+    if check.name == "windows_settings":
+        keys = [f"setting_{name}" for name in tuning.SETTINGS if values[name]]
+        return [(key, check.status, Evidence(check.name, f"{key}.seen"), 1) for key in keys]
+    if check.name == "installed":
+        wrong = {"antivirus": values["antivirus"] > 1, "optimizers": values["optimizers"] > 0}
+        return [(f"installed_{name}", check.status, seen, 1) for name, bad in wrong.items() if bad]
     if check.name == "dumps":
         return [("events_blue", check.status, seen, values["n"])]
     if check.name == "connection":

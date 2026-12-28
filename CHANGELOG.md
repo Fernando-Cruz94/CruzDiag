@@ -2,6 +2,25 @@
 
 ## Sin publicar
 
+## 0.11.0 · 27 dic 2026
+
+Diagnostica mejor. Sigue siendo de solo lectura.
+
+- **Qué más ocupa espacio:** Papelera, cachés de navegadores y de la gráfica, miniaturas, volcados, restos de Windows Update, Windows anterior e hibernación. Separa lo que se puede recuperar, lo que haría perder algo y lo que no se debe tocar. Solo mide tamaños.
+- **Programas que estorban:** más de un antivirus (confirmado con Seguridad de Windows), optimizadores y programas del fabricante. El informe lleva solo números; los nombres salen en la pantalla del Técnico.
+- **Instalado justo antes de los fallos:** en modo Completo, y siempre como algo "A vigilar".
+- **Ajustes que causan problemas:** modo seguro, límites al arrancar, archivo de paginación, límite del procesador, proxy, archivo hosts, actualizaciones y reloj.
+- **"Se queda sin espacio"** dice ahora qué lo ocupa, y un fallo de la web dice si puede venir de un proxy o de otro ajuste.
+- **Los informes de la 0.9 y la 0.10** se abren igual. Los de esta versión necesitan un Técnico 0.11.
+- **GitHub publica solo la edición Cliente.**
+- **Seguridad:** una prueba impide que entre en el código un comando que cambie Windows.
+- **Corregido:** la revisión de programas de inicio fallaba si otro programa había escrito mal su marca en Windows, y podía mostrar un nombre vacío.
+- **Corregido:** buscar actualizaciones daba un error interno si GitHub cortaba la respuesta a la mitad.
+- **Privacidad, corregido:** una dirección de red o un correo dentro del nombre de un programa salía en el informe si no se ocultaban los nombres. Ahora se quitan siempre.
+- **Corregido:** el informe y el archivo para la IA fallaban si el nombre del usuario formaba parte de una palabra interna, como `stop`.
+- **Corregido:** el Técnico rechazaba un informe con un nombre de más de 200 letras. Ahora se corta al guardar.
+- **Corregido:** al ocultar los nombres, la versión de un driver o de la BIOS podía tomarse por una dirección y borrarse.
+
 ## 0.10.2 · 27 dic 2026
 
 Mejores informes de fallo y preparación para equipos con Windows 10.

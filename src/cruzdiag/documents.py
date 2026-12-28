@@ -225,12 +225,8 @@ def customer(case: Case, texts: Texts) -> list[Block]:
 
 def assistant(case: Case, texts: Texts) -> list[Block]:
     """For an AI. It has no names, case number or notes, and no commands to run."""
-    clean = {
-        key: [[_clean(v, case.names) for v in row] for row in rows]
-        for key, rows in case.details.items()
-        if key != "when"
-    } | {"when": case.details["when"]}
-    pc = [(texts["identity.model"], _clean(case.who.model, case.names))] if case.who.model else []
+    model = details.scrub(case.who.model, case.names)
+    pc = [(texts["identity.model"], model)] if model else []
     if case.system:
         pc.append((texts["home.system"], case.system))
     asked = heading(case.result.symptom, texts)
@@ -246,12 +242,8 @@ def assistant(case: Case, texts: Texts) -> list[Block]:
         *_conclusion(case, texts),
         *_causes(case, texts, fix=False),
         *_checks(case, texts),
-        *_lists(clean, texts),
+        *_lists(details.clean(case.details, case.names), texts),
     ]
-
-
-def _clean(value: object, names: set[str]) -> object:
-    return details.scrub(value, names) if isinstance(value, str) else value
 
 
 def comparison(found: changes.Changes, texts: Texts) -> list[Block]:

@@ -101,6 +101,13 @@ RESULTS = {
         {"low": 1, "total": 3, "drive": "D", "free": 40, "size": 953, "n": 4},
     ),
     "temporary": ("temporary_gb", "ok", {"n": 14}),
+    "space": (
+        "space_found",
+        "ok",
+        dict(free=12, free_tenth=5, lose=101, lose_tenth=0, keep=33, keep_tenth=9),
+    ),
+    "installed": ("installed_found", "ok", {"antivirus": 1, "optimizers": 0, "maker": 3}),
+    "windows_settings": ("settings_fine", "ok", {"n": 8}),
     "audio": ("audio_running", "ok", {}),
     "audio_output": ("output_headphones", "ok", {"outputs": 12, "microphones": 10}),
     "audio_volume": ("volume_muted", "warning", {"n": 100}),
@@ -625,6 +632,10 @@ def tech_window(folder: Path) -> webview.Window:
         ("Microsoft-Windows-Windows Firewall With Advanced Security (2042)", 1234)
     ]
     tech.firmware.bios = lambda facts: [("An invented BIOS maker with a long name", "F.42 Rev.A")]
+    tech.installed.names = lambda facts: [("An invented optimizer with a long name", "optimizer")]
+    tech.installed.recent = lambda facts: [("An invented program with a long name", 12)]
+    sizes = {"space": {"places": [("old_windows", 103424), ("browsers", 700)]}}
+    tech.details.places = lambda facts, real=tech.details.places: real(sizes)
     tech.startup.programs = lambda facts: [f"Invented program {n}" for n in range(12)]
     compare.ask_servers = ask_servers
     compare.open_sites = lambda sites: dict.fromkeys(sites, "no_name")

@@ -100,6 +100,15 @@ export_help = "Guarda los ajustes en un archivo, para usarlos en otro equipo."
 import_help = "Usa los ajustes de un archivo exportado."
 alone = "Usa --export o --import solo, sin otras opciones. No se cambió nada."
 updates_help = "Pregunta a GitHub si hay una versión más nueva. No descarga nada."
+installed = "Programas que estorban"
+installed_note = "Solo se muestra aquí: los nombres no se guardan en el informe."
+group_antivirus = "Antivirus"
+group_optimizer = "Optimizador"
+group_maker = "Del fabricante del equipo"
+recent = "Instalado justo antes de los fallos"
+recent_note = "Que coincida en el tiempo no demuestra nada. Solo se muestra aquí: no se guarda en el informe."
+days_ago = "Hace (días): {n}"
+space_note = "Solo tamaños: CruzDiag no abrió ni borró ningún archivo."
 
 [home]
 full_name = "Diagnóstico general"
@@ -779,6 +788,8 @@ drivers = "Drivers con más de 5 años: {n}. Cámbialos solo si ese dispositivo 
 updates = "Windows Update ofrece actualizaciones opcionales o drivers: {n}. Mira si alguna es de un dispositivo que falla."
 startup = "Programas que arrancan con Windows: {n}. Desactiva los que no hagan falta."
 temporary = "Hay al menos {n} GB de archivos temporales. Se pueden limpiar en Configuración, Almacenamiento."
+space = "Además de los temporales, se pueden recuperar {n} GB sin perder nada: cachés, miniaturas y descargas de actualizaciones."
+maker = "Programas que instaló el fabricante del equipo: {n}. Desinstala los que nadie use."
 
 [kernel_graphics]
 title = "Los gráficos dejaron de responder más de una vez"
@@ -967,3 +978,122 @@ No ejecutes reparaciones de disco ni lo desfragmentes: el esfuerzo puede termina
 En una PC de escritorio, apágala y revisa el cable del disco.
 Confírmalo con la herramienta oficial del fabricante del disco, y cámbialo."""
 command = "Para ver qué disco es, por su número, ejecuta:"
+
+
+[installed_antivirus]
+title = "Hay más de un antivirus"
+why = "Dos antivirus revisan los mismos archivos a la vez. El equipo se vuelve lento y los programas pueden fallar."
+steps = """
+Mira abajo cuáles están instalados y pregunta cuál se paga o se usa.
+Desinstala los demás en Programas y características. Deja solo uno.
+Reinicia el equipo y comprueba en Seguridad de Windows que el que queda está activo.
+Si alguno no se desinstala, usa la herramienta de eliminación de la página de su fabricante."""
+command = "Para ver los programas instalados, ejecuta:"
+
+
+[installed_optimizers]
+title = "Hay un programa que promete acelerar el equipo"
+why = "Estos programas cambian Windows, su registro o sus drivers por su cuenta. Rara vez ayudan y pueden causar fallos."
+steps = """
+Mira abajo cuál es y pregunta si alguien lo instaló a propósito.
+Desinstálalo en Programas y características, si nadie lo necesita.
+Reinicia el equipo y escanea otra vez."""
+command = "Para ver los programas instalados, ejecuta:"
+
+
+[recent]
+title = "Se instaló algo justo antes de que empezaran los fallos"
+why = "Puede ser una coincidencia, pero un programa nuevo o una versión nueva es una razón común de fallos nuevos."
+steps = """
+Mira abajo qué programas son y pregunta si los fallos empezaron después de alguno.
+Actualiza ese programa, o desinstálalo si no hace falta. Prueba solo uno cada vez.
+Usa el equipo como siempre unos días y escanea otra vez."""
+command = "Para ver los programas instalados con su fecha, ejecuta:"
+
+
+[setting_safe_mode]
+title = "Windows está en modo seguro"
+why = "En modo seguro Windows arranca sin la mayoría de drivers y servicios, así que el sonido, la red o algunos programas pueden no funcionar."
+steps = """
+Guarda tu trabajo y reinicia el equipo. El modo seguro suele terminar ahí.
+Si vuelve al modo seguro, abre Configuración del sistema y mira la página Arranque.
+Desmarca la casilla Arranque a prueba de errores, acepta y reinicia."""
+command = "Para abrir Configuración del sistema, ejecuta:"
+seen = "Windows arrancó en modo seguro"
+
+
+[setting_boot_limits]
+title = "Windows arranca con límites de procesador o de memoria"
+why = "Alguien limitó cuántos procesadores o cuánta memoria puede usar Windows. El equipo trabaja con menos de lo que tiene."
+steps = """
+Abre Configuración del sistema, ve a la página Arranque y abre Opciones avanzadas.
+Desmarca las casillas Número de procesadores y Cantidad máxima de memoria.
+Acepta y reinicia el equipo. Después escanea otra vez."""
+command = "Para abrir Configuración del sistema, ejecuta:"
+seen = "Windows arrancó con un límite de procesadores o de memoria"
+
+
+[setting_no_page_file]
+title = "Windows no tiene archivo de paginación"
+why = "Sin él, los programas se cierran o fallan cuando la memoria se llena, y Windows no puede guardar los datos de una pantalla azul."
+steps = """
+Abre Opciones de rendimiento, ve a Opciones avanzadas y, en Memoria virtual, pulsa Cambiar.
+Activa Administrar automáticamente el tamaño del archivo de paginación para todas las unidades.
+Acepta y reinicia el equipo."""
+command = "Para abrir Opciones de rendimiento, ejecuta:"
+seen = "El archivo de paginación está desactivado"
+
+
+[setting_slow_processor]
+title = "El plan de energía limita el procesador"
+why = "El plan no deja que el procesador llegue a su velocidad máxima, ni con el equipo enchufado."
+steps = """
+Pregunta si alguien lo hizo a propósito, por ejemplo por el calor o el ruido.
+En Opciones de energía, abre la configuración avanzada del plan y mira Administración de energía del procesador.
+Pon Estado máximo del procesador en 100 % y escanea otra vez. Si el equipo se calienta mucho, limpia antes sus ventiladores."""
+command = "Para abrir Opciones de energía, ejecuta:"
+seen = "El estado máximo del procesador está por debajo del 100 %"
+
+
+[setting_proxy]
+title = "Internet pasa por un proxy"
+why = "Si ese proxy no responde, no abre ninguna página aunque la conexión funcione. Un virus o una VPN antigua también pueden dejar uno."
+steps = """
+Pregunta si el equipo es de una empresa o usa una VPN o un filtro. En ese caso puede ser correcto.
+Mira qué dirección tiene el proxy. Si nadie la conoce, desactiva Usar un servidor proxy.
+Abre una página para probar. Si el proxy vuelve solo, analiza el equipo con el antivirus."""
+command = "Para abrir los ajustes del proxy, ejecuta:"
+seen = "Hay un proxy activado a mano"
+
+
+[setting_hosts]
+title = "Hay direcciones que Windows necesita bloqueadas"
+why = "El archivo hosts envía estas direcciones a otro lugar. Windows puede no actualizarse o decir que no hay internet."
+steps = """
+Abre el archivo hosts y busca líneas con direcciones de Microsoft o de Windows Update.
+Pregunta si alguien las agregó a propósito. Algunos programas que bloquean publicidad lo hacen.
+Haz una copia del archivo. Después, como administrador, borra solo esas líneas y guarda."""
+command = "Para ver el archivo, ejecuta:"
+seen = "El archivo hosts cambia direcciones que Windows necesita"
+
+
+[setting_no_updates]
+title = "Las actualizaciones automáticas están desactivadas"
+why = "Una directiva no deja que Windows se actualice solo, así que se queda sin arreglos de seguridad."
+steps = """
+Pregunta si una empresa administra el equipo. En ese caso la directiva puede ser correcta.
+Si nadie lo administra, busca el programa o la persona que desactivó las actualizaciones.
+Mientras tanto, busca actualizaciones a mano en Configuración, Windows Update."""
+command = "Para ver la directiva, ejecuta:"
+seen = "Una directiva desactiva las actualizaciones automáticas"
+
+
+[setting_no_clock]
+title = "El reloj no se ajusta solo"
+why = "Con una fecha o una hora equivocada, las páginas seguras no abren y algunos programas no inician sesión."
+steps = """
+Comprueba que la fecha, la hora y la zona horaria son correctas.
+En Fecha y hora, abre Hora de Internet y activa la sincronización.
+Si el reloj se atrasa otra vez después de apagar el equipo, puede estar gastada la pila de la placa."""
+command = "Para abrir Fecha y hora, ejecuta:"
+seen = "La sincronización del reloj está desactivada"

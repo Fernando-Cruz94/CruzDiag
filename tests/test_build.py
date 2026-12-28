@@ -23,9 +23,12 @@ MODULES = {
     "firmware",
     "full",
     "health",
+    "installed",
     "kernel",
     "security",
     "services",
+    "space",
+    "tuning",
     "updates",
     "app",
     "audio",
@@ -197,6 +200,12 @@ def test_the_sums_are_the_ones_of_the_files(tmp_path):
     assert build["PROGRAMS"] == NAMES
     for name in NAMES.values():
         (tmp_path / name).write_bytes(name.encode())
-    lines = build["write_sums"](tmp_path).read_text("ascii").splitlines()
     expected = [f"{hashlib.sha256(n.encode()).hexdigest()}  {n}" for n in NAMES.values()]
-    assert lines == expected
+    for editions in ([*NAMES], ["client"]):
+        lines = build["write_sums"](tmp_path, editions).read_text("ascii").splitlines()
+        assert lines == expected[: len(editions)]
+
+
+def test_only_the_client_is_published():
+    text = (ROOT / ".github" / "workflows" / "release.yml").read_text("utf-8")
+    assert "exe/build.py client\n" in text and "Tech" not in text

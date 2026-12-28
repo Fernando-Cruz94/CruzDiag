@@ -14,7 +14,7 @@ from cruzdiag.scan import ScanResult
 BATTERY_TIRED = 80  # Percent of its first capacity.
 GRAPHICS_OLD = 24  # Months.
 MANY_STARTUP = 10
-MUCH_TEMPORARY = 5  # GB.
+MUCH_TEMPORARY = 5  # GB. Also of what can be recovered without losing anything.
 
 
 @dataclass(frozen=True)
@@ -111,6 +111,10 @@ def care(result: ScanResult) -> list[tuple[str, dict]]:
     clean = next((c for c in result.checks if c.data == "temporary_gb"), None)
     if clean and clean.values["n"] >= MUCH_TEMPORARY:
         found.append(("temporary", {"n": clean.values["n"]}))
+    if at_least("space", "free", MUCH_TEMPORARY):
+        found.append(("space", {"n": values["space"]["free"]}))
+    if at_least("installed", "maker", 1):
+        found.append(("maker", {"n": values["installed"]["maker"]}))
     return found
 
 
