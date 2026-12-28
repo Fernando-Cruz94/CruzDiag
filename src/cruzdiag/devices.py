@@ -59,4 +59,4 @@ def problems(facts: dict) -> list[tuple[str, int, str]]:
     return windows.known(facts, "devices", "devices")[:TOP]
 
 
-STEP = Step("devices", check_devices, seconds=1.5, limit=25, level="advanced")
+STEP = Step("devices", check_devices, seconds=1.5, limit=windows.LIMIT, level="advanced")

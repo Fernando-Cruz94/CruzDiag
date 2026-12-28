@@ -50,3 +50,16 @@ def test_a_corrected_result_is_written(lines):
 def test_a_cancelled_scan_says_so(lines):
     slow = Step("adapter", lambda context: context.cancel.wait(5), 1, 10)
     assert lines(slow, cancel=True)[-1].startswith("scan cancelled: 0 of 1 checks")
+
+
+def test_the_time_left_grows_in_a_slow_pc():
+    steps = tuple(Step(name, lambda context: None, 2, 9) for name in ("memory", "startup", "web"))
+    session = scan.ScanSession("no_internet", ())
+    session.wait()
+    session.steps = steps
+    session._start, session._step_start = 0, 6  # The first one usually takes 2 s and took 6.
+    assert session._seconds_left(1, 0) == 12
+    session._step_start = 1
+    assert session._seconds_left(1, 0) == 4  # A fast PC does not promise less than usual.
+    session._step_start = 9000
+    assert session._seconds_left(1, 0) == 4 * scan.SLOWEST

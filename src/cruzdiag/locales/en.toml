@@ -364,12 +364,22 @@ save = "Save"
 copy = "Copy"
 copied = "Copied."
 not_written = "The crash report could not be written: {reason}. CruzDiag will not try again until you open it again."
+screen = "Screen"
+trace = "Path of the error"
+log = "End of the log"
+all = "Failure reports"
+all_lead = "Errors of CruzDiag on this PC. Copy or save all of them and give them to whoever fixes the program."
+none = "CruzDiag has not written any error on this PC."
+copy_all = "Copy all"
+save_all = "Save all in one file"
+closed = "CruzDiag closed by itself last time. The report is in Settings, in Failure reports."
 
 [where]
 scan = "During the scan"
 window = "The CruzDiag window"
 start = "Opening CruzDiag"
 terminal = "The terminal"
+background = "In the background"
 
 [cause]
 unexpected = "Unexpected error"
@@ -382,6 +392,8 @@ memory = "The PC ran out of memory"
 memory_do = "Close some programs and try again."
 disk_full = "The disk is full"
 disk_full_do = "Free some space and try again."
+closed = "CruzDiag closed by itself"
+closed_do = "It ended without closing its window. Windows, the antivirus or a person may have ended it."
 
 [details]
 title = "What Windows wrote down"

@@ -46,4 +46,4 @@ Los ajustes, el registro y los informes de fallo se guardan en la carpeta del us
 ## Límites
 
 - No está firmado. Windows (SmartScreen) o un antivirus pueden avisar al abrirlo en otro equipo.
-- Solo funciona en Windows de 64 bits. Se ha probado en un equipo con Windows 11.
+- Solo funciona en Windows 10 u 11 de 64 bits. Se ha probado en un equipo con Windows 11; en Windows 10, todavía no.

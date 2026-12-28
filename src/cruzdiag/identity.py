@@ -90,7 +90,7 @@ def user_name() -> str:
     session, user = -1, 5  # WTS_CURRENT_SESSION, WTSUserName.
     text, size = wintypes.LPWSTR(), wintypes.DWORD()
     try:
-        library = ctypes.WinDLL("wtsapi32")
+        library = windows.library("wtsapi32.dll")
         ask = library.WTSQuerySessionInformationW
         ask.argtypes = (
             wintypes.HANDLE,

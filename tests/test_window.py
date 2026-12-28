@@ -24,6 +24,7 @@ SCREENS = {
         "done_hidden",
         "email",
         "fallback",
+        "faults",
         "choose_full",
         "permission",
         "declined",
@@ -92,7 +93,9 @@ SCREENS = {
         "corrected",
         "ask_reset",
         "reset",
+        "faults",
         "failure",
+        "stray",
     },
 }
 
@@ -464,3 +467,23 @@ def test_technician_deep_mode_says_how_long_it_takes_and_how_it_goes(walk):
         assert texts["check.disk_read"] in view["text"]
     for view in views(walk, "scanning"):
         assert "50 %" in view["text"]
+
+
+@pytest.mark.parametrize("page", ("client.html", "tech.html"))
+def test_the_window_cannot_load_anything_from_outside(page):
+    html = Path(app.__file__).with_name("ui").joinpath(page).read_text("utf-8")
+    policy = re.search(r'Content-Security-Policy" content="([^"]+)"', html)[1]
+    assert "default-src 'none'" in policy and "http" not in policy and "unsafe-eval" not in policy
+    assert "'unsafe-inline'" not in re.search(r"script-src[^;]*", policy)[0]
+
+
+def test_an_older_webview2_still_shows_what_is_chosen():
+    """Windows 10 may have one that does not know :has() or color-mix()."""
+    folder = Path(app.__file__).with_name("ui")
+    css = (folder / "tech.css").read_text("utf-8")
+    hidden = [line for line in css.splitlines() if "opacity: 0;" in line and "input" in line]
+    assert hidden and all(line.startswith("@supports selector(:has(*))") for line in hidden)
+    for line in css.splitlines():
+        for name in re.findall(r"(background|border): [^;]*color-mix", line):
+            assert len(re.findall(rf"[ {{]{name}: ", line)) == 2, line
+    assert all("Segoe MDL2 Assets" in p.read_text("utf-8") for p in [folder / "tokens.css"])

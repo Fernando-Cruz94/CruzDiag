@@ -67,4 +67,4 @@ def check_disk_health(context: Context) -> Check:
     return Check("disk_health", "disks_healthy", "ok", {"n": found["known"]})
 
 
-STEP = Step("disk_health", check_disk_health, seconds=3, limit=25, level="advanced")
+STEP = Step("disk_health", check_disk_health, seconds=3, limit=windows.LIMIT, level="advanced")

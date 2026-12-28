@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
 from cruzdiag import __version__, audio, closings, disk, network, performance, temporary
-from cruzdiag.crash import Problem, log, system
+from cruzdiag.crash import Problem, doing, log, system
 from cruzdiag.model import MODES, Check, Context, Limits, Part, Skipped, Step
 
 # Every check of the Basic level once. The network goes last: when one of its layers fails, the
@@ -39,6 +39,7 @@ PLANS: dict[str, Sequence[Step]] = {
     "not_sure": EVERY,
 }
 KNOWN_PART = 0.05  # Before this, the pace of a check says little.
+SLOWEST = 10  # Times slower than usual, at most: one stuck check must not say hours.
 NETWORK = {step.name for step in network.STEPS}
 
 
@@ -157,7 +158,7 @@ class ScanSession:
         names = tuple(step.name for step in self.steps)
         self.result = ScanResult(symptom, len(names), mode=mode, steps=names)
         self.events: list[Event] = []
-        self._step_start = time.monotonic()
+        self._start = self._step_start = time.monotonic()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
@@ -194,7 +195,9 @@ class ScanSession:
                 log.info("check %s", _brief(checks[-1]))
                 continue
             start = self._step_start = time.monotonic()
+            doing(step.name)
             check = self._do(step)
+            doing("")
             self._context.part = Part()
             if check is None:
                 log.info("check %s: cancelled in %.1f s", step.name, time.monotonic() - start)
@@ -248,10 +251,18 @@ class ScanSession:
 
     def _seconds_left(self, done: int, part: float) -> int:
         current, *others = self.steps[done:]
-        left = current.seconds
+        pace = self._pace(done)
+        left = current.seconds * pace
         if part >= KNOWN_PART:  # Its own pace is better than the usual time.
             left = (time.monotonic() - self._step_start) * (1 - part) / part
-        return max(1, round(left + sum(step.seconds for step in others)))
+        return max(1, round(left + pace * sum(step.seconds for step in others)))
+
+    def _pace(self, done: int) -> float:
+        """How much slower than usual this PC is, by the checks that it already finished."""
+        usual = sum(step.seconds for step in self.steps[:done])
+        if usual < 1:  # Too little to know.
+            return 1
+        return min(SLOWEST, max(1, (self._step_start - self._start) / usual))
 
     def cancel(self) -> None:
         self._context.cancel.set()

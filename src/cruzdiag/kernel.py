@@ -162,6 +162,13 @@ def check_dumps(context: Context) -> Check:
 
 
 STEPS = (
-    Step("kernel_reports", check_reports, seconds=1, limit=25, level="advanced", mode="full"),
+    Step(
+        "kernel_reports",
+        check_reports,
+        seconds=1,
+        limit=windows.LIMIT,
+        level="advanced",
+        mode="full",
+    ),
     Step("dumps", check_dumps, seconds=0.1, limit=10, level="advanced", mode="full"),
 )

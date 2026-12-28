@@ -1,6 +1,9 @@
 import json
 import logging
 import os
+import subprocess
+import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -38,12 +41,11 @@ def test_same_error_is_one_file_with_a_counter(crashes):
     assert data["first"] == problems[0].first and data["last"] == problems[2].last
 
 
-def test_other_check_type_or_version_is_another_file(crashes, monkeypatch):
+def test_other_check_type_or_version_is_another_file(crashes):
     crashes.record(ValueError(), "dns")
     crashes.record(ValueError(), "web")
     crashes.record(KeyError(), "dns")
-    monkeypatch.setattr(crash, "__version__", "9.9.9")
-    crashes.record(ValueError(), "dns")
+    crashes.add("ValueError", "dns", "", version="9.9.9")
     assert len(files(crashes)) == 4
 
 
@@ -77,7 +79,7 @@ def test_user_folder_is_hidden_in_paths():
 def test_write_failure_is_tried_only_once(crashes, monkeypatch):
     tries = []
 
-    def no_space(problem):
+    def no_space(problem, again):
         tries.append(problem)
         raise OSError(28, "No space left on device")
 
@@ -288,3 +290,123 @@ def test_log_rotates_and_stops_on_write_error(tmp_path, monkeypatch):
             handler.close()
         crash.log.setLevel(previous[0])
         crash.log.propagate = previous[1]
+
+
+def test_two_errors_of_one_screen_do_not_share_a_report(api):
+    api.boot()
+    api.window_failed("TypeError", "a", "client.js:10", ["common.js:5 guard", "client.js:10"], "x")
+    api.window_failed("TypeError", "b", "common.js:99")
+    assert len(files(api._crashes)) == 2
+    first = next(p for p in api.crash_reports() if p["place"] == "client.js:10")
+    assert first["trace"] == ["common.js:5 guard", "client.js:10"] and first["screen"] == "x"
+    text = api.problem_text(True)
+    assert "common.js:99" in text and "  common.js:5 guard\n  client.js:10" in text
+
+
+def test_the_trace_follows_the_error_and_has_only_names_of_code(crashes):
+    def inner():
+        try:
+            {}["C:\\Users\\sample.user"]
+        except KeyError as error:
+            raise ValueError("late") from error
+
+    try:
+        inner()
+    except ValueError as error:
+        problem = crashes.record(error, "dns")
+    assert [line.split()[1] for line in problem.trace] == [
+        *("inner", "test_the_trace_follows_the_error_and_has_only_names_of_code", "inner")
+    ]
+    assert all(crash.CODE_LINE.fullmatch(line) for line in problem.trace)
+    assert "sample.user" not in str(problem.trace) and "\\" not in str(problem.trace)
+    invented = ["C:\\Users\\ana\\x.py:3 run", "https://a.test/x.js:3", 7, "ok.py:3 run"]
+    assert crash.clean_trace(invented) == ["ok.py:3 run"]
+
+
+def test_a_python_error_of_the_window_says_the_screen_and_counts_once(api):
+    api.boot()
+    with pytest.raises(RuntimeError):
+        api.result()
+    api.window_failed("Error", "x", "", [], "results")
+    (saved,) = api.crash_reports()
+    assert (saved["screen"], saved["count"]) == ("results", 1) and saved["trace"]
+
+
+def test_an_error_in_a_thread_of_its_own_is_reported(crashes, monkeypatch):
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
+    crash.watch_threads(crashes)
+    thread = threading.Thread(target=lambda: 1 / 0)
+    thread.start()
+    thread.join()
+    (problem,) = crashes.all()
+    assert (problem.kind, problem.step) == ("ZeroDivisionError", "background")
+
+
+def test_damaged_or_changed_reports_never_break_the_list(crashes):
+    good = crashes.record(ValueError("x"), "dns")
+    path = crashes.folder / files(crashes)[0]
+    data = json.loads(path.read_text("utf-8"))
+    old = {k: v for k, v in data.items() if k not in ("trace", "screen")}  # From before 0.10.2.
+    changes = ({"count": "1"}, {"kind": 5}, {"first": "never"}, {"trace": "x"}, {"cause": "z"})
+    texts = ["", "[]", "{", json.dumps(old), *(json.dumps(data | change) for change in changes)]
+    for n, text in enumerate(texts):
+        (crashes.folder / f"crash-{n:08X}.json").write_text(text, "utf-8")
+    found = crashes.all()
+    assert len(found) == 3 and {p.code for p in found} == {good.code}
+    assert {p.cause for p in found} == {"unexpected"}
+    # A check of the technician has no text in the client edition.
+    good.step = "tpm_of_tech"
+    assert "tpm_of_tech" in crash.as_text([good], i18n.load("en"))
+
+
+@pytest.fixture
+def after(tmp_path):
+    """Runs ``code`` in another CruzDiag, which has a window open, and looks at what is left."""
+
+    def run(code):
+        start = "import os, sys; from pathlib import Path; from cruzdiag import crash\n"
+        start += "s = crash.Session(Path(sys.argv[1])); crash.doing('startup')\n"
+        script = tmp_path / "other.py"
+        script.write_text(start + code, "utf-8")
+        subprocess.run([sys.executable, str(script), str(tmp_path)], timeout=60)
+        crashes = crash.CrashLog(tmp_path)
+        return crash.find_closed(crashes), crashes.all()
+
+    return run
+
+
+def test_a_window_that_ends_by_itself_is_reported_the_next_time(after):
+    count, (problem,) = after("os._exit(3)")
+    assert count == 1
+    assert (problem.kind, problem.step, problem.cause) == ("AbruptClose", "startup", "closed")
+
+
+def test_a_fatal_error_says_where_the_code_was(after):
+    count, (problem,) = after(
+        "import faulthandler\ndef inner():\n    faulthandler._read_null()\ninner()"
+    )
+    assert count == 1 and "access violation" in problem.message
+    assert problem.trace == ["other.py:6 <module>", "other.py:5 inner"]
+
+
+def test_a_window_that_closes_well_leaves_nothing(after):
+    assert after("s.end(); os._exit(0)") == (0, [])
+
+
+def test_an_open_window_is_not_taken_for_a_closed_one(crashes):
+    session = crash.Session(crashes.folder.parent)
+    try:
+        assert crash.find_closed(crashes) == 0 and session.path.exists()
+    finally:
+        session.end()
+    assert not session.path.exists() and crash.find_closed(crashes) == 0
+
+
+def test_the_file_with_everything_has_the_end_of_the_log(api):
+    logs = api._crashes.folder.parent / "logs"
+    logs.mkdir(parents=True)
+    (logs / "cruzdiag.log").write_text("scan started\nfrom 192.0.2.44\n", "utf-8")
+    api._crashes.record(ValueError("x"), "dns")
+    answer = api.save_problem(True)
+    text = (api._folder / answer["name"]).read_text("utf-8")
+    assert "scan started" in text and "192.0.2.44" not in text and "ValueError" in text

@@ -122,6 +122,6 @@ def cards(facts: dict) -> list[tuple[str, str]]:
 
 
 STEPS = (
-    Step("drivers", check_drivers, 3, 40, cost="medium", level="advanced", mode="full"),
-    Step("graphics", check_graphics, seconds=0.7, limit=25, mode="full"),
+    Step("drivers", check_drivers, 3, windows.LIMIT, cost="medium", level="advanced", mode="full"),
+    Step("graphics", check_graphics, seconds=0.7, limit=windows.LIMIT, mode="full"),
 )

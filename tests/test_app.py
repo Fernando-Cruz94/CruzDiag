@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from cruzdiag import app, i18n, scan
-from cruzdiag.model import Check, Step
+from cruzdiag.model import Check, Context, Step
 
 STEPS = (Step("adapter", lambda context: Check("adapter", "connected", "ok"), 1, 5),)
 
@@ -134,6 +134,7 @@ def test_interface_only_sees_public_methods(api):
         "open_folder",
         "send_email",
         "window_failed",
+        "crash_reports",
         "problem_text",
         "save_problem",
         "open_crashes",
@@ -213,6 +214,17 @@ def test_the_folder_opens_with_the_explorer_of_windows(api, monkeypatch):
 def test_the_folder_of_windows_does_not_come_from_a_variable(monkeypatch, tmp_path):
     monkeypatch.setenv("SYSTEMROOT", str(tmp_path))
     assert app.windows._home() == app.windows.HOME != tmp_path
+
+
+def test_libraries_and_modules_come_only_from_windows(tmp_path, monkeypatch):
+    """One left next to CruzDiag, or in the documents of the user, must never be used."""
+    for path in sorted(Path(app.__file__).parent.glob("*.py")):
+        for name in re.findall(r"""WinDLL\(\s*["'](\w+)""", path.read_text("utf-8")):
+            assert name == "kernel32", path.name  # Windows always takes this one from itself.
+    monkeypatch.setenv("PSModulePath", str(tmp_path))
+    query = "@{ path = $env:PSModulePath } | ConvertTo-Json"
+    found = Path(app.windows.read(Context(), "modules", query, dict)["path"])
+    assert found == app.windows.SYSTEM / "WindowsPowerShell" / "v1.0" / "Modules"
 
 
 def test_no_program_is_opened_only_by_its_name():

@@ -136,5 +136,5 @@ def failures(facts: dict) -> list[tuple[str, int]]:
 
 
 FAILURES = Step(
-    "update_failures", check_failures, seconds=1, limit=25, level="advanced", mode="full"
+    "update_failures", check_failures, seconds=1, limit=windows.LIMIT, level="advanced", mode="full"
 )

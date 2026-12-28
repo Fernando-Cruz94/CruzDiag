@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from cruzdiag import cause, details, events, explain, i18n
-from cruzdiag.crash import Problem, log
+from cruzdiag.crash import MAX_TRACE, Problem, clean_trace, log
 from cruzdiag.identity import Identity
 from cruzdiag.last_report import HEADINGS
 from cruzdiag.model import MODES, Check
@@ -183,7 +183,8 @@ def _problem(row: dict, texts: dict[str, str], version: str) -> Problem:
         raise ValueError("Invalid error")
     if (step != "scan" and f"check.{step}" not in texts) or f"cause.{why}" not in texts:
         raise ValueError("Unknown error")
-    return Problem(code, kind, step, "", "", why, version, "", "", "")
+    trace = clean_trace(_some(row.get("trace", []), MAX_TRACE))  # Before 0.10.2 there was none.
+    return Problem(code, kind, step, "", "", why, version, "", "", "", trace=trace)
 
 
 def _identity(row: dict) -> Identity:

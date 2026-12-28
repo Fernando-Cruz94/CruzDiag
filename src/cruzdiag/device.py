@@ -61,7 +61,7 @@ $n = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=TRUE' 
     + windows.TO_JSON
 )
 PERSONAL = ("device.ip", "device.mac", "device.serial")
-LIMIT = 25  # Seconds for each part. Windows has 20 to answer a question.
+LIMIT = windows.LIMIT  # Seconds for each part.
 # Only in the Advanced level, below the rest. They are the same checks of a scan.
 ADVANCED = (
     ("device.security", (health.STEP, *security.STEPS, *firmware.STEPS)),

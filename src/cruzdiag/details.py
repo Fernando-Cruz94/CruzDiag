@@ -147,7 +147,9 @@ def payload(result: ScanResult, who: Identity, details: dict) -> dict:
             for c in result.checks
         ],
         "problems": [
+            # The trace only has names of code, so the report is enough to find the error.
             {"code": p.code, "kind": p.kind, "step": p.step, "cause": p.cause}
+            | ({"trace": list(p.trace)} if p.trace else {})
             for p in result.problems
         ],
         "identity": {

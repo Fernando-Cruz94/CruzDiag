@@ -63,4 +63,4 @@ def programs(facts: dict) -> list[tuple[str, int]]:
     return windows.known(facts, "closings", "programs")[:TOP]
 
 
-STEP = Step("closings", check_closings, seconds=1, limit=25)
+STEP = Step("closings", check_closings, seconds=1, limit=windows.LIMIT)

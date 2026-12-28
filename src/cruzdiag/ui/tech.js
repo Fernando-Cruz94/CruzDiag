@@ -304,6 +304,7 @@ const TECH_SCREENS = {
     <div class="split half">${checkList()}<div class="detail"><section>${S.result.received ? `<p class="hint">${t("reports.arrived", { date: S.result.date })}</p>` : ""}${who()}<p>${summary(S.result)}</p>${link("reports", "reports.view")}${programError()}${message()}</section>
       ${S.found ? causes() + extras() : `<p class="muted" role="status">${t("root.looking")}</p>`}${scanLog()}</div></div>` }),
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
+  faults: () => ({ main: `<div class="body">${faultsView()}</div>` }),
 
   device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet || S.readingAdvanced })}`)}
     <div class="split"><div>${deviceSheet()}</div><aside class="info">${personal()}${message()}</aside></div>` }),
@@ -456,7 +457,7 @@ const TECH_ACTIONS = {
   cancel: () => { S.asking = true; draw(false); focusOn("keep"); },
   keep: () => { S.asking = false; draw(false); focusOn("cancel"); },
   stop: stopScan,
-  back: () => go(S.back),
+  back: () => go(S.screen === "faults" ? S.backFaults : S.back),
   copyCommand: async (target) => {
     try { await navigator.clipboard.writeText(target.previousElementSibling.textContent); } catch { return say(plain("app.copy_error"), true); }
     const text = target.querySelector("span");
@@ -530,7 +531,7 @@ const inScan = () => ["scan", "scanning", "results", "problem"].includes(S.scree
 
 /* The first run and the failure notice look like the client's: nothing else to do there. */
 const dense = (view) => `<div class="console"><div class="side">${brand()}<nav aria-label="${t("home.menu")}">${MENU.map(([name, code]) =>
-  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) ? ' aria-current="page"' : ""}${running() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
+  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) || (name === "settings" && S.screen === "faults") ? ' aria-current="page"' : ""}${running() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
   <footer>${t("mode.title")}: ${t(`mode.${S.home.mode}`)}<br>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
 
 launch({

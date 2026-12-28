@@ -131,8 +131,8 @@ def check_stability(context: Context) -> Check:
 
 
 STEPS = (
-    Step("stability", check_stability, seconds=1, limit=25, mode="full"),
+    Step("stability", check_stability, seconds=1, limit=windows.LIMIT, mode="full"),
     Step("committed", check_committed, seconds=0.1, limit=10, mode="full"),
     Step("power_plan", check_plan, seconds=0.1, limit=10, mode="full"),
-    Step("battery", check_battery, seconds=1, limit=25, mode="full"),
+    Step("battery", check_battery, seconds=1, limit=windows.LIMIT, mode="full"),
 )

@@ -177,7 +177,7 @@ def check_bitlocker(context: Context) -> Check:
 
 
 STEPS = (
-    Step("antivirus", check_antivirus, seconds=1.5, limit=25, level="advanced"),
-    Step("firewall", check_firewall, seconds=2, limit=25, level="advanced"),
-    Step("bitlocker", check_bitlocker, seconds=1.5, limit=25, level="advanced"),
+    Step("antivirus", check_antivirus, seconds=1.5, limit=windows.LIMIT, level="advanced"),
+    Step("firewall", check_firewall, seconds=2, limit=windows.LIMIT, level="advanced"),
+    Step("bitlocker", check_bitlocker, seconds=1.5, limit=windows.LIMIT, level="advanced"),
 )

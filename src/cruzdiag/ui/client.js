@@ -81,7 +81,7 @@ const CLIENT_ACTIONS = {
   preview: () => { S.back = S.screen; go("preview"); },
   settings: () => { S.backSettings = S.screen; go("settings"); },
   fallback: () => go("fallback"),
-  back: () => go(S.screen === "settings" ? S.backSettings : S.back),
+  back: () => go(S.screen === "settings" ? S.backSettings : S.screen === "faults" ? S.backFaults : S.back),
 };
 
 /* Under the brand: the steps and Settings. */
