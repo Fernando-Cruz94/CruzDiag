@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from datetime import date, timedelta
 
 import pytest
@@ -142,7 +143,12 @@ def test_windows_is_only_asked_when_there_may_be_two(registry, registered):
 
 
 def test_security_center_of_this_pc_answers():
-    assert isinstance(installed.registered(Context()), set)
+    """Some Windows Server do not have it, and there the names are enough."""
+    server = sys.getwindowsversion().product_type != 1
+    try:
+        assert isinstance(installed.registered(Context()), set)
+    except Skipped as skipped:
+        assert server and skipped.reason == "windows_no_answer"
 
 
 def failures(monkeypatch, crashes=None, blue=None, off=None, days=30):
