@@ -43,7 +43,10 @@ from cruzdiag import (
     updates,
 )
 from cruzdiag.explain import Explanation
-from cruzdiag.model import LEVELS, MODES, Limits, Step
+from cruzdiag.model import LEVELS, MODES, Limits, Skipped, Step
+from cruzdiag.solutions import changes as fixing
+from cruzdiag.solutions import engine, fixes
+from cruzdiag.solutions.system import Refused
 
 # "I'm not sure" is of the client. The technician has the full diagnosis.
 SYMPTOMS = tuple(name for name in scan.PLANS if name != "not_sure")
@@ -175,6 +178,8 @@ class TechApi(app.Api):
     def __init__(self, *args, **options) -> None:
         super().__init__(*args, **options)
         self._explaining = threading.Lock()
+        self._engine = engine.Engine(self._path.parent)
+        self._solved: dict[str, str] = {}  # Causes of this scan, and how their solution ended.
 
     @app.reported
     def set_theme(self, theme: str) -> dict:
@@ -224,6 +229,7 @@ class TechApi(app.Api):
                 for s in (*ADVANCED, *HISTORY, *FULL, *DEEP)
             ],
             "last": last and {key: last[key] for key in last if key != "path"},
+            "unfinished": self._operations(self._unfinished()),
         }
 
     @app.reported
@@ -237,6 +243,7 @@ class TechApi(app.Api):
         if self._advanced:  # It would make this scan slower.
             self._advanced.cancel()
         self._other = self._document = None  # They were about the scan before.
+        self._solved = {}
         measured = {"memory", "processor"} & {step.name for step in steps}
         self._usage = processes.Usage() if measured else None
         return self._start(symptom, steps, settings.limits(self._settings), mode)
@@ -400,6 +407,7 @@ class TechApi(app.Api):
         with self._report_lock:
             self._session, self._usage = found, None
             self._saved = self._document = self._other = self._failure = None
+            self._solved = {}
             self._hide_names = False
         return answer
 
@@ -500,6 +508,7 @@ class TechApi(app.Api):
             self._read_sheet().facts if wanted else [],
             " ".join(number.split())[: documents.LONGEST_CASE],
             notes[: documents.LONGEST_NOTES],
+            {key: end for key, end in self._solved.items() if end != "undone"},
         )
 
     def _changes(self) -> changes.Changes:
@@ -529,6 +538,152 @@ class TechApi(app.Api):
         return self._document or self._saved
 
     @app.reported
+    def set_solutions(self, choice: str) -> dict:
+        """Turn the solutions on or off, or only practice with them."""
+        if choice not in settings.SOLUTIONS:
+            return {"ok": False, "reason": "Unknown choice"}
+        self._settings.solutions = choice
+        return self._save_settings()
+
+    @app.reported
+    def solutions(self) -> dict:
+        """The causes of this scan that have a solution, and how it ended if it was used."""
+        session = self._current()
+        if self._settings.solutions == "off" or isinstance(session, received.Received):
+            return {}
+        keys = [root.key for root in self._explanation().causes if root.key in fixes.FIXES]
+        started = {c.name: c.values for c in session.result.checks if c.status == "ok"}
+        if started.get("startup", {}).get("n", 0) >= explain.MANY_STARTUP:
+            keys.append("startup")
+        return {key: self._solved.get(key, "") for key in keys}
+
+    @app.reported
+    def prepare_solution(self, cause: str, chosen: list[str] | None = None) -> dict:
+        """What would change, without changing it. ``chosen`` are startup programs."""
+        if cause not in self.solutions():
+            raise ValueError("This scan has no such solution")
+        if cause == "startup" and chosen is None:
+            return self._startup_programs()
+        limits = settings.limits(self._settings)
+        return self._prepared(lambda: self._engine.prepare(cause, chosen or (), limits))
+
+    def _startup_programs(self) -> dict:
+        try:
+            found = fixes.startup_changes()
+        except (Skipped, Refused):
+            return {"ok": False, "reason": self._text("solve.not_checked")}
+        return {
+            "ok": True,
+            "programs": [
+                {"id": c.target, "name": c.shown, "admin": fixing.needs_admin(c)} for c in found
+            ],
+            "is_admin": admin.is_admin(),
+        }
+
+    @app.reported
+    def prepare_undo(self, number: str) -> dict:
+        return self._prepared(lambda: self._engine.prepare_undo(number))
+
+    def _prepared(self, prepare: Callable[[], engine.Plan]) -> dict:
+        self._need_consent()
+        try:
+            plan = prepare()
+        except engine.NotNow as error:
+            return {"ok": False, "reason": self._text(error.key)}
+        except Refused as error:
+            return {"ok": False, "reason": self._refused(str(error))}
+        return {
+            "ok": True,
+            "token": plan.token,
+            "fix": plan.fix.cause,
+            "check": plan.fix.step.name,
+            "undo": bool(plan.of),
+            "undoable": plan.undoable,
+            "one_by_one": plan.fix.one_by_one and not plan.of and len(plan.changes) > 1,
+            "changes": [fixing.describe(change) for change in plan.changes],
+            "practice": self._settings.solutions == "practice",
+            "needs_admin": plan.admin and not admin.is_admin(),
+        }
+
+    @app.reported
+    def apply_solution(self, token: str) -> dict:
+        """Only what was shown last, and only after the technician confirmed it."""
+        self._need_consent()
+        practice, limits = self._settings.solutions == "practice", settings.limits(self._settings)
+        crash.doing("solution")
+        try:
+            done = self._engine.apply(token, practice, limits)
+        except engine.NotNow as error:
+            return {"ok": False, "reason": self._text(error.key)}
+        finally:
+            crash.doing("")
+        entry = next((e for e in self._history() if e.first.id == done.id), None)
+        if entry and self._session and not isinstance(self._session, received.Received):
+            self._solved[entry.first.fix] = done.result
+        failed = done.result == "failed"
+        return {
+            "ok": True,
+            "result": done.result,
+            "check": asdict(done.check) if done.check else None,
+            "reason": self._refused(done.reason) if failed else "",
+            "undo": done.id if entry and engine.can_undo(entry) else "",
+        }
+
+    @app.reported
+    def solution_step(self) -> int:
+        """The step that is running, from 1 to 7."""
+        return self._engine.step
+
+    @app.reported
+    def history(self) -> list[dict]:
+        """Every solution that was used on this PC, the newest first."""
+        return self._operations(self._engine.journal.entries())
+
+    @app.reported
+    def keep_unfinished(self, number: str) -> dict:
+        """Leave as it is what was half done."""
+        try:
+            self._engine.keep(number)
+        except OSError as error:
+            return {"ok": False, "reason": crash.reason(error)}
+        return {"ok": True}
+
+    def _history(self) -> list[engine.Entry]:
+        """Home and the result must open even if Windows does not let it be read."""
+        try:
+            return self._engine.journal.entries()
+        except OSError as error:
+            crash.log.warning("history not read: %s", storage.kind(error))
+            return []
+
+    def _unfinished(self) -> list[engine.Entry]:
+        return [entry for entry in self._history() if entry.last.outcome == "unfinished"]
+
+    def _operations(self, entries: list[engine.Entry]) -> list[dict]:
+        return [
+            {
+                "id": entry.first.id,
+                "fix": entry.first.fix,
+                "date": f"{entry.first.at:%Y-%m-%d %H:%M}",
+                "outcome": entry.last.outcome,
+                "undo_date": f"{entry.last.at:%Y-%m-%d %H:%M}" if entry.last.of else "",
+                "changes": [fixing.describe(change) for change in entry.first.changes],
+                "undoable": engine.can_undo(entry),
+            }
+            for entry in entries
+            if entry.first.fix in fixes.FIXES
+        ]
+
+    def _text(self, key: str) -> str:
+        return i18n.load(self._language, technician=True)[key]
+
+    def _refused(self, reason: str) -> str:
+        """The words of Windows, or that it gave none."""
+        if not reason:
+            return self._text("solve.windows_no")
+        return self._text("solve.windows_said").format(reason=reason)
+
+    @app.reported
     def options(self) -> dict:
         """What Settings shows, besides the language and the theme."""
         return {
@@ -539,6 +694,7 @@ class TechApi(app.Api):
             "sites": self._settings.test_sites,
             "max_servers": settings.MAX_SERVERS,
             "max_sites": settings.MAX_SITES,
+            "solutions": self._settings.solutions,
         }
 
     @app.reported

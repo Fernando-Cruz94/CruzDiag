@@ -26,7 +26,9 @@ SAVING = threading.Lock()
 TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
 INVALID = (ValueError, TypeError, AttributeError, RecursionError)
 # These stay on each PC: the consent of its user, and a path that may have a name.
-OWN = {"accepted", "notice", "reports_folder"}
+# And a file from outside must not turn the solutions on.
+OWN = {"accepted", "notice", "reports_folder", "solutions"}
+SOLUTIONS = ("on", "practice", "off")
 LARGEST = 64 * 1024  # Bytes of a file to import. A real one has less than 2 KB.
 UNREADABLE = (OSError, *INVALID)  # Missing or damaged.
 
@@ -46,6 +48,7 @@ class Settings:
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
     notice: int = 0  # The last one that was accepted.
+    solutions: str = "on"  # Technician only. Each one still needs a confirmation.
 
     _known = None  # What this program last read or saved. It is not an option.
     _reset_pending = False
@@ -56,6 +59,7 @@ class Settings:
             and self.theme in THEMES
             and self.level in LEVELS
             and self.mode in MODES
+            and self.solutions in SOLUTIONS
             and isinstance(self.accepted, bool)
             and type(self.notice) is int
             and isinstance(self.reports_folder, str)

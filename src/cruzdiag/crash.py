@@ -119,7 +119,7 @@ def place_of(error: Exception) -> str:
         return ""
     # Not __file__: inside the .exe, the paths of the errors have no folder before "cruzdiag".
     package = Path(place_of.__code__.co_filename).parent
-    own = [frame for frame in frames if Path(frame.filename).parent == package]
+    own = [frame for frame in frames if package in Path(frame.filename).parents]
     frame = (own or frames)[-1]
     return f"{Path(frame.filename).name}:{frame.lineno}"
 

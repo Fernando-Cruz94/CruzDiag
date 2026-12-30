@@ -51,6 +51,7 @@ class Case:
     sheet: list[device.Fact] = field(default_factory=list)
     number: str = ""
     notes: str = ""
+    solutions: dict[str, str] = field(default_factory=dict)  # What was changed, and how it ended.
 
 
 def number(result: ScanResult) -> str:
@@ -180,6 +181,17 @@ def _sheet(case: Case, texts: Texts) -> list[Block]:
     return [Block("title", texts["device.title"]), Block("pairs", rows=rows)] if rows else []
 
 
+def _solutions(case: Case, texts: Texts) -> list[Block]:
+    if not case.solutions:
+        return []
+    rows = [(texts[f"fix.{key}"], texts[f"outcome.{end}"]) for key, end in case.solutions.items()]
+    return [
+        Block("title", texts["solve.documents"]),
+        Block("text", texts["solve.documents_text"]),
+        Block("pairs", rows=rows),
+    ]
+
+
 def technical(case: Case, texts: Texts) -> list[Block]:
     return [
         *_head(case, texts),
@@ -187,6 +199,7 @@ def technical(case: Case, texts: Texts) -> list[Block]:
         *_notes(case, texts),
         *_conclusion(case, texts),
         *_causes(case, texts),
+        *_solutions(case, texts),
         *_care(case, texts),
         *_checks(case, texts),
         *_lists(case.details, texts),
@@ -215,11 +228,12 @@ def customer(case: Case, texts: Texts) -> list[Block]:
         Block("title", texts["documents.found"]),
         *blocks,
         *_conclusion(case, texts),
+        *_solutions(case, texts),
         *_notes(case, texts),
         *_care(case, texts),
         Block("title", texts["documents.what"]),
         Block("text", count),
-        Block("text", texts["documents.no_changes"]),
+        *([] if case.solutions else [Block("text", texts["documents.no_changes"])]),
     ]
 
 
@@ -336,6 +350,7 @@ def as_data(case: Case) -> str:
     data["conclusion"] = case.found.conclusion
     data["causes"] = [asdict(root) | {"command": _command(root)} for root in case.found.causes]
     data["care"] = [{"key": key, "values": values} for key, values in case.found.care]
+    data["solutions"] = case.solutions
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 

@@ -199,3 +199,20 @@ textarea.field { height: auto; padding: 8px 12px; resize: vertical; }
 .wrong { display: block; color: var(--crit); font-size: 12px; line-height: 1.4; }
 .wrong:empty { display: none; }
 .pane .ask h2 { font-size: 15px; margin-bottom: 4px; }
+
+/* Solutions */
+.cause .acts { margin: 14px 0 4px; }
+.detail .acts .badge { margin: 0; }
+.detail .changes { margin-top: 4px; }
+.changes td, .half .changes :is(td, th):last-child { width: auto; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.changes td .muted { display: block; }
+.half .changes td:first-child, .operation .changes td:first-child { width: 44%; }
+.programs { margin: 8px 0; columns: 2; column-gap: 20px; }
+.programs li { position: relative; break-inside: avoid; overflow-wrap: anywhere; }
+.operations > * + * { margin-top: 18px; }
+.operation { border-top: 1px solid var(--line); padding-top: 14px; }
+.operation .head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.operation .head > div { flex: 1; min-width: 0; }
+.operation h2 { font-size: 15px; }
+.unfinished { gap: 10px; }
+.unfinished > div { flex: 1; min-width: 0; }

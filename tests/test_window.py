@@ -96,6 +96,23 @@ SCREENS = {
         "faults",
         "failure",
         "stray",
+        "solve_preview",
+        "solve_ask",
+        "solve_not_yet",
+        "solve_solved",
+        "solve_results",
+        "solve_choose",
+        "solve_admin",
+        "solve_left",
+        "solve_practice",
+        "solve_practised",
+        "solve_results_again",
+        "solve_not_now",
+        "history",
+        "history_undone",
+        "undo_preview",
+        "undo_done",
+        "home_unfinished",
     },
 }
 
@@ -164,7 +181,7 @@ def test_keyboard_starts_at_the_title_of_each_screen(walk):
     stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
     stayed |= {"advanced", "full_mode", "deep_mode", "choose_full", "declined", "no_names"}
     stayed |= {"technical", "json", "customer", "ai", "nothing_to_compare", "compare"}
-    stayed |= {"not_a_report", "moved", "updates"}
+    stayed |= {"not_a_report", "moved", "updates", "solve_ask", "solve_not_yet"}
     moved = [v for v in walk["seen"] if v["name"] not in stayed]
     moved = [v for v in moved if (v["name"], v["language"]) != ("first", "es")]
     assert not [(v["name"], v["focus"]) for v in moved if v["focus"] != "H1"]
@@ -310,6 +327,32 @@ def test_technician_full_mode_has_a_conclusion_and_prevention(walk):
     for view in views(walk, "results", "clean"):
         texts = i18n.load(view["language"], technician=True)
         assert texts["root.conclusion"] not in view["text"]
+
+
+def test_technician_solves_a_problem_and_undoes_it(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician solves")
+    texts = {code: i18n.load(code, technician=True) for code in i18n.LANGUAGES}
+    for name, keys in {
+        "solve_preview": ("solve.undo_yes", "change.mute", "change.volume"),
+        "solve_ask": ("solve.ask_text", "solve.no"),
+        "solve_solved": ("outcome.solved_text", "solve.undo", "solve.to_results"),
+        "solve_results": ("outcome.solved", "solve.startup_button"),
+        "undo_done": ("outcome.undone_text", "solve.to_history"),
+        "history_undone": ("outcome.undone", "solve.history_lead"),
+        "solve_choose": ("solve.choose_text",),
+        "solve_admin": ("solve.needs_admin", "scan.restart_admin"),
+        "solve_practice": ("solve.practice",),
+        "solve_practised": ("outcome.practice_text",),
+        "solve_not_now": ("solve.already_fine",),
+        "home_unfinished": ("solve.unfinished_text", "solve.back", "solve.keep"),
+    }.items():
+        seen = views(walk, name)
+        assert seen
+        for view in seen:
+            assert all(texts[view["language"]][key] in view["text"] for key in keys), name
+    for view in views(walk, "solve_ask"):  # Enter alone never changes anything.
+        assert view["focus"] == "BUTTON"
 
 
 def test_the_client_explains_the_permission_and_can_go_on_without_it(walk):

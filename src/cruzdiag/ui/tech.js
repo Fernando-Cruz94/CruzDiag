@@ -143,10 +143,16 @@ const summary = ({ complete, completed: done, total, to_review: n, skipped }) =>
   complete || S.result.problems.length || S.result.received ? "" : t("scan.stopped"),
 ].filter(Boolean).join(" ");
 
+/* The solution of a cause, if this scan has one. S.fixes says how it ended when it was used. */
+const GOOD = ["solved", "undone", "practice"];
+const outcome = (result) => badge(GOOD.includes(result) ? "ok" : ["kept", "running"].includes(result) ? "skipped" : "warning", t(`outcome.${result}`));
+const solution = (key) => (S.fixes?.[key] === undefined ? "" : S.fixes[key] === "solved" ? `<div class="acts">${outcome("solved")}</div>`
+  : `<div class="acts"><button class="btn main" data-do="solve" value="${key}">${t(key === "startup" ? "solve.startup_button" : "solve.button")}</button>${S.fixes[key] ? outcome(S.fixes[key]) : ""}</div>`);
+
 /* The causes. The first is open, and each of the others opens with a click. */
 const seen = ({ check, data, values }) => `<li>${t(`check.${check}`)}: ${t(data, values)}</li>`;
 const causeSteps = (cause) => `<p class="sure"><b>${t(`confidence.${cause.confidence}`)}</b></p><h3>${t("root.evidence")}</h3><ul class="seen">${cause.evidence.map(seen).join("")}</ul>
-  ${cause.related ? `<p class="hint">${t("root.related", { title: plain(`${cause.related}.title`) })}</p>` : ""}${cause.unsure ? `<p class="hint">${t("root.unsure")}</p>` : ""}<h3>${t("root.why")}</h3><p>${t(`${cause.key}.why`)}</p>
+  ${cause.related ? `<p class="hint">${t("root.related", { title: plain(`${cause.related}.title`) })}</p>` : ""}${cause.unsure ? `<p class="hint">${t("root.unsure")}</p>` : ""}${solution(cause.key)}<h3>${t("root.why")}</h3><p>${t(`${cause.key}.why`)}</p>
   <h3>${t("root.fix")}</h3><ol class="steps">${plain(`${cause.key}.steps`).trim().split("\n").map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
   <p>${t(`${cause.key}.command`)}</p>${command(cause.command)}`;
 const details = (name, heading, body) => `<details data-name="${name}"${S.open.has(name) ? " open" : ""}><summary>${heading}</summary><div>${body}</div></details>`;
@@ -184,9 +190,66 @@ const extras = () => {
     cards.length ? pairs("tech.cards", cards.map(([name, version]) => [name || plain("check.graphics"), esc(version)])) : "",
     bios.length ? pairs("tech.bios", bios.map(([maker, version]) => [maker || plain("check.bios"), esc(version)]), `<p class="muted">${t("tech.bios_note")}</p>`) : "",
     programs.memory || programs.processor ? `<div class="tops">${programs.memory ? pairs("tech.top_memory", programs.memory.map(amount("home.gb"))) : ""}${programs.processor ? pairs("tech.top_processor", programs.processor.map(amount("scan.percent"))) : ""}<p class="muted">${t("tech.top_note")}</p></div>` : "",
-    startup?.length ? `<section>${details("startup", `<b>${t("root.startup", { n: startup.length })}</b>`, `<ul class="names">${startup.map((name) => `<li>${esc(name)}</li>`).join("")}</ul><p class="muted">${t("tech.startup_note")}</p>`)}</section>` : "",
+    startup?.length ? `<section>${details("startup", `<b>${t("root.startup", { n: startup.length })}</b>`, `<ul class="names">${startup.map((name) => `<li>${esc(name)}</li>`).join("")}</ul><p class="muted">${t("tech.startup_note")}</p>`)}${S.fixes?.startup === undefined ? "" : `<p class="hint">${t("solve.startup_note")}</p>${solution("startup")}`}</section>` : "",
   ].join("");
 };
+
+/* Solving. S.solve has the plan that Python prepared, and only that plan can be applied.
+   phase: looking, choose, preview, ask, running or done. */
+const STEPS = 7;
+const state = ([key, values]) => t(key, values);
+const changeRow = (c) => `<tr><td><b>${t(c.what)}</b>${c.name ? `<span class="muted">${esc(c.name)}</span>` : ""}</td>${
+  c.before ? `<td>${state(c.before)}</td><td>${state(c.after)}</td>` : `<td colspan="2" class="muted">${t("solve.nothing_kept")}</td>`}</tr>`;
+/* Before it is made, the second column is how the PC is now. */
+const changeTable = (changes, made = false) => `<table class="tight changes">${heads(["solve.what", made ? "solve.before" : "solve.now", "solve.after"])}<tbody>${changes.map(changeRow).join("")}</tbody></table>`;
+/* The step that is running, or how many are done. */
+const stepNow = () => ({ looking: 2, choose: 2, preview: 2, ask: 3, running: Math.max(4, S.solve.step), done: S.solve.answer?.ok ? 8 : 2 }[S.solve.phase]);
+const solveSteps = () => `<table>${heads(["solve.steps", "scan.state"])}<tbody>${Array.from({ length: STEPS }, (_, n) => n + 1).map((n) => {
+  const now = n === stepNow();
+  return `<tr${now ? ' class="now" aria-current="step"' : ""}><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${n < stepNow() ? badge("ok", t("solve.done_step"))
+    : now ? `<span class="badge testing">${t("solve.now")}</span>` : `<span class="muted">${t("scan.waiting")}</span>`}</td></tr>`;
+}).join("")}</tbody></table>`;
+const leave = () => button(S.solve.from === "results" ? "results" : "history", S.solve.from === "results" ? "solve.to_results" : "solve.to_history");
+const chooseView = ({ programs, chosen, is_admin: isAdmin }) => (!programs.length ? `<p>${t("solve.no_programs")}</p><div class="acts">${leave()}</div>`
+  : `<h2>${t("solve.choose")}</h2><p>${t("solve.choose_text")}</p><ul class="programs">${programs.map(({ id, name, admin }) =>
+    `<li><label class="pick"><input type="checkbox" name="program" value="${esc(id)}"${chosen.has(id) ? " checked" : ""}><span>${esc(name)}${admin && !isAdmin ? ` <span class="muted">${t("solve.admin_only")}</span>` : ""}</span></label></li>`).join("")}</ul>
+    <div class="acts">${button("lookPrograms", "solve.next", { main: true, disabled: !chosen.size })}${button("leaveSolve", "solve.cancel")}</div>`);
+const planView = ({ plan, phase }) => `<h2>${t("solve.preview")}</h2>${changeTable(plan.changes)}
+    ${plan.one_by_one ? `<p>${t("solve.one_by_one")}</p>` : ""}${plan.undo ? "" : `<p>${t(plan.undoable ? "solve.undo_yes" : "solve.undo_not_needed")}</p>`}
+    ${plan.practice ? `<p class="hint">${t("solve.practice")}</p>` : ""}
+    ${plan.needs_admin && !plan.practice ? `<p class="hint">${t(plan.undo ? "solve.needs_admin_undo" : "solve.needs_admin")}</p><div class="acts">${button("restartAsAdmin", "scan.restart_admin", { main: true })}${button("leaveSolve", "solve.cancel")}</div>`
+    : phase === "ask" ? `<section class="ask" role="alertdialog" aria-labelledby="ask" aria-describedby="ask_text"><h2 id="ask">${t(plan.undo ? "solve.ask_undo" : "solve.ask")}</h2><p id="ask_text">${t("solve.ask_text")}</p>
+      <div class="acts">${button("notYet", "solve.no", { main: true })}${button("applySolution", plan.undo ? "solve.yes_undo" : "solve.yes")}</div></section>`
+    : phase === "preview" ? `<div class="acts">${button("askSolve", plan.undo ? "solve.undo" : "solve.apply", { main: true })}${button("leaveSolve", "solve.cancel")}</div>`
+    : `<p class="wait muted" role="status">${t(`solve.step_${stepNow()}`)}…</p>`}`;
+const doneView = ({ answer, plan }) => {
+  if (!answer.ok) return `<p class="hint" role="status">${esc(answer.reason)}</p><div class="acts">${leave()}</div>`;
+  const { result, check, reason, undo } = answer;
+  return `<section class="cause">${outcome(result)}<h2>${t(`outcome.${result}`)}</h2><p role="status">${t(`outcome.${result}_text`)}</p>${reason ? `<p class="hint">${esc(reason)}</p>` : ""}
+    ${check ? `<h3>${t("solve.check_now")}</h3><p>${t(`check.${check.name}`)}: ${t(`data.${check.data}`, check.values)}</p>` : ""}</section>
+    ${plan ? changeTable(plan.changes, true) : ""}
+    <div class="acts">${leave()}${S.solve.from === "results" && result !== "practice" ? button("scan", "solve.scan_again") : ""}${undo ? `<button class="btn" data-do="undoSolution" value="${undo}">${t("solve.undo")}</button>` : ""}</div>`;
+};
+const solveView = () => ({ looking: () => `<p class="wait muted" role="status">${t("solve.looking")}</p>`, choose: chooseView, done: doneView }[S.solve.phase] || planView)(S.solve);
+/* Python looks at how the PC is now, which may take some seconds. */
+const openSolve = async (from, fix, prepare) => {
+  const mine = S.solve = { from, fix, phase: "looking", step: 0 };
+  go("solve");
+  const plan = await prepare();
+  if (S.solve !== mine || S.screen !== "solve") return;
+  if (!plan.ok) Object.assign(mine, { phase: "done", answer: plan });
+  else if (plan.programs) Object.assign(mine, { phase: "choose", programs: plan.programs, is_admin: plan.is_admin, chosen: new Set() });
+  else Object.assign(mine, { phase: "preview", plan });
+  draw(false);
+};
+/* What a solution changed. The one that was left half done has its own notice on Home. */
+const undoButton = ({ id, undoable }) => (undoable ? `<button class="btn" data-do="undoSolution" value="${id}">${t("solve.undo")}</button>` : "");
+const operation = (o) => `<section class="operation"><div class="head"><div><h2>${t(`fix.${o.fix}`)}</h2><p class="muted">${esc(o.date)}${o.undo_date ? ` · ${t("solve.undone_on", { date: o.undo_date })}` : ""}</p></div>${outcome(o.outcome)}${undoButton(o)}</div>
+  ${changeTable(o.changes, true)}</section>`;
+const unfinished = () => S.home.unfinished.map((o) => `<section class="admin unfinished"><div><b>${t("solve.unfinished_title")}: ${t(`fix.${o.fix}`)}</b><p>${esc(o.date)}. ${t("solve.unfinished_text")}</p></div>
+  ${o.undoable ? `<button class="btn" data-do="undoSolution" value="${o.id}">${t("solve.back")}</button>` : ""}<button class="btn" data-do="keepUnfinished" value="${o.id}">${t("solve.keep")}</button></section>`).join("");
+const solutionsSwitch = () => `<section class="group">${radios("solutions", "solve.switch", Object.fromEntries(["on", "practice", "off"].map((name) => [name, t(`solve.switch_${name}`)])), S.options.solutions)}
+  <p class="muted">${t("solve.switch_note")}</p><p>${link("history", "solve.history")}</p></section>`;
 
 /* Device info. The network addresses and the serial number arrive only when the technician asks for it. */
 const PERSONAL = ["device.ip", "device.mac", "device.serial"];
@@ -286,7 +349,7 @@ const move = () => `<section class="group"><h2>${t("options.move")}</h2><p class
 
 const TECH_SCREENS = {
   home: () => ({ main: `${bar("home.title", button("openReport", "reports.open_client") + button("scan", "home.menu_scan", { main: true }))}
-    <div class="split"><div><table>${heads(["home.symptom", "home.checks", "home.time", "home.level"])}<tbody>${S.home.symptoms.map(symptomRow).join("")}</tbody></table>${message()}</div>
+    ${unfinished()}<div class="split"><div><table>${heads(["home.symptom", "home.checks", "home.time", "home.level"])}<tbody>${S.home.symptoms.map(symptomRow).join("")}</tbody></table>${message()}</div>
     <aside class="info"><section><h2>${t("home.last")}</h2>${lastReport(S.home.last)}</section>
     <section><h2>${t("home.this_pc")}</h2><div id="pc">${thisPc()}</div>${link("device", "home.open_device")}</section></aside></div>` }),
 
@@ -309,6 +372,9 @@ const TECH_SCREENS = {
   problem: () => ({ main: `<div class="body">${problemView()}</div>` }),
   faults: () => ({ main: `<div class="body">${faultsView()}</div>` }),
 
+  solve: () => ({ main: `${bar(`fix.${S.solve.fix}`)}<div class="split half"><div>${solveSteps()}</div><div class="detail">${solveView()}${message()}</div></div>` }),
+  history: () => ({ main: `${bar("solve.history")}<div class="body operations"><p class="muted">${t(S.history.length ? "solve.history_lead" : "solve.history_empty")}</p>${message()}${S.history.map(operation).join("")}</div>` }),
+
   device: () => ({ main: `${bar("device.title", `${S.sheet ? `<p class="muted">${t("device.taken", { date: S.sheet.date })}</p>` : ""}${button("refresh", "device.refresh", { icon: ICON.retry, disabled: !S.sheet || S.readingAdvanced })}`)}
     <div class="split"><div>${deviceSheet()}</div><aside class="info">${personal()}${message()}</aside></div>` }),
 
@@ -322,7 +388,7 @@ const TECH_SCREENS = {
 
   settings: () => ({ main: `${bar("settings.title", '<p class="muted" id="kept" role="status"></p>')}<div class="split even"><div class="pane">${message()}<div class="group">${language()}</div>
     <div class="group">${radios("theme", "tech.theme", { dark: t("tech.dark"), light: t("tech.light") }, boot.theme)}</div>
-    <section class="group"><h2>${t("tech.reports_folder")}</h2><div class="box"><code>${esc(S.options.folder)}</code></div><div class="acts">${button("chooseFolder", "options.change")}${S.options.default_folder ? "" : button("resetFolder", "options.reset_folder")}</div></section>${move()}${newer()}${about()}</div>
+    <section class="group"><h2>${t("tech.reports_folder")}</h2><div class="box"><code>${esc(S.options.folder)}</code></div><div class="acts">${button("chooseFolder", "options.change")}${S.options.default_folder ? "" : button("resetFolder", "options.reset_folder")}</div></section>${solutionsSwitch()}${move()}${newer()}${about()}</div>
     <div class="pane"><section class="group"><table class="limits">${heads(["options.limits", "status.warning", "status.critical"])}<tbody>${Object.entries(S.typed.limits).map(limitRow).join("")}</tbody></table></section>
     ${list("server", "tech.dns_servers", "options.servers_note", S.typed.server)}${list("site", "tech.test_sites", "options.sites_note", S.typed.site)}${resetTests()}</div></div>` }),
 };
@@ -377,13 +443,15 @@ const finished = async () => {
 };
 const present = async (result, progress) => {
   S.progress = progress;
-  S.found = null;
+  S.found = S.fixes = null;
   S.open = new Set();
   newDocument();
   go("results");
   const found = await api.explain();
+  const fixes = await api.solutions();
   if (S.result !== result) return; // Another scan has ended in the meantime.
   S.found = found;
+  S.fixes = fixes;
   if (S.screen === "results") draw(false);
 };
 const show = (screen) => () => go(screen);
@@ -391,7 +459,41 @@ const newScan = (name) => { S.query = ""; choose(name); go("scan"); };
 
 const TECH_ACTIONS = {
   scan: () => newScan(""),
-  results: show("results"),
+  results: async () => { if (S.found) S.fixes = await api.solutions(); go("results"); },
+  solve: (target) => { const key = target.value; return openSolve("results", key, () => api.prepare_solution(key)); },
+  lookPrograms: () => { const { from, fix, chosen } = S.solve; return openSolve(from, fix, () => api.prepare_solution(fix, [...chosen])); },
+  undoSolution: (target) => {
+    const known = [...S.home.unfinished, ...(S.history || [])].find((o) => o.id === target.value);
+    return openSolve(S.screen === "solve" ? S.solve.from : "history", known?.fix || S.solve.fix, () => api.prepare_undo(target.value));
+  },
+  askSolve: () => { S.solve.phase = "ask"; draw(false); focusOn("notYet"); },
+  notYet: () => { S.solve.phase = "preview"; draw(false); focusOn("askSolve"); },
+  leaveSolve: () => TECH_ACTIONS[S.solve.from](),
+  /* The menu waits, so the change is never left running out of sight. */
+  applySolution: async () => {
+    const mine = S.solve;
+    mine.phase = "running";
+    draw(false);
+    let ended = false;
+    const answer = api.apply_solution(mine.plan.token).finally(() => { ended = true; });
+    const tell = async () => {
+      while (!ended) {
+        const step = await api.solution_step();
+        if (!ended && step > mine.step) { mine.step = step; draw(false); }
+        await new Promise((next) => setTimeout(next, 200));
+      }
+    };
+    try { [mine.answer] = await Promise.all([answer, tell()]); } finally { mine.phase = "done"; }
+    draw(false);
+    root.querySelector("h1").focus();
+  },
+  history: async () => { S.history = await api.history(); go("history"); },
+  keepUnfinished: async (target) => {
+    const r = await api.keep_unfinished(target.value);
+    S.home = await api.home();
+    if (r.ok) draw(false);
+    else say(r.reason, true);
+  },
   device: () => { S.personalRequest = S.personal = null; go("device"); if (S.sheet) readAdvanced(); else readSheet(); },
   refresh: () => { S.personalRequest = S.personal = S.advanced = null; readSheet(); },
   showPersonal: async () => {
@@ -494,6 +596,12 @@ const switched = async (field, save) => {
 };
 
 const TECH_CHANGES = {
+  program: (field) => { S.solve.chosen[field.checked ? "add" : "delete"](field.value); root.querySelector("[data-do=lookPrograms]").disabled = !S.solve.chosen.size; },
+  solutions: async (field) => {
+    S.options.solutions = field.value;
+    const r = await api.set_solutions(field.value);
+    if (!r.ok) say(plain("settings.not_saved", { reason: r.reason }), true);
+  },
   limit: async (field) => {
     const { key, n } = field.dataset, typed = S.typed.limits[key];
     typed[n] = field.value;
@@ -527,14 +635,17 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   if (running() && S.asking) TECH_ACTIONS.keep();
   if (S.screen === "settings" && S.resetting) TECH_ACTIONS.keepTests();
+  if (S.screen === "solve" && S.solve.phase === "ask") TECH_ACTIONS.notYet();
 });
 
 /* The menu waits while there is a scan, so none is left running out of sight. */
-const inScan = () => ["scan", "scanning", "results", "problem"].includes(S.screen);
+const solving = () => S.screen === "solve" && S.solve.phase === "running";
+const fromHistory = () => S.screen === "history" || (S.screen === "solve" && S.solve.from === "history");
+const inScan = () => ["scan", "scanning", "results", "problem", "solve"].includes(S.screen) && !fromHistory();
 
 /* The first run and the failure notice look like the client's: nothing else to do there. */
 const dense = (view) => `<div class="console"><div class="side">${brand()}<nav aria-label="${t("home.menu")}">${MENU.map(([name, code]) =>
-  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) || (name === "settings" && S.screen === "faults") ? ' aria-current="page"' : ""}${running() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
+  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) || (name === "settings" && (S.screen === "faults" || fromHistory())) ? ' aria-current="page"' : ""}${running() || solving() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
   <footer>${t("mode.title")}: ${t(`mode.${S.home.mode}`)}<br>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
 
 launch({
@@ -549,6 +660,7 @@ launch({
     document.getElementById("left").innerHTML = left(S.progress);
   },
   renamed: preview,
+  reads: "solve.first",
   screens: TECH_SCREENS,
   actions: TECH_ACTIONS,
   changes: TECH_CHANGES,
