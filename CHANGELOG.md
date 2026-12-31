@@ -2,6 +2,21 @@
 
 ## Sin publicar
 
+## 0.12.0 · 28 dic 2026
+
+El Técnico ya puede resolver, no solo diagnosticar. El Cliente sigue siendo de solo lectura y no lleva nada de esto.
+
+- **Botón Resolver** en cada causa que tiene arreglo: adaptador desactivado, dirección IP, DNS, hora, servicios de Windows, sonido, firewall, plan de energía y programas de inicio.
+- **Siete pasos, siempre iguales:** repite la revisión, muestra qué cambiará, pregunta, guarda cómo estaba, hace el cambio, vuelve a revisar y anota el resultado. Dice "Resuelto" solo si la revisión da bien.
+- **Deshacer** desde el Historial de soluciones, en Ajustes. Si el equipo se apaga a la mitad, CruzDiag avisa al abrirse y permite volver a como estaba.
+- **Deshacer es estricto:** si una solución más nueva cambió lo mismo, hay que deshacer antes esa. Lo que se confirma lleva el nombre que da Windows, y se comprueba otra vez justo antes de aplicarlo.
+- **Un cierre brusco** de CruzDiag termina también el comando de Windows que estaba en marcha.
+- **Simulacro e interruptor** en Ajustes: ver los pasos sin cambiar nada, o apagar todas las soluciones. Vale también para otra ventana de CruzDiag que ya esté abierta.
+- **Los informes** técnico y del cliente dicen qué se cambió y sigue cambiado, con su fecha, aunque después se haya escaneado otra vez.
+- **Si algo falla,** la pantalla y el historial dicen en qué paso se detuvo y qué cambios no se hicieron. Deshacer devuelve todo lo que puede, aunque Windows rechace una parte.
+- **Seguridad:** el informe recibido de un cliente nunca puede cambiar nada, nada sale marcado y no se aceptan comandos escritos. Varias pruebas vigilan que ninguna revisión ni el .exe del Cliente puedan usar las soluciones.
+- **Pruebas:** GitHub rompe, resuelve y deshace cada arreglo en equipos temporales. El volumen se prueba solo con datos simulados.
+
 ## 0.11.0 · 27 dic 2026
 
 Diagnostica mejor. Sigue siendo de solo lectura.

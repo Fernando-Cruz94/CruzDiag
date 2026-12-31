@@ -18,6 +18,8 @@ import webview
 
 from cruzdiag import app, i18n, identity, last_report, report, scan
 from cruzdiag.model import Check, Step
+from cruzdiag.solutions import changes, journal
+from fake_windows import FakeWindows
 
 # Size of the smallest window where every screen must fit (AC-0.5).
 SIZE = {"width": 1040, "height": 680, "hidden": True}
@@ -39,6 +41,7 @@ SNAPSHOT = """(() => {
     text: document.getElementById("app").innerText,
     page: document.querySelector("iframe")?.srcdoc || "",
     focus: document.activeElement.tagName,
+    chosen: document.activeElement.dataset.do || "",
     language: document.documentElement.lang,
     theme: document.documentElement.dataset.theme,
     background: getComputedStyle(document.body).backgroundColor,
@@ -232,8 +235,16 @@ class Walk:
         self.js("guard(async () => { throw new TypeError('invented'); })()")
         self.see("failure", "failure")
         self.js("go('settings')")
-        self.press("faults", "faults")
+        self.faults()
         self.press("back", "settings")
+
+    def faults(self) -> None:
+        """With the dates apart, two errors of the same second do not change places."""
+        for n, path in enumerate(sorted(self.api._crashes.folder.glob("crash-*.json"))):
+            data = json.loads(path.read_text("utf-8"))
+            data["first"] = data["last"] = f"2026-01-02 03:0{n}:00"
+            path.write_text(json.dumps(data), "utf-8")
+        self.press("faults", "faults")
 
     def everything(self) -> None:
         self.first_run()
@@ -283,7 +294,7 @@ class TechWalk(Walk):
         self.see("stray", "failure")
         self.press("home", "home")
         self.press("settings", "settings")
-        self.press("faults", "faults")
+        self.faults()
         self.press("back", "settings")
         self.press("home", "home")
 
@@ -406,6 +417,7 @@ class TechWalk(Walk):
         asking.set()
         self.explained("results")
         self.copy_and_open()
+        self.solve()
         for name, symptom in (("own_site", "no_internet"), ("clean", "low_disk")):
             self.press("scan", "scan")
             self.click(f"[value={symptom}]")
@@ -426,6 +438,74 @@ class TechWalk(Walk):
         self.press("problem", "problem")
         self.press("back", "results", "back")
         self.report()
+
+    def phase(self, phase: str, name: str = "") -> None:
+        self.until(f"S.solve.phase === '{phase}'")
+        self.see(name or f"solve_{phase}", "solve")
+
+    def confirm(self, name: str) -> None:
+        self.click("[data-do=askSolve]")
+        self.phase("ask", "solve_ask")
+        self.click("[data-do=applySolution]")
+        self.phase("done", name)
+
+    def solve(self) -> None:
+        """From a problem to its solution, the undo, the practice and one that was cut."""
+        self.fake.break_audio_volume()
+        self.fake.break_startup()
+        done = len(self.fake.done)
+        self.click("[data-do=solve][value=audio_volume]")
+        self.phase("preview")
+        self.click("[data-do=askSolve]")
+        self.click("[data-do=notYet]")
+        self.phase("preview", "solve_not_yet")
+        assert len(self.fake.done) == done
+        self.confirm("solve_solved")
+        self.press("results", "results", "solve_results")
+        self.press("settings", "settings")
+        self.press("history", "history")
+        self.click("[data-do=undoSolution]")
+        self.phase("preview", "undo_preview")
+        self.confirm("undo_done")
+        assert len(self.fake.done) == done + 4
+        self.press("history", "history", "history_undone")
+        # The way back to the results is the scan of the menu, so this goes there directly.
+        self.js("TECH_ACTIONS.results()")
+        self.until("S.screen === 'results'")
+        self.click("[data-do=solve][value=startup]")
+        self.phase("choose")
+        self.js(
+            "[...document.querySelectorAll('[name=program]')].slice(0, 2).forEach((e) => e.click())"
+        )
+        self.click("[data-do=lookPrograms]")
+        self.phase("preview", "solve_admin")
+        self.press("leaveSolve", "results", "solve_left")
+        self.api.set_solutions("practice")
+        self.click("[data-do=solve][value=audio_volume]")
+        self.phase("preview", "solve_practice")
+        self.confirm("solve_practised")
+        self.api.set_solutions("on")
+        self.fake.volume = {"percent": 40, "muted": False}
+        self.press("results", "results", "solve_results_again")
+        self.click("[data-do=solve][value=audio_volume]")
+        self.phase("done", "solve_not_now")
+        assert len(self.fake.done) == done + 4
+        self.fake.break_audio_volume()
+        self.fake.refuses = {"set_volume"}
+        self.press("results", "results", "solve_results_more")
+        self.click("[data-do=solve][value=audio_volume]")
+        self.phase("preview", "solve_preview_more")
+        self.confirm("solve_failed")
+        self.fake.refuses = set()
+        self.click("[data-do=undoSolution]")
+        self.phase("preview", "undo_failed")
+        self.confirm("undo_failed_done")
+        change = changes.Change("firewall", "Public", False, True, "Public")
+        journal._alive = lambda owner: False
+        self.api._engine.journal.start("firewall", [change])
+        self.press("home", "home", "home_unfinished")
+        self.click("[data-do=keepUnfinished]")
+        self.until("S.home.unfinished.length === 0")
 
     def message(self) -> None:
         self.until("document.querySelector('.msg').textContent !== ''")
@@ -744,6 +824,8 @@ def main(folder: Path, edition: str, theme: str) -> None:
     window = tech_window(folder) if technician else client_window(folder)
     walk, error = (TechWalk if technician else Walk)(window), []
     walk.folder, walk.theme, walk.api = folder, theme, window._js_api
+    if technician:
+        walk.fake = FakeWindows(setattr)  # After the window: only the solutions use it.
 
     def visit() -> None:
         try:

@@ -90,7 +90,7 @@ const progress = (p) => `<div class="bar" role="progressbar" aria-valuemin="0" a
 const SCREENS = {
   first: () => ({ aside: language(), main: `${title("first.title")}<p class="lead">${t("first.lead")}</p>
     <ul class="facts">${[["read", ICON.eye], ["name", ICON.pc], ["send", ICON.mail]].map(([k, c]) =>
-      `<li>${icon(c)}<div><b>${t(`first.${k}`)}</b><span class="muted">${t(`first.${k}_text`)}</span></div></li>`).join("")}</ul>
+      `<li>${icon(c)}<div><b>${t(`first.${k}`)}</b><span class="muted">${t((k === "read" && edition.reads) || `first.${k}_text`)}</span></div></li>`).join("")}</ul>
     <label class="agree"><input type="checkbox" name="agree"${S.accepted ? " checked" : ""}>${t("first.agree")}</label>
     <div class="acts">${button("accept", "first.continue", { main: true, disabled: !S.accepted })}</div>${message()}` }),
 
@@ -220,7 +220,8 @@ window.addEventListener("unhandledrejection", (event) => fail(event.reason));
 /* A file dropped here would replace this page, and a page can call CruzDiag. */
 for (const name of ["dragover", "drop"]) window.addEventListener(name, (event) => event.preventDefault());
 
-/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn(), renamed() and moved() are optional. */
+/* own: home() opens its main screen, frame(view), finished(), screens and actions. drawn(), renamed(), moved() and reads,
+   its own text about what it does to the PC, are optional. */
 function launch(own) {
   edition = { ...own, screens: { ...SCREENS, ...own.screens }, actions: { ...ACTIONS, ...own.actions }, changes: { ...CHANGES, ...own.changes } };
   const begin = guard(async () => {

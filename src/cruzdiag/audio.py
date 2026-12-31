@@ -82,6 +82,8 @@ METHODS = {
 class _Windows:
     """Objects of Core Audio, released at the end."""
 
+    METHODS = METHODS
+
     def __enter__(self) -> "_Windows":
         self._objects: list[c_void_p] = []
         # A thread that already chose another mode works too, but it is not ours to close.
@@ -95,7 +97,7 @@ class _Windows:
             windll.ole32.CoUninitialize()
 
     def call(self, item: c_void_p, method: str, *values: object) -> None:
-        position, *types = METHODS[method]
+        position, *types = self.METHODS[method]
         WINFUNCTYPE(HRESULT, *types)(position, method)(item, *values)
 
     def get(self, item: c_void_p, method: str, *values: object) -> c_void_p:

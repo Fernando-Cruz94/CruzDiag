@@ -26,7 +26,9 @@ SAVING = threading.Lock()
 TEST_OPTIONS = {"dns_servers", "test_sites", "limits"}
 INVALID = (ValueError, TypeError, AttributeError, RecursionError)
 # These stay on each PC: the consent of its user, and a path that may have a name.
-OWN = {"accepted", "notice", "reports_folder"}
+# And a file from outside must not turn the solutions on.
+OWN = {"accepted", "notice", "reports_folder", "solutions"}
+SOLUTIONS = ("on", "practice", "off")
 LARGEST = 64 * 1024  # Bytes of a file to import. A real one has less than 2 KB.
 UNREADABLE = (OSError, *INVALID)  # Missing or damaged.
 
@@ -46,6 +48,7 @@ class Settings:
     test_sites: list[str] = field(default_factory=list)
     limits: dict[str, list[int]] = field(default_factory=dict)  # Only the changed ones.
     notice: int = 0  # The last one that was accepted.
+    solutions: str = "on"  # Technician only. Each one still needs a confirmation.
 
     _known = None  # What this program last read or saved. It is not an option.
     _reset_pending = False
@@ -56,6 +59,7 @@ class Settings:
             and self.theme in THEMES
             and self.level in LEVELS
             and self.mode in MODES
+            and self.solutions in SOLUTIONS
             and isinstance(self.accepted, bool)
             and type(self.notice) is int
             and isinstance(self.reports_folder, str)
@@ -230,6 +234,27 @@ def save(settings: Settings, path: Path) -> None:
         storage.replace(path, json.dumps(data, indent=2))
         settings._known = own
         settings._reset_pending = False
+
+
+def follow(settings: Settings, path: Path, name: str) -> None:
+    """Take what another open CruzDiag saved in ``name``.
+
+    A choice of this one that could not be saved stays, and so does everything if the file
+    cannot be read.
+    """
+    with SAVING:
+        known = settings._known
+        if known is None or getattr(settings, name) != known[name]:
+            return
+        try:
+            with storage.locked(path, "settings"):
+                known[name] = getattr(_read(path), name)
+        except FileNotFoundError:
+            return
+        except UNREADABLE as error:
+            log.warning("%s not read: %s", path.name, storage.kind(error))
+            return
+        setattr(settings, name, known[name])
 
 
 def _merge(settings: Settings, own: dict, path: Path) -> dict:

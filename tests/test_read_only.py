@@ -1,4 +1,7 @@
-"""CruzDiag only reads. This looks at its code, so a command that changes Windows cannot slip in."""
+"""The checks only read. This looks at the code, so a command that changes Windows cannot slip in.
+
+Only the solutions of the technician change something, and only from ``solutions/system.py``.
+"""
 
 import ast
 import re
@@ -9,6 +12,10 @@ import pytest
 from cruzdiag import cause
 
 CODE = {path.stem: path.read_text("utf-8") for path in Path(cause.__file__).parent.glob("*.py")}
+SOLUTIONS = {
+    path.stem: path.read_text("utf-8")
+    for path in (Path(cause.__file__).parent / "solutions").glob("*.py")
+}
 # Verbs of PowerShell that change something. New-Object only makes an object in memory.
 VERBS = (
     "Add|Clear|Copy|Disable|Dismount|Enable|Format|Initialize|Install|Invoke|Mount|Move"
@@ -36,9 +43,9 @@ WRITERS = {"crash", "settings", "storage"}
 RUNNERS = {"app", "model", "runner"}
 
 
-def texts(name: str) -> list[str]:
+def texts(code: str) -> list[str]:
     """Every text of a file, except its explanations."""
-    tree = ast.parse(CODE[name])
+    tree = ast.parse(code)
     notes = {
         id(node.value)
         for node in ast.walk(tree)
@@ -51,27 +58,40 @@ def texts(name: str) -> list[str]:
     ]
 
 
-def calls(name: str) -> list[ast.Call]:
-    return [node for node in ast.walk(ast.parse(CODE[name])) if isinstance(node, ast.Call)]
+def changing(code: str) -> list[str]:
+    """What the code has to change Windows."""
+    # A command is also a list of words, which only make sense together.
+    lists = [
+        " ".join(item.value for item in node.elts if isinstance(item, ast.Constant) and item.value)
+        for node in ast.walk(ast.parse(code))
+        if isinstance(node, (ast.List, ast.Tuple))
+        and all(isinstance(getattr(item, "value", ""), str) for item in node.elts)
+    ]
+    found = [*map(CHANGES.search, (*texts(code), *lists)), REGISTRY.search(code)]
+    return [match[0] for match in found if match]
+
+
+def calls(code: str) -> list[ast.Call]:
+    return [node for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Call)]
+
+
+def imported(code: str) -> set[str]:
+    return {
+        name
+        for node in ast.walk(ast.parse(code))
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+        for name in (getattr(node, "module", "") or "", *(alias.name for alias in node.names))
+    }
 
 
 @pytest.mark.parametrize("name", sorted(CODE.keys() - {"cause"}))
 def test_no_command_of_the_code_changes_windows(name):
-    whole = [CHANGES.search(text) for text in texts(name)]
-    # A command is also a list of words, which only make sense together.
-    lists = [
-        " ".join(item.value for item in node.elts if isinstance(item, ast.Constant) and item.value)
-        for node in ast.walk(ast.parse(CODE[name]))
-        if isinstance(node, (ast.List, ast.Tuple))
-        and all(isinstance(getattr(item, "value", ""), str) for item in node.elts)
-    ]
-    assert not [found[0] for found in (*whole, *map(CHANGES.search, lists)) if found]
-    assert not REGISTRY.search(CODE[name])
+    assert not changing(CODE[name])
 
 
 @pytest.mark.parametrize("name", sorted(CODE))
 def test_only_the_files_of_cruzdiag_are_written(name):
-    for call in calls(name):
+    for call in calls(CODE[name]):
         called = getattr(call.func, "attr", getattr(call.func, "id", ""))
         if name not in WRITERS:
             assert called not in ERASES | {"write_text", "write_bytes", "touch"}, call.lineno
@@ -82,20 +102,45 @@ def test_only_the_files_of_cruzdiag_are_written(name):
 
 
 def test_the_commands_that_are_shown_are_never_run():
-    imports = {
-        name: {
-            alias.name
-            for node in ast.walk(ast.parse(code))
-            if isinstance(node, (ast.Import, ast.ImportFrom))
-            for alias in node.names
-        }
-        for name, code in CODE.items()
-    }
+    imports = {name: imported(code) for name, code in CODE.items()}
     assert {name for name, used in imports.items() if "subprocess" in used} == RUNNERS
     assert not {name for name in RUNNERS if "cause" in imports[name]}
     # The settings only copy their own damaged file before starting again.
     assert {name for name, used in imports.items() if "shutil" in used} == {"settings"}
     assert not [name for name, code in CODE.items() if re.search(r"os\.(?:system|popen)", code)]
+
+
+def test_only_one_file_of_the_solutions_touches_windows():
+    assert changing(SOLUTIONS["system"])  # It does see them there.
+    for name in SOLUTIONS.keys() - {"system"}:
+        assert not changing(SOLUTIONS[name]), name
+        assert not imported(SOLUTIONS[name]) & {"subprocess", "ctypes", "shutil"}, name
+
+
+def test_no_check_can_use_the_solutions():
+    """Only the window of the technician does, and it is not in the client edition."""
+    used = {name for name, code in CODE.items() if "cruzdiag.solutions" in imported(code)}
+    assert used == {"tech"}
+    assert not [name for name, code in CODE.items() if "import_module" in code]
+
+
+def test_the_solutions_only_write_their_history():
+    for name, code in SOLUTIONS.items():
+        for call in calls(code):
+            called = getattr(call.func, "attr", getattr(call.func, "id", ""))
+            assert called not in ERASES | {"write_text", "write_bytes", "touch"}, (
+                name,
+                call.lineno,
+            )
+            assert called != "open" or name == "journal", (name, call.lineno)
+
+
+def test_nothing_starts_a_solution_by_itself():
+    """No solution runs without a click: only one place applies them, and nothing is scheduled."""
+    everything = CODE | SOLUTIONS
+    applied = [name for name, code in everything.items() if "_engine.apply(" in code]
+    assert applied == ["tech"] and CODE["tech"].count("_engine.apply(") == 1
+    assert not [name for name, code in SOLUTIONS.items() if "Timer(" in code or "Thread(" in code]
 
 
 @pytest.mark.parametrize(

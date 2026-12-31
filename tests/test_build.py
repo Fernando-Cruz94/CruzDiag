@@ -120,7 +120,7 @@ def own(modules: set[str]) -> set[str]:
 
 def test_client_exe_has_only_the_client_part_of_cruzdiag(built):
     modules, files = look(built["client"])
-    assert own(modules) == MODULES
+    assert own(modules) == MODULES  # Nothing of the solutions, for example.
     assert {name for name in files if "cruzdiag" in name} == {f"cruzdiag/{f}" for f in FILES}
 
 
@@ -134,7 +134,9 @@ def test_client_exe_has_only_the_libraries_of_the_client(built):
 def test_technician_exe_has_everything_but_the_client_window(built):
     package = ROOT / "src" / "cruzdiag"
     modules, files = look(built["tech"])
-    assert own(modules) == {path.stem for path in package.glob("*.py")} - {"__init__", "__main__"}
+    names = {path.stem for path in package.glob("*.py")} - {"__init__", "__main__"}
+    solutions = {path.stem for path in (package / "solutions").glob("*.py")} - {"__init__"}
+    assert own(modules) == names | {"solutions"} | {f"solutions.{name}" for name in solutions}
     data = {
         path.relative_to(package).as_posix()
         for folder in ("locales", "templates", "ui")
