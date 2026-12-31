@@ -158,7 +158,7 @@ class FakeWindows:
         else:
             values[name] = value
 
-    def _set_clock(self):
+    def _set_clock(self, expected):
         self.clock = 0
 
     def _set_mute(self, device, on):

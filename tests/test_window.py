@@ -108,6 +108,11 @@ SCREENS = {
         "solve_practised",
         "solve_results_again",
         "solve_not_now",
+        "solve_results_more",
+        "solve_preview_more",
+        "solve_failed",
+        "undo_failed",
+        "undo_failed_done",
         "history",
         "history_undone",
         "undo_preview",
@@ -344,6 +349,8 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         "solve_admin": ("solve.needs_admin", "scan.restart_admin"),
         "solve_practice": ("solve.practice",),
         "solve_practised": ("outcome.practice_text",),
+        "solve_failed": ("outcome.failed_text", "solve.stopped", "solve.not_made", "solve.undo"),
+        "undo_failed_done": ("outcome.undone_text",),
         "solve_not_now": ("solve.already_fine",),
         "home_unfinished": ("solve.unfinished_text", "solve.back", "solve.keep"),
     }.items():
@@ -352,7 +359,7 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         for view in seen:
             assert all(texts[view["language"]][key] in view["text"] for key in keys), name
     for view in views(walk, "solve_ask"):  # Enter alone never changes anything.
-        assert view["focus"] == "BUTTON"
+        assert view["chosen"] == "notYet"
 
 
 def test_the_client_explains_the_permission_and_can_go_on_without_it(walk):

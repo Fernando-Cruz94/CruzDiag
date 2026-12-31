@@ -236,6 +236,27 @@ def save(settings: Settings, path: Path) -> None:
         settings._reset_pending = False
 
 
+def follow(settings: Settings, path: Path, name: str) -> None:
+    """Take what another open CruzDiag saved in ``name``.
+
+    A choice of this one that could not be saved stays, and so does everything if the file
+    cannot be read.
+    """
+    with SAVING:
+        known = settings._known
+        if known is None or getattr(settings, name) != known[name]:
+            return
+        try:
+            with storage.locked(path, "settings"):
+                known[name] = getattr(_read(path), name)
+        except FileNotFoundError:
+            return
+        except UNREADABLE as error:
+            log.warning("%s not read: %s", path.name, storage.kind(error))
+            return
+        setattr(settings, name, known[name])
+
+
 def _merge(settings: Settings, own: dict, path: Path) -> dict:
     """Apply local edits to the latest file without changing what the window displays."""
     known = settings._known

@@ -37,6 +37,15 @@ class Entry:
     shown: str
 
 
+def shown(place: str, name: str) -> str:
+    """The name for people."""
+    if place == "StartupFolder":
+        return Path(name).stem
+    if place == "Store":  # "Maker.Program_code": only the program says something to a person.
+        return name.split("\\")[0].split("_")[0].split(".", 1)[-1]
+    return name
+
+
 def entries() -> list[Entry]:
     """Every program turned on, as in the Startup page of Task Manager."""
     found = []
@@ -47,13 +56,12 @@ def entries() -> list[Entry]:
         path = windows.values(root, rf"{VERSION}\Explorer\Shell Folders").get(folder)
         files = _files(path) if path else []
         on = _turned_on(root, "StartupFolder", files)
-        found += [Entry(root, "StartupFolder", name, Path(name).stem) for name in on]
+        found += [Entry(root, "StartupFolder", n, shown("StartupFolder", n)) for n in on]
     for package in windows.keys(USER, STORE):
         for task in windows.keys(USER, rf"{STORE}\{package}"):
             if windows.values(USER, rf"{STORE}\{package}\{task}").get("State") in STORE_ON:
-                # "Maker.Program_code": only the program says something to a person.
-                shown = package.split("_")[0].split(".", 1)[-1]
-                found.append(Entry(USER, "Store", rf"{package}\{task}", shown))
+                name = rf"{package}\{task}"
+                found.append(Entry(USER, "Store", name, shown("Store", name)))
     return [entry for entry in found if entry.shown.strip()]
 
 

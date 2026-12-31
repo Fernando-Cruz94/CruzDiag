@@ -53,7 +53,7 @@ jobs:
       matrix:
         os: [windows-latest, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,7 +63,16 @@ jobs:
           python-version: "3.13"
       - name: Install CruzDiag
         run: python -m pip install ".[dev]"
+      # Its own limit ends before the one of the job, so there is time to repair and to report.
       - name: Break Windows, solve it and undo it
+        timeout-minutes: 15
         env:
           CRUZDIAG_REAL_SOLUTIONS: "1"
         run: python -m pytest tests/test_real_solutions.py -v
+      # Without a network, GitHub could not even say what failed.
+      - name: Leave the network and the clock well
+        if: always()
+        timeout-minutes: 5
+        env:
+          CRUZDIAG_REAL_SOLUTIONS: "1"
+        run: python tests/test_real_solutions.py

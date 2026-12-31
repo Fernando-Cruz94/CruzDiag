@@ -8,7 +8,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from cruzdiag import scan, storage
@@ -34,7 +34,6 @@ from cruzdiag.solutions.system import Refused
 
 EFFECT = 30  # Seconds that Windows may take to show a change.
 PAUSE = 0.5
-TIMEOUT = 1460  # Another CruzDiag did not end in time.
 PRACTICE = "practice"  # Nothing was changed, so it is not in the history.
 
 
@@ -69,7 +68,11 @@ class Outcome:
     result: str
     check: Check | None = None  # The same check, after the change.
     reason: str = ""  # The words of Windows.
+    key: str = ""  # Or a text of the catalog, if it was CruzDiag that stopped.
     id: str = ""  # In the history. Empty if nothing was written.
+    made: list[int] | None = None  # Positions of the changes of the plan that were made.
+    stopped: int = 0  # The step where it failed.
+    written: bool = True  # Whether the end reached the history.
 
 
 class Engine:
@@ -107,12 +110,33 @@ class Engine:
     def prepare_undo(self, number: str) -> Plan:
         """The same changes the other way round, the last one first."""
         self._plan = None
+        fix, back = self._back(number)
+        # The technician confirms what Windows says, because the history is only a file.
+        back = _asked(lambda: [changes.named(change) for change in back])
+        self._plan = Plan(fix, back, number)
+        return self._plan
+
+    def _back(self, number: str) -> tuple[Fix, list[Change]]:
         entry = next((e for e in self.journal.entries() if e.first.id == number), None)
+        if entry is not None and entry.replaced:
+            raise NotNow("solve.undo_newer")
         if entry is None or not can_undo(entry):
             raise NotNow("solve.no_undo")
-        back = [change.back() for change in entry.first.changes if changes.valid(change)]
-        self._plan = Plan(FIXES[entry.first.fix], back[::-1], number)
-        return self._plan
+        back = [change.back() for change in entry.first.to_undo if changes.valid(change)]
+        return FIXES[entry.first.fix], back[::-1]
+
+    def _still_the_same(self, plan: Plan) -> bool:
+        """Another CruzDiag may have undone it, or solved it again, since the preview."""
+        try:
+            fix, back = self._back(plan.of)
+        except NotNow:
+            return False
+        same = [replace(change, shown="") for change in plan.changes]
+        return fix is plan.fix and same == [replace(change, shown="") for change in back]
+
+    def forget(self) -> None:
+        """What was shown can no longer be applied."""
+        self._plan = None
 
     def apply(self, token: str, practice: bool = False, limits: Limits | None = None) -> Outcome:
         """Do what ``prepare`` showed. Raises NotNow, and then nothing was changed."""
@@ -126,11 +150,9 @@ class Engine:
                 self.step = 7
                 return Outcome(PRACTICE)
             # Another CruzDiag may be open. Windows frees this if one of them closes badly.
-            with storage.locked(self.journal.path, "solution"):
+            with storage.mutex("solution"):
                 return self._apply(plan, limits)
-        except OSError as error:
-            if getattr(error, "winerror", None) != TIMEOUT:
-                raise
+        except storage.Busy as error:
             raise NotNow("solve.busy") from error
         finally:
             self.step = 0
@@ -139,45 +161,66 @@ class Engine:
     def _apply(self, plan: Plan, limits: Limits | None) -> Outcome:
         self.step = 4
         try:
+            if plan.of and not self._still_the_same(plan):
+                raise NotNow("solve.look_again")
             number = self.journal.start(plan.fix.cause, plan.changes, plan.of)
         except OSError as error:  # Without the history nothing could be undone.
             log.warning("history not written: %s", storage.kind(error))
             raise NotNow("solve.not_written") from error
         log.info("solution started: %s%s", plan.fix.cause, " (undo)" if plan.of else "")
+        made: list[int] = []
         try:
-            outcome = self._carry_out(plan, limits)
+            result, check = (self._undo if plan.of else self._solve)(plan, limits, made)
+            outcome = Outcome(result, check)
         except Refused as error:
-            outcome = Outcome(FAILED, reason=str(error))
+            outcome = Outcome(FAILED, reason=str(error), key=error.key, stopped=self.step)
         except Exception:
-            self._end(number, FAILED)
+            self._end(number, FAILED, made)
             raise
-        outcome.id = plan.of or number
+        outcome.id, outcome.made = plan.of or number, made
         self.step = 7
-        self._end(number, outcome.result)
+        outcome.written = self._end(number, outcome.result, made)
         return outcome
 
-    def _end(self, number: str, result: str) -> None:
+    def _end(self, number: str, result: str, made: list[int]) -> bool:
         log.info("solution ended: %s", result)
         try:
-            self.journal.end(number, result)
-        except OSError as error:  # The next time it will say that it was left half done.
+            self.journal.end(number, result, made)
+        except OSError as error:  # If CruzDiag closes now, it will look as left half done.
             log.warning("history not written: %s", storage.kind(error))
+            self.journal.hold(number, result, made)
+            return False
+        return True
 
-    def _carry_out(self, plan: Plan, limits: Limits | None) -> Outcome:
-        left = False
+    def _solve(self, plan: Plan, limits: Limits | None, made: list[int]) -> tuple[str, Check]:
+        """It stops at the first change that Windows does not allow."""
         for position, change in enumerate(plan.changes):
-            if position and plan.fix.one_by_one and not plan.of:
+            if position and plan.fix.one_by_one:
                 self.step = 6
                 if (check := self._again(plan.fix, limits)).status == "ok":
-                    return Outcome(SOLVED, check)
+                    return SOLVED, check
             self.step = 5
-            left |= not _make(change, undoing=bool(plan.of))
+            _make(change, undoing=False)
+            made.append(position)
         self.step = 6
-        if plan.of:
-            # The problem may be back, and that is what an undo is for. It only informs.
-            return Outcome(PARTLY if left else UNDONE, self._check(plan.fix, limits))
         check = self._again(plan.fix, limits)
-        return Outcome({"ok": SOLVED, "skipped": UNSURE}.get(check.status, NOT_SOLVED), check)
+        return {"ok": SOLVED, "skipped": UNSURE}.get(check.status, NOT_SOLVED), check
+
+    def _undo(self, plan: Plan, limits: Limits | None, made: list[int]) -> tuple[str, Check]:
+        """It gives back all that it can, also when Windows does not allow one of them."""
+        self.step, refused = 5, None
+        for position, change in enumerate(plan.changes):
+            try:
+                if _make(change, undoing=True):
+                    made.append(position)
+            except Refused as error:
+                refused = refused or error
+        if refused:
+            raise refused
+        self.step = 6
+        # The problem may be back, and that is what an undo is for. It only informs.
+        result = UNDONE if len(made) == len(plan.changes) else PARTLY
+        return result, self._check(plan.fix, limits)
 
     def _check(self, fix: Fix, limits: Limits | None) -> Check:
         """The same check of the scan, with nothing remembered."""
@@ -193,11 +236,19 @@ class Engine:
             time.sleep(PAUSE)
         return check
 
-    def keep(self, number: str) -> None:
-        """Leave what was half done as it is, and stop asking about it."""
-        for entry in self.journal.entries():
-            if entry.first.id == number and entry.last.outcome == UNFINISHED:
-                self.journal.end(entry.last.id, KEPT)
+    def keep(self, attempt: str) -> None:
+        """Leave what was half done as it is, and stop asking about it.
+
+        ``attempt`` is the solution or the undo that was shown. If another one was cut later,
+        nobody has seen that yet. Raises NotNow.
+        """
+        try:
+            with storage.mutex("solution"):
+                if attempt not in [entry.last.id for entry in self.unfinished()]:
+                    raise NotNow("solve.look_again")
+                self.journal.end(attempt, KEPT)
+        except storage.Busy as error:
+            raise NotNow("solve.busy") from error
 
     def unfinished(self) -> list[Entry]:
         return [entry for entry in self.journal.entries() if entry.last.outcome == UNFINISHED]
@@ -212,9 +263,11 @@ def _asked(look: Callable[[], list[Change]]) -> list[Change]:
 
 def can_undo(entry: Entry) -> bool:
     """Until an undo ends well. One that was cut in the middle can be done again."""
-    if entry.first.fix not in FIXES or entry.last.outcome in (RUNNING, UNDONE, PARTLY):
+    if entry.replaced or entry.first.fix not in FIXES:
         return False
-    return any(map(changes.valid, entry.first.changes))
+    if entry.last.outcome in (RUNNING, UNDONE, PARTLY):
+        return False
+    return any(map(changes.valid, entry.first.to_undo))
 
 
 def _make(change: Change, undoing: bool) -> bool:
@@ -222,13 +275,16 @@ def _make(change: Change, undoing: bool) -> bool:
     if not changes.undoable(change):
         changes.KINDS[change.kind].write(change)
         return True
-    now = changes.read(change)
+    end = time.monotonic() + EFFECT
+    # What an earlier CruzDiag asked for may not have ended yet.
+    while changes.moving(now := changes.read(change)) and time.monotonic() < end:
+        time.sleep(PAUSE)
     if now == change.after:
         return True
     if now != change.before:
         if undoing:  # It was changed again later, by someone else.
             return False
-        raise Refused("")
+        raise Refused(key="solve.look_again")
     changes.KINDS[change.kind].write(change)
     end = time.monotonic() + EFFECT
     while changes.read(change) != change.after:

@@ -2,19 +2,23 @@
 
 import json
 import re
+import subprocess
+import sys
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+import psutil
 import pytest
 
 from cruzdiag import cause, i18n, received, scan, settings, startup, tech
 from cruzdiag.model import Check
 from cruzdiag.solutions import changes, engine, fixes, journal, system
 from cruzdiag.solutions.changes import Change
-from fake_windows import CARD, PC, RUN, USER, WIFI, FakeWindows
+from fake_windows import CARD, OUTPUT, PC, RUN, USER, WIFI, FakeWindows
 
 CAUSES = sorted(fixes.FIXES)
+REAL_SET_CLOCK = system.set_clock  # The guard of the tests replaces it. It refuses before moving.
 UNDOABLE = sorted(set(CAUSES) - {"automatic_address", "certificate"})
 
 
@@ -223,6 +227,175 @@ def test_undo_does_not_touch_what_someone_changed_later(pc, doctor):
     assert undo(doctor, done.id).result == "partly" and not pc.done
 
 
+def test_undo_gives_back_the_rest_when_windows_refuses_one(pc, doctor):
+    """A service that does not want to stop still gets back how it starts."""
+    pc.break_audio()
+    before, done = pc.state(), solve(doctor, "audio")
+    pc.refuses = {"set_service_state"}
+    back = undo(doctor, done.id)
+    assert (back.result, back.stopped) == ("failed", 5)
+    assert pc.services["Audiosrv"] == ["running", "disabled"]
+    pc.refuses = set()
+    assert undo(doctor, done.id).result == "undone" and pc.state() == before
+
+
+def test_only_what_was_made_is_undone(pc, doctor, monkeypatch):
+    """Emptying the memory was enough. Later, someone else changes the servers."""
+    pc.break_dns_this_pc()
+    with monkeypatch.context() as patch:
+        patch.setattr(pc, "dns_works", lambda: True)
+        plan = pc_plan(doctor, patch, pc)
+        done = doctor.apply(plan.token)
+    assert (done.result, done.made) == ("solved", [0])
+    pc.registry[pc.interface(CARD)]["NameServer"] = ""
+    (entry,) = doctor.journal.entries()
+    assert entry.first.made == [0] and not engine.can_undo(entry)
+
+
+def pc_plan(doctor, patch, pc):
+    """The preview while the DNS does not work yet."""
+    with patch.context() as inner:
+        inner.setattr(pc, "dns_works", lambda: False)
+        return doctor.prepare("dns_this_pc")
+
+
+def test_an_end_that_is_not_written_can_still_be_undone(pc, doctor, monkeypatch):
+    pc.break_power_plan()
+    plan, real = doctor.prepare("power_plan"), journal.Journal._add
+
+    def full(self, line):
+        if line["event"] == "ended":
+            raise OSError(28, "No space left on device")
+        real(self, line)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(journal.Journal, "_add", full)
+        done = doctor.apply(plan.token)
+    assert done.result == "solved" and not done.written
+    assert doctor.journal.entries()[0].last.outcome == "solved"
+    assert undo(doctor, done.id).result == "undone"  # And the line that was missing is written.
+    assert doctor.journal.path.read_text().count('"ended"') == 2
+
+
+def solve_twice(pc, doctor):
+    """The same problem comes back, and it is solved again."""
+    pc.break_power_plan()
+    first = solve(doctor, "power_plan")
+    pc.break_power_plan()
+    return first, solve(doctor, "power_plan")
+
+
+def test_an_older_solution_waits_for_the_newer_one(pc, doctor):
+    first, second = solve_twice(pc, doctor)
+    pc.break_firewall()  # Another thing, so it does not count.
+    solve(doctor, "firewall")
+    pc.done.clear()
+    with pytest.raises(engine.NotNow, match="undo_newer"):
+        doctor.prepare_undo(first.id)
+    assert not pc.done
+    assert [entry.replaced for entry in doctor.journal.entries()] == [False, False, True]
+    assert undo(doctor, second.id).result == "undone"
+    assert not doctor.journal.entries()[2].replaced
+
+
+def test_an_undo_that_was_shown_before_another_window_solved_it_again(pc, doctor, tmp_path):
+    pc.break_power_plan()
+    done, other = solve(doctor, "power_plan"), engine.Engine(tmp_path)
+    old = doctor.prepare_undo(done.id)
+    assert undo(other, done.id).result == "undone"
+    assert solve(other, "power_plan").result == "solved"
+    before, lines = pc.state(), doctor.journal.path.read_bytes()
+    with pytest.raises(engine.NotNow, match="look_again"):
+        doctor.apply(old.token)
+    assert pc.state() == before and doctor.journal.path.read_bytes() == lines
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        (Change("adapter", WIFI, False, True), "Wi-Fi"),
+        (Change("dns", CARD, ["192.0.2.1"], []), "Ethernet"),
+        (Change("service_start", "BITS", "disabled", "manual"), "The BITS service"),
+        (Change("firewall", "Public", False, True), "Public"),
+        (Change("startup", "pc|Run|Antivirus", None, changes.OFF), "Antivirus"),
+        (Change("startup", "user|StartupFolder|Notes.lnk", None, changes.OFF), "Notes"),
+        (Change("volume", OUTPUT, 0, 30), ""),
+        (Change("volume", OUTPUT.replace("a", "b"), 0, 30), OUTPUT.replace("a", "b")),
+    ],
+    ids=lambda value: value.kind if isinstance(value, Change) else "",
+)
+def test_an_undo_shows_the_name_of_windows_and_not_the_one_of_the_file(pc, doctor, change, name):
+    number = doctor.journal.start("power_plan", [replace(change, shown="Another thing")])
+    doctor.journal.end(number, "solved", [0])
+    (shown,) = doctor.prepare_undo(number).changes
+    assert shown.shown == name
+
+
+def test_only_the_cut_that_was_shown_is_left_as_it_is(pc, doctor, monkeypatch):
+    monkeypatch.setattr(journal, "_alive", lambda owner: False)
+    change = Change("firewall", "Public", False, True)
+    first = doctor.journal.start("firewall", [change])
+    newer = doctor.journal.start("firewall", [change.back()], first)  # Its undo was cut too.
+    with pytest.raises(engine.NotNow, match="look_again"):
+        doctor.keep(first)
+    assert doctor.unfinished()
+    doctor.keep(newer)
+    assert not doctor.unfinished()
+
+
+def test_an_undo_waits_for_a_service_that_is_still_starting(pc, doctor, monkeypatch):
+    """CruzDiag was closed, and Windows goes on starting what it asked for."""
+    number = doctor.journal.start(
+        "audio", [Change("service_state", "Audiosrv", "stopped", "running")]
+    )
+    monkeypatch.setattr(journal, "_alive", lambda owner: False)
+    monkeypatch.setattr(engine, "EFFECT", 5)
+    pc.services["Audiosrv"][0] = "start_pending"
+    ends = lambda seconds: pc.services["Audiosrv"].__setitem__(0, "running")  # noqa: E731
+    monkeypatch.setattr(engine.time, "sleep", ends)
+    assert undo(doctor, number).result == "undone"
+    assert pc.services["Audiosrv"][0] == "stopped"
+
+
+CLOSED = """
+import os, sys, threading, time, psutil
+from cruzdiag.solutions import system
+wait = [str(system.windows.SYSTEM / "ping.exe"), "-n", "60", "127.0.0.1"]
+threading.Thread(target=system._run, args=(wait, 90), daemon=True).start()
+while not (found := [c for c in psutil.Process().children() if c.name().lower() == "ping.exe"]):
+    time.sleep(0.05)
+time.sleep(1)
+print(found[0].pid, flush=True)
+os._exit(9)
+"""
+
+
+def test_a_command_never_goes_on_without_cruzdiag():
+    """A real one, which only waits. Its CruzDiag closes without warning."""
+    done = subprocess.run([sys.executable, "-c", CLOSED], capture_output=True, timeout=60)
+    assert done.returncode == 9, done.stderr
+    try:
+        left = psutil.Process(int(done.stdout))
+        assert left.name().lower() != "ping.exe" or not psutil.wait_procs([left], 10)[1]
+    except psutil.NoSuchProcess:
+        pass
+
+
+def test_the_clock_is_only_moved_as_it_was_shown(monkeypatch):
+    monkeypatch.setattr(system, "clock_error", lambda: 86400.0)
+    with pytest.raises(system.Refused) as error:
+        REAL_SET_CLOCK(300)
+    assert error.value.key == "solve.look_again"
+
+
+def test_a_key_that_windows_does_not_let_read_only_turns_the_undo_off(pc, monkeypatch):
+    def denied(root, path):
+        raise changes.Skipped("windows_no_answer")
+
+    monkeypatch.setattr(changes.windows, "keys", denied)
+    assert not changes.valid(Change("startup", r"user|Store|Maker.Phone_abc\Task", 2, 1))
+
+
 def test_only_the_last_preview_can_be_applied_and_only_once(pc, doctor):
     pc.break_power_plan()
     old, new = doctor.prepare("power_plan"), doctor.prepare("power_plan")
@@ -241,6 +414,18 @@ def test_one_solution_at_a_time(pc, doctor):
     with pytest.raises(engine.NotNow, match="busy"):
         doctor.apply(plan.token)
     assert not pc.done
+
+
+def test_the_cruzdiag_of_another_user_also_counts(pc, doctor, monkeypatch):
+    def denied(*args):
+        raise PermissionError(13, "Access is denied", None, 5)
+
+    pc.break_power_plan()
+    plan = doctor.prepare("power_plan")
+    monkeypatch.setattr(engine.storage._winapi, "CreateMutexW", denied)
+    with pytest.raises(engine.NotNow, match="busy"):
+        doctor.apply(plan.token)
+    assert not pc.done and not doctor.journal.path.exists()
 
 
 def test_a_problem_that_changed_since_the_scan_is_not_solved_blindly(pc, doctor, monkeypatch):
@@ -299,6 +484,25 @@ def test_a_damaged_history_still_opens(doctor, text):
     doctor.journal.path.parent.mkdir()
     doctor.journal.path.write_text(text, "utf-8")
     assert doctor.journal.entries() == []
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    (
+        {"id": '" data-do="x'},
+        {"owner": [1, 10**400]},
+        {"changes": [vars(Change("startup", "user|Run|x", "  ", changes.OFF))]},
+        {"changes": [vars(Change("clock", "", float("inf")))]},
+    ),
+    ids=lambda wrong: next(iter(wrong)),
+)
+def test_a_strange_line_does_not_hide_the_others(pc, doctor, wrong):
+    pc.break_power_plan()
+    done = solve(doctor, "power_plan")
+    line = json.loads(doctor.journal.path.read_text().splitlines()[0]) | {"id": "0" * 12} | wrong
+    doctor.journal._add(line)
+    doctor.journal._add({"event": "ended", "id": done.id, "outcome": "solved", "made": [7]})
+    assert [entry.first.id for entry in doctor.journal.entries()] == [done.id]
 
 
 @pytest.mark.parametrize("language", i18n.LANGUAGES)
@@ -451,6 +655,103 @@ def test_the_switch_turns_them_off(api, pc):
     assert not pc.done and api.history() == []
     assert not api.set_solutions("always")["ok"]
     assert settings.load(api._path)[0].solutions == "practice"
+
+
+def test_what_was_shown_is_forgotten_when_the_switch_changes(api, pc):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    plan = api.prepare_solution("power_plan")
+    api.set_solutions("off")
+    assert not api.apply_solution(plan["token"])["ok"] and not pc.done
+
+
+def another_window(api):
+    return tech.TechApi(api._path, api._folder)
+
+
+def test_the_switch_of_another_window_also_counts(api, pc):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    other, plan = another_window(api), api.prepare_solution("power_plan")
+    other.set_solutions("off")
+    assert not api.apply_solution(plan["token"])["ok"] and not pc.done
+    assert api.solutions() == {} and api.options()["solutions"] == "off"
+    api.set_solutions("on")  # This one can turn them on again.
+    assert another_window(api).options()["solutions"] == "on" and api.solutions()
+    plan = api.prepare_solution("power_plan")
+    other.set_solutions("practice")
+    assert not api.apply_solution(plan["token"])["ok"] and not pc.done
+    assert api.prepare_solution("power_plan")["practice"]
+
+
+def test_an_undo_works_when_another_window_turns_them_off(api, pc):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    done = api.apply_solution(api.prepare_solution("power_plan")["token"])
+    plan = api.prepare_undo(done["undo"])
+    another_window(api).set_solutions("off")
+    assert api.apply_solution(plan["token"])["result"] == "undone"
+
+
+def test_a_switch_that_was_not_saved_stays(api, monkeypatch):
+    def full(*args):
+        raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(settings.storage, "replace", full)
+        assert not api.set_solutions("off")["ok"]
+    assert api.options()["solutions"] == "off"
+    api.set_solutions("practice")
+    api._path.write_text("damaged")
+    assert api.options()["solutions"] == "practice"
+
+
+@pytest.mark.parametrize("event", ("report", "scan"))
+def test_a_preview_ends_with_its_scan(api, pc, monkeypatch, event):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    plan = api.prepare_solution("power_plan")
+    if event == "report":
+        monkeypatch.setattr(api, "_read_report", lambda: ({"ok": True}, object()))
+        api.open_report()
+    else:
+        monkeypatch.setattr(api, "_start", lambda *args: {})
+        api.start_checks("full", [])
+    assert not api.apply_solution(plan["token"])["ok"] and not pc.done
+
+
+def test_the_history_says_which_one_goes_first(api, pc):
+    solve_twice(pc, api._engine)
+    assert [(o["undoable"], o["replaced"]) for o in api.history()] == [(True, False), (False, True)]
+
+
+def test_the_reports_remember_the_changes_after_another_scan(api, pc, monkeypatch):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    done = api.apply_solution(api.prepare_solution("power_plan")["token"])
+    api._solved = {}  # As a new scan does.
+    scanned(api, Check("power_plan", "plan_balanced", "ok"))
+    page = api.preview({"kind": "customer"})
+    assert "Balanced power plan" in page and "did not change anything" not in page
+    api._engine = engine.Engine(api._path.parent)  # CruzDiag is opened again.
+    assert "Balanced power plan" in api.preview({"kind": "customer"})
+    with monkeypatch.context() as patch:  # Not known, so it is not said.
+        patch.setattr(api, "_history", lambda: None)
+        assert "did not change anything" not in api.preview({"kind": "customer"})
+    api.apply_solution(api.prepare_undo(done["undo"])["token"])
+    assert "did not change anything" in api.preview({"kind": "customer"})
+
+
+def test_a_failure_says_where_it_stopped_and_what_was_made(api, pc):
+    scanned(api, Check("audio", "audio_stopped", "critical"))
+    pc.break_audio()
+    if "audio" not in api.solutions():
+        pytest.fail("The scan does not offer it")
+    pc.refuses = {"set_service_start"}
+    done = api.apply_solution(api.prepare_solution("audio")["token"])
+    assert (done["result"], done["stopped"], done["made"]) == ("failed", 5, [0])
+    assert "Access is denied." in done["reason"] and not done["warning"]
+    assert api.history()[0]["made"] == [0]
 
 
 def test_from_the_problem_to_the_history_and_back(api, pc):

@@ -198,14 +198,17 @@ const extras = () => {
    phase: looking, choose, preview, ask, running or done. */
 const STEPS = 7;
 const state = ([key, values]) => t(key, values);
-const changeRow = (c) => `<tr><td><b>${t(c.what)}</b>${c.name ? `<span class="muted">${esc(c.name)}</span>` : ""}</td>${
-  c.before ? `<td>${state(c.before)}</td><td>${state(c.after)}</td>` : `<td colspan="2" class="muted">${t("solve.nothing_kept")}</td>`}</tr>`;
-/* Before it is made, the second column is how the PC is now. */
-const changeTable = (changes, made = false) => `<table class="tight changes">${heads(["solve.what", made ? "solve.before" : "solve.now", "solve.after"])}<tbody>${changes.map(changeRow).join("")}</tbody></table>`;
+const notMade = () => `<span class="muted">${t("solve.not_made")}</span>`;
+const changeRow = (c, made) => `<tr><td><b>${t(c.what)}</b>${c.name ? `<span class="muted">${esc(c.name)}</span>` : ""}</td>${
+  c.before ? `<td>${state(c.before)}</td><td>${made ? state(c.after) : notMade()}</td>` : `<td colspan="2" class="muted">${t(made ? "solve.nothing_kept" : "solve.not_made")}</td>`}</tr>`;
+/* Before it is made, the second column is how the PC is now. Afterwards, ``made`` has the
+   positions of the ones that were made, or null if that is not known. */
+const changeTable = (changes, ended = false, made = null) => `<table class="tight changes">${heads(["solve.what", ended ? "solve.before" : "solve.now", "solve.after"])}<tbody>${changes.map((c, n) => changeRow(c, !made || made.includes(n))).join("")}</tbody></table>`;
 /* The step that is running, or how many are done. */
 const stepNow = () => ({ looking: 2, choose: 2, preview: 2, ask: 3, running: Math.max(4, S.solve.step), done: S.solve.answer?.ok ? 8 : 2 }[S.solve.phase]);
 const solveSteps = () => `<table>${heads(["solve.steps", "scan.state"])}<tbody>${Array.from({ length: STEPS }, (_, n) => n + 1).map((n) => {
-  const now = n === stepNow();
+  const now = n === stepNow(), stopped = S.solve.phase === "done" && S.solve.answer.stopped;
+  if (stopped && n >= stopped && n < STEPS) return `<tr><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${n === stopped ? badge("warning", t("solve.stopped")) : notMade()}</td></tr>`;
   return `<tr${now ? ' class="now" aria-current="step"' : ""}><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${n < stepNow() ? badge("ok", t("solve.done_step"))
     : now ? `<span class="badge testing">${t("solve.now")}</span>` : `<span class="muted">${t("scan.waiting")}</span>`}</td></tr>`;
 }).join("")}</tbody></table>`;
@@ -224,11 +227,11 @@ const planView = ({ plan, phase }) => `<h2>${t("solve.preview")}</h2>${changeTab
     : `<p class="wait muted" role="status">${t(`solve.step_${stepNow()}`)}…</p>`}`;
 const doneView = ({ answer, plan }) => {
   if (!answer.ok) return `<p class="hint" role="status">${esc(answer.reason)}</p><div class="acts">${leave()}</div>`;
-  const { result, check, reason, undo } = answer;
+  const { result, check, reason, undo, made, warning } = answer;
   return `<section class="cause">${outcome(result)}<h2>${t(`outcome.${result}`)}</h2><p role="status">${t(`outcome.${result}_text`)}</p>${reason ? `<p class="hint">${esc(reason)}</p>` : ""}
-    ${check ? `<h3>${t("solve.check_now")}</h3><p>${t(`check.${check.name}`)}: ${t(`data.${check.data}`, check.values)}</p>` : ""}</section>
-    ${plan ? changeTable(plan.changes, true) : ""}
-    <div class="acts">${leave()}${S.solve.from === "results" && result !== "practice" ? button("scan", "solve.scan_again") : ""}${undo ? `<button class="btn" data-do="undoSolution" value="${undo}">${t("solve.undo")}</button>` : ""}</div>`;
+    ${check ? `<h3>${t("solve.check_now")}</h3><p>${t(`check.${check.name}`)}: ${t(`data.${check.data}`, check.values)}</p>` : ""}${warning ? `<p class="hint">${esc(warning)}</p>` : ""}</section>
+    ${plan ? changeTable(plan.changes, true, made) : ""}
+    <div class="acts">${leave()}${S.solve.from === "results" && result !== "practice" ? button("scan", "solve.scan_again") : ""}${undo ? `<button class="btn" data-do="undoSolution" value="${esc(undo)}">${t("solve.undo")}</button>` : ""}</div>`;
 };
 const solveView = () => ({ looking: () => `<p class="wait muted" role="status">${t("solve.looking")}</p>`, choose: chooseView, done: doneView }[S.solve.phase] || planView)(S.solve);
 /* Python looks at how the PC is now, which may take some seconds. */
@@ -243,11 +246,11 @@ const openSolve = async (from, fix, prepare) => {
   draw(false);
 };
 /* What a solution changed. The one that was left half done has its own notice on Home. */
-const undoButton = ({ id, undoable }) => (undoable ? `<button class="btn" data-do="undoSolution" value="${id}">${t("solve.undo")}</button>` : "");
+const undoButton = ({ id, undoable }) => (undoable ? `<button class="btn" data-do="undoSolution" value="${esc(id)}">${t("solve.undo")}</button>` : "");
 const operation = (o) => `<section class="operation"><div class="head"><div><h2>${t(`fix.${o.fix}`)}</h2><p class="muted">${esc(o.date)}${o.undo_date ? ` · ${t("solve.undone_on", { date: o.undo_date })}` : ""}</p></div>${outcome(o.outcome)}${undoButton(o)}</div>
-  ${changeTable(o.changes, true)}</section>`;
+  ${changeTable(o.changes, true, o.made)}${o.replaced ? `<p class="muted">${t("solve.undo_newer")}</p>` : ""}</section>`;
 const unfinished = () => S.home.unfinished.map((o) => `<section class="admin unfinished"><div><b>${t("solve.unfinished_title")}: ${t(`fix.${o.fix}`)}</b><p>${esc(o.date)}. ${t("solve.unfinished_text")}</p></div>
-  ${o.undoable ? `<button class="btn" data-do="undoSolution" value="${o.id}">${t("solve.back")}</button>` : ""}<button class="btn" data-do="keepUnfinished" value="${o.id}">${t("solve.keep")}</button></section>`).join("");
+  ${o.undoable ? `<button class="btn" data-do="undoSolution" value="${esc(o.id)}">${t("solve.back")}</button>` : ""}<button class="btn" data-do="keepUnfinished" value="${esc(o.attempt)}">${t("solve.keep")}</button></section>`).join("");
 const solutionsSwitch = () => `<section class="group">${radios("solutions", "solve.switch", Object.fromEntries(["on", "practice", "off"].map((name) => [name, t(`solve.switch_${name}`)])), S.options.solutions)}
   <p class="muted">${t("solve.switch_note")}</p><p>${link("history", "solve.history")}</p></section>`;
 

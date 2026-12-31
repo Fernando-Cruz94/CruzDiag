@@ -41,6 +41,7 @@ SNAPSHOT = """(() => {
     text: document.getElementById("app").innerText,
     page: document.querySelector("iframe")?.srcdoc || "",
     focus: document.activeElement.tagName,
+    chosen: document.activeElement.dataset.do || "",
     language: document.documentElement.lang,
     theme: document.documentElement.dataset.theme,
     background: getComputedStyle(document.body).backgroundColor,
@@ -489,6 +490,16 @@ class TechWalk(Walk):
         self.click("[data-do=solve][value=audio_volume]")
         self.phase("done", "solve_not_now")
         assert len(self.fake.done) == done + 4
+        self.fake.break_audio_volume()
+        self.fake.refuses = {"set_volume"}
+        self.press("results", "results", "solve_results_more")
+        self.click("[data-do=solve][value=audio_volume]")
+        self.phase("preview", "solve_preview_more")
+        self.confirm("solve_failed")
+        self.fake.refuses = set()
+        self.click("[data-do=undoSolution]")
+        self.phase("preview", "undo_failed")
+        self.confirm("undo_failed_done")
         change = changes.Change("firewall", "Public", False, True, "Public")
         journal._alive = lambda owner: False
         self.api._engine.journal.start("firewall", [change])

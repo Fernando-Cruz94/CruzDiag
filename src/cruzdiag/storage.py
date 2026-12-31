@@ -20,15 +20,30 @@ log = logging.getLogger("cruzdiag")  # The same one as in ``crash``, which uses 
 LOCK_WAIT_MS = 5_000
 
 
-@contextlib.contextmanager
-def locked(path: Path, group: str) -> Iterator[None]:
+class Busy(OSError):
+    """Another CruzDiag has the mutex and did not free it in time."""
+
+    def __init__(self) -> None:  # ERROR_TIMEOUT, in the user's language.
+        super().__init__(0, ctypes.FormatError(1460).strip(), None, 1460)
+
+
+def locked(path: Path, group: str) -> contextlib.AbstractContextManager[None]:
     """Share one Windows mutex per file, including across processes."""
     key = hashlib.sha256(os.fsencode(os.path.normcase(path.absolute()))).hexdigest()
-    handle = _winapi.CreateMutexW(0, False, rf"Global\CruzDiag-{group}-{key}")
+    return mutex(f"{group}-{key}")
+
+
+@contextlib.contextmanager
+def mutex(name: str) -> Iterator[None]:
+    """One for the whole PC, whoever the user is. Raises Busy."""
+    try:
+        handle = _winapi.CreateMutexW(0, False, rf"Global\CruzDiag-{name}")
+    except PermissionError as error:  # The CruzDiag of another user has it open.
+        raise Busy from error
     try:
         # An abandoned mutex also gives us ownership. Replacement is atomic.
         if _winapi.WaitForSingleObject(handle, LOCK_WAIT_MS) == _winapi.WAIT_TIMEOUT:
-            raise ctypes.WinError(1460)  # ERROR_TIMEOUT, in the user's language.
+            raise Busy
         try:
             yield
         finally:

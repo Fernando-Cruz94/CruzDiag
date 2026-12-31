@@ -33,21 +33,28 @@ REAL = (
     "Where-Object ConnectorPresent | ForEach-Object { Get-NetAdapter -IncludeHidden "
     "-Name $_.Name }"
 )
+# These machines have a second adapter without TCP/IP, and Windows has no DNS servers for it.
+WITH_IP = (
+    f"{REAL} | Where-Object {{ Get-NetIPInterface -InterfaceIndex $_.ifIndex "
+    "-AddressFamily IPv4 -ErrorAction SilentlyContinue }"
+)
 # How to break each thing, and how to leave it well whatever happens.
 BREAK = {
     "adapter_disabled": f"{REAL} | Disable-NetAdapter -Confirm:$false",
-    "dns_this_pc": f"{REAL} | Where-Object Status -eq Up | "
+    "dns_this_pc": f"{WITH_IP} | Where-Object Status -eq Up | "
     "Set-DnsClientServerAddress -ServerAddresses 192.0.2.1",
     "certificate": "Stop-Service W32Time, vmictimesync -Force -ErrorAction SilentlyContinue; "
-    "Set-Date (Get-Date).AddYears(-3)",
+    "Set-Date (Get-Date).AddDays(-1095)",
     "services": "Stop-Service CryptSvc, wuauserv -Force; "
     "Set-Service CryptSvc -StartupType Disabled; Set-Service wuauserv -StartupType Disabled",
     "audio": "Stop-Service Audiosrv -Force; Set-Service Audiosrv -StartupType Disabled",
     "firewall": "Set-NetFirewallProfile -All -Enabled False",
 }
+# Without a network, the clock or DNS, GitHub waits for the machine until it gives up.
 REPAIR = {
     "adapter_disabled": f"{REAL} | Enable-NetAdapter -Confirm:$false",
-    "dns_this_pc": f"{REAL} | Set-DnsClientServerAddress -ResetServerAddresses",
+    "certificate": "if ((Get-Date).Year -lt 2026) { Set-Date (Get-Date).AddDays(1095) }",
+    "dns_this_pc": f"{WITH_IP} | Set-DnsClientServerAddress -ResetServerAddresses",
 }
 UNDOABLE = (
     *("power_plan", "firewall", "services", "audio", "startup"),
@@ -96,11 +103,11 @@ def broken(request):
         yield name
         file.unlink()
         return
-    if name == "power_plan":
-        system.set_power_plan(SAVER)
-    else:
-        shell(BREAK[name])
-    try:
+    try:  # Also while it is being broken, because it may fail in the middle.
+        if name == "power_plan":
+            system.set_power_plan(SAVER)
+        else:
+            shell(BREAK[name])
         yield name
     finally:
         if name in REPAIR:
@@ -160,9 +167,15 @@ def test_the_clock_is_set_right(broken, tmp_path):
 def test_the_address_is_asked_again():
     """The machine cannot be left without a router, so this only looks at the change itself."""
     check = fixes.FIXES["automatic_address"].step.run
-    shell("ipconfig /release | Out-Null")
     try:
+        shell("ipconfig /release | Out-Null")
         assert check(Context()).status != "ok"
     finally:
         changes.KINDS["renew"].write(Change("renew", ""))
     assert check(Context()).status == "ok"
+
+
+if __name__ == "__main__":  # The last step of GitHub, in case the tests were stopped.
+    assert all(os.environ.get(name) == value for name, value in LENT.items())
+    for repair in REPAIR.values():
+        shell(repair)
