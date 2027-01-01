@@ -13,9 +13,10 @@ from pathlib import Path
 import pytest
 
 from cruzdiag import condition, startup
-from cruzdiag.model import Context
-from cruzdiag.solutions import changes, engine, fixes, system
+from cruzdiag.model import MB, Context
+from cruzdiag.solutions import changes, engine, fixes, places, system
 from cruzdiag.solutions.changes import Change
+from test_erase import MONTHS, link, put
 
 LENT = {
     "CRUZDIAG_REAL_SOLUTIONS": "1",
@@ -162,6 +163,49 @@ def test_the_clock_is_set_right(broken, tmp_path):
     done = doctor.apply(plan.token)
     assert done.result == "solved", done
     assert abs(system.clock_error()) < 10
+
+
+def test_only_the_list_is_cleaned_and_the_space_is_free(tmp_path):
+    """What it says that it recovered is what the disk has now, and the traps stay."""
+    local = system.local_folder()
+    documents = put(Path.home() / "Documents" / NAME / "letter.txt", age=MONTHS)
+    gone = [
+        put(local / "Temp" / NAME / "deep" / "old", 300 * MB, MONTHS),
+        put(places.windows.HOME / "Temp" / NAME / "old", 200 * MB, MONTHS),
+        put(local / "D3DSCache" / NAME / "1", 100 * MB),
+        put(local / r"Google\Chrome\User Data" / NAME / "Cache" / "1", 50 * MB),
+        put(places.windows.HOME / "Minidump" / f"{NAME}.dmp", 50 * MB, MONTHS),
+    ]
+    bin_first = system.recycle_bin_size()
+    thrown = put(Path.home() / "Documents" / NAME / "thrown", 100 * MB)
+    shell(
+        "Add-Type -AssemblyName Microsoft.VisualBasic; "
+        f"[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{thrown}', "
+        "'OnlyErrorDialogs', 'SendToRecycleBin')"
+    )
+    assert system.recycle_bin_size() >= bin_first + 100 * MB
+    traps = [
+        documents,
+        put(local / "Temp" / f"{NAME} new" / "new"),
+        put(local / r"Google\Chrome\User Data" / NAME / "Cookies"),
+        put(places.windows.HOME / "Minidump" / f"{NAME} new.dmp"),
+        put(Path.home() / "Downloads" / f"{NAME}.zip", age=MONTHS),
+    ]
+    link(local / "D3DSCache" / NAME / "trap", documents.parent)
+
+    doctor = engine.Engine(tmp_path)
+    found = [change.target for change in fixes.cleaning_changes()]
+    assert {"temporary", "windows_temporary", "graphics", "recycle_bin", "dumps"} <= set(found)
+    plan = doctor.prepare("windows_disk", found)
+    assert plan.lost and not plan.undoable
+    done = doctor.apply(plan.token)
+    assert done.result in ("solved", "not_solved") and len(done.made) == len(plan.changes), done
+    assert all(path.exists() for path in traps) and not any(path.exists() for path in gone)
+    assert not system.recycle_bin_size()
+    before, after = done.free
+    assert done.recovered >= 800
+    # Windows writes things of its own meanwhile.
+    assert abs(after - before - done.recovered) < max(150, done.recovered // 10), done
 
 
 def test_the_address_is_asked_again():

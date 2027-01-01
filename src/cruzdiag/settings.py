@@ -236,6 +236,12 @@ def save(settings: Settings, path: Path) -> None:
         settings._reset_pending = False
 
 
+def choose(settings: Settings, name: str, value: object) -> None:
+    """Change one option. ``follow`` never reads the file in the middle of it."""
+    with SAVING:
+        setattr(settings, name, value)
+
+
 def follow(settings: Settings, path: Path, name: str) -> None:
     """Take what another open CruzDiag saved in ``name``.
 

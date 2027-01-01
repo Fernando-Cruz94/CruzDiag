@@ -118,6 +118,11 @@ SCREENS = {
         "undo_preview",
         "undo_done",
         "home_unfinished",
+        "home_clean",
+        "clean_choose",
+        "clean_preview",
+        "clean_done",
+        "clean_left",
     },
 }
 
@@ -352,6 +357,9 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         "solve_failed": ("outcome.failed_text", "solve.stopped", "solve.not_made", "solve.undo"),
         "undo_failed_done": ("outcome.undone_text",),
         "solve_not_now": ("solve.already_fine",),
+        "clean_choose": ("solve.group_free", "solve.group_lose", "place_note.recycle_bin"),
+        "clean_preview": ("solve.undo_never", "change.close", "place.browser_chrome"),
+        "clean_done": ("solve.recovered", "value.deleted", "solve.to_home"),
         "home_unfinished": ("solve.unfinished_text", "solve.back", "solve.keep"),
     }.items():
         seen = views(walk, name)

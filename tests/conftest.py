@@ -12,7 +12,7 @@ def own_folders(tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
-def never_change_windows(monkeypatch, request):
+def never_change_windows(monkeypatch, request, tmp_path_factory):
     """No test changes the PC of whoever runs it. Only ``test_real_solutions.py`` may.
 
     That one is only for the machines of GitHub, which are thrown away.
@@ -23,7 +23,18 @@ def never_change_windows(monkeypatch, request):
     def refuse(*args, **options):
         raise AssertionError("A test tried to change Windows")
 
-    from cruzdiag.solutions import system
+    from cruzdiag.solutions import erase, system
 
-    for name in ("_run", "set_power_plan", "set_value", "set_clock", "_change_sound"):
+    for name in (
+        *("_run", "set_power_plan", "set_value", "set_clock", "_change_sound"),
+        *("empty_recycle_bin", "run_cleaner", "close_program"),
+    ):
         monkeypatch.setattr(system, name, refuse)
+    real, own = erase.erase, tmp_path_factory.getbasetemp().resolve()
+
+    def only_here(folder, *options, **named):
+        """The folders that a test invented are the only ones that it can empty."""
+        assert folder.resolve().is_relative_to(own), "A test tried to delete a real folder"
+        real(folder, *options, **named)
+
+    monkeypatch.setattr(erase, "erase", only_here)

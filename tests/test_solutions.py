@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import sys
+import threading
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -19,7 +20,7 @@ from fake_windows import CARD, OUTPUT, PC, RUN, USER, WIFI, FakeWindows
 
 CAUSES = sorted(fixes.FIXES)
 REAL_SET_CLOCK = system.set_clock  # The guard of the tests replaces it. It refuses before moving.
-UNDOABLE = sorted(set(CAUSES) - {"automatic_address", "certificate"})
+UNDOABLE = sorted(set(CAUSES) - {"automatic_address", "certificate", "windows_disk"})
 
 
 @pytest.fixture
@@ -33,7 +34,8 @@ def doctor(tmp_path):
 
 
 def prepare(doctor, name):
-    chosen = [change.target for change in fixes.startup_changes()] if name == "startup" else ()
+    choices = fixes.FIXES[name].choices
+    chosen = [change.target for change in choices()] if choices else ()
     return doctor.prepare(name, chosen)
 
 
@@ -51,6 +53,8 @@ def test_each_solution_ends_with_its_check_fine(pc, doctor, name):
     assert solve(doctor, name).result == "solved"
     if name == "startup":
         assert startup.names() == []
+    elif name == "windows_disk":
+        assert not fixes.cleaning_changes()
     else:
         with pytest.raises(engine.NotNow, match="already_fine"):
             doctor.prepare(name)
@@ -357,6 +361,44 @@ def test_an_undo_waits_for_a_service_that_is_still_starting(pc, doctor, monkeypa
     assert pc.services["Audiosrv"][0] == "stopped"
 
 
+def test_a_service_that_never_ends_starting_can_be_undone_later(pc, doctor, monkeypatch):
+    pc.break_audio()
+    done = solve(doctor, "audio")
+    pc.services["Audiosrv"][0] = "start_pending"
+    assert undo(doctor, done.id).result == "failed"
+    pc.services["Audiosrv"][0] = "running"
+    assert undo(doctor, done.id).result == "undone"
+    assert pc.services["Audiosrv"] == ["stopped", "disabled"]
+
+
+def test_what_an_undo_gave_back_is_not_touched_by_the_next_one(pc, doctor):
+    pc.break_audio()
+    done = solve(doctor, "audio")
+    pc.refuses = {"set_service_state"}
+    assert undo(doctor, done.id).result == "failed"
+    assert pc.services["Audiosrv"] == ["running", "disabled"]
+    pc.services["Audiosrv"][1] = "automatic"  # Someone wants it like this now.
+    pc.refuses = set()
+    assert undo(doctor, done.id).result == "undone"
+    assert pc.services["Audiosrv"] == ["stopped", "automatic"]
+
+
+def test_a_command_that_cannot_be_held_does_nothing(tmp_path, monkeypatch):
+    """A real one, which would only write a file here."""
+    file = tmp_path / "written"
+    command = [str(system.windows.SYSTEM / "cmd.exe"), "/c", f"echo 1> {file}"]
+    assert system._output(command, 30)[0] == 0 and file.exists()
+    file.unlink()
+
+    def no_job():
+        raise OSError(5, "Access is denied")
+
+    monkeypatch.setattr(system, "_together", no_job)
+    with pytest.raises(OSError, match="denied"):
+        system._output(command, 30)
+    assert not file.exists()
+
+
 CLOSED = """
 import os, sys, threading, time, psutil
 from cruzdiag.solutions import system
@@ -538,6 +580,82 @@ def test_the_error_of_the_clock_in_words(seconds, key, n):
     assert changes._clock_text(seconds) == (key, {"n": n})
 
 
+# Cleaning.
+def test_only_the_chosen_places_are_cleaned(pc, doctor):
+    pc.break_windows_disk()
+    plan = doctor.prepare("windows_disk", ["recycle_bin", "C:\\", "..", "hibernation"])
+    assert [(c.kind, c.target) for c in plan.changes] == [("clean", "recycle_bin")]
+    assert plan.lost and not plan.undoable
+    done = doctor.apply(plan.token)
+    assert (done.result, done.recovered) == ("solved", 70 * 1024)
+    assert done.free == (4 * 1024, 74 * 1024)
+    assert pc.places["temporary"] and pc.open and pc.done == [("clean", "recycle_bin")]
+    with pytest.raises(engine.NotNow, match="nothing_to_change"):
+        doctor.prepare("windows_disk")
+
+
+def test_a_browser_is_closed_only_if_its_cache_was_chosen(pc, doctor):
+    pc.break_windows_disk()
+    plan = doctor.prepare("windows_disk", ["browser_chrome"])
+    assert [c.kind for c in plan.changes] == ["close", "clean"]
+    pc.refuses = {"close"}
+    done = doctor.apply(plan.token)
+    assert (done.result, done.made) == ("failed", []) and pc.places["browser_chrome"]
+
+
+def test_what_is_in_use_is_not_counted_as_recovered(pc, doctor):
+    pc.break_windows_disk()
+    pc.stays = {"temporary": 1000}
+    done = doctor.apply(doctor.prepare("windows_disk", ["temporary"]).token)
+    assert done.recovered == 60 * 1024 - 1000
+    (entry,) = doctor.journal.entries()
+    assert entry.first.recovered == done.recovered and not engine.can_undo(entry)
+
+
+def test_the_reports_tell_a_cleaning_that_failed_in_the_middle(api, pc, monkeypatch):
+    def half(change):
+        pc.places["temporary"] = 1024
+        raise system.Refused("")
+
+    pc.break_windows_disk()
+    api.accept()
+    kind = replace(changes.KINDS["clean"], write=half)
+    monkeypatch.setitem(changes.KINDS, "clean", kind)
+    done = api.apply_solution(api.prepare_cleaning(["temporary"])["token"])
+    assert (done["result"], done["made"]) == ("failed", [])
+    assert [(fix, end) for fix, _, end in api._applied()] == [("windows_disk", "failed")]
+
+
+def test_a_disk_that_fails_is_not_cleaned(pc, doctor, monkeypatch):
+    monkeypatch.setattr(engine.health.admin, "is_admin", lambda: True)
+    pc.break_windows_disk()
+    assert doctor.prepare("windows_disk", ["temporary"])
+    pc.failing_disk = True
+    with pytest.raises(engine.NotNow, match="disk_failing"):
+        doctor.prepare("windows_disk", ["temporary"])
+
+
+def test_a_cleaning_that_was_cut_is_known(pc, doctor, monkeypatch):
+    def cut(change, undoing):
+        raise SystemExit
+
+    pc.break_windows_disk()
+    monkeypatch.setattr(engine, "_make", cut)
+    with pytest.raises(SystemExit):
+        solve(doctor, "windows_disk")
+    monkeypatch.setattr(journal, "_alive", lambda owner: False)
+    (entry,) = doctor.unfinished()
+    assert not engine.can_undo(entry)
+    doctor.keep(entry.last.id)
+    assert not doctor.unfinished()
+
+
+@pytest.mark.parametrize("kind", ("clean", "close"))
+def test_a_place_out_of_the_list_is_not_understood(doctor, kind):
+    doctor.journal.start("windows_disk", [Change(kind, r"C:\Users", 1, None)])
+    assert doctor.journal.entries() == []
+
+
 # What Windows is really asked.
 @pytest.fixture
 def asked(monkeypatch):
@@ -643,6 +761,34 @@ def test_a_report_of_another_pc_never_changes_this_one(api, pc):
     assert not pc.done
 
 
+def test_the_disk_can_be_cleaned_without_a_scan(api, pc):
+    pc.break_windows_disk()
+    api.accept()
+    assert api.home()["can_clean"]
+    found = api.prepare_cleaning()
+    assert [(p["id"], p["group"], p["open"]) for p in found["programs"]] == [
+        ("temporary", "free", ""),
+        ("browser_chrome", "free", "Google Chrome"),
+        ("recycle_bin", "lose", ""),
+    ]
+    plan = api.prepare_cleaning(["temporary"])
+    assert plan["lost"] and not plan["undoable"]
+    done = api.apply_solution(plan["token"])
+    assert done["result"] == "solved" and not done["undo"]
+    assert done["recovered"] == ("value.size_gb", {"n": 60, "tenth": 0})
+    assert api.history()[0]["recovered"] == done["recovered"]
+    api.set_solutions("off")
+    assert not api.home()["can_clean"]
+    with pytest.raises(ValueError):
+        api.prepare_cleaning()
+
+
+def test_a_full_disk_offers_the_cleaning(api, pc):
+    values = {"drive": "C", "free": 4, "size": 500, "n": 0}
+    scanned(api, Check("windows_disk", "drive_free", "critical", values))
+    assert api.solutions() == {"windows_disk": ""}
+
+
 def test_the_switch_turns_them_off(api, pc):
     scanned(api, SAVER)
     pc.break_power_plan()
@@ -704,6 +850,49 @@ def test_a_switch_that_was_not_saved_stays(api, monkeypatch):
     api.set_solutions("practice")
     api._path.write_text("damaged")
     assert api.options()["solutions"] == "practice"
+
+
+def test_turning_them_off_while_a_preview_is_prepared_also_counts(api, pc, monkeypatch):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    real = api._engine.prepare
+
+    def slow(*args):
+        plan = real(*args)
+        another_window(api).set_solutions("off")
+        return plan
+
+    monkeypatch.setattr(api._engine, "prepare", slow)
+    plan = api.prepare_solution("power_plan")
+    assert not api.apply_solution(plan["token"])["ok"] and not pc.done
+
+
+def test_a_choice_waits_until_the_file_is_read(api, monkeypatch):
+    """Two clicks at the same time: the older value of the file must not win."""
+    real, other = settings._read, []
+
+    def slow(path):
+        if not other:
+            other.append(threading.Thread(target=api.set_solutions, args=("off",)))
+            other[0].start()
+            other[0].join(0.3)
+        return real(path)
+
+    monkeypatch.setattr(settings, "_read", slow)
+    settings.follow(api._settings, api._path, "solutions")
+    other[0].join(10)
+    assert api._settings.solutions == "off"
+    assert settings.load(api._path)[0].solutions == "off"
+
+
+def test_what_windows_refused_is_not_in_the_reports_as_made(api, pc):
+    scanned(api, SAVER)
+    pc.break_power_plan()
+    pc.refuses = {"set_power_plan"}
+    assert api.apply_solution(api.prepare_solution("power_plan")["token"])["result"] == "failed"
+    assert api._applied() == []
+    pc._set_power_plan(fixes.BALANCED)  # Windows made it after all.
+    assert [fix for fix, *_ in api._applied()] == ["power_plan"]
 
 
 @pytest.mark.parametrize("event", ("report", "scan"))

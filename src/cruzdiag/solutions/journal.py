@@ -45,6 +45,7 @@ class Operation:
     of: str = ""
     outcome: str = UNFINISHED
     made: list[int] | None = None  # Positions of the changes that were made. None if unknown.
+    recovered: int | None = None  # MB, when it was a cleaning.
     owner: tuple[int, float] = (0, 0.0)  # Process that did it, and when that process started.
 
     @property
@@ -66,10 +67,16 @@ class Entry:
 
     first: Operation
     last: Operation = field(init=False)
+    restored: set[tuple[str, str]] = field(default_factory=set)  # By an undo that did not end.
     replaced: bool = False  # A newer solution, still in place, changed the same thing.
 
     def __post_init__(self) -> None:
         self.last = self.first
+
+    @property
+    def left(self) -> list[Change]:
+        """What is still to be undone. What came back is not ours any more."""
+        return [c for c in self.first.to_undo if (c.kind, c.target) not in self.restored]
 
 
 def _me() -> tuple[int, float]:
@@ -119,12 +126,20 @@ class Journal:
         )
         return number
 
-    def end(self, number: str, outcome: str, made: list[int] | None = None) -> None:
-        self._add(_ended(number, outcome, made))
+    def end(
+        self,
+        number: str,
+        outcome: str,
+        made: list[int] | None = None,
+        recovered: int | None = None,
+    ) -> None:
+        self._add(_ended(number, outcome, made, recovered))
 
-    def hold(self, number: str, outcome: str, made: list[int]) -> None:
+    def hold(
+        self, number: str, outcome: str, made: list[int], recovered: int | None = None
+    ) -> None:
         """It ended and could not be written. This CruzDiag knows it, and tries again later."""
-        self._held.append(_text(_ended(number, outcome, made)))
+        self._held.append(_text(_ended(number, outcome, made, recovered)))
 
     def entries(self) -> list[Entry]:
         """The newest first. A line that cannot be understood is left out. Raises OSError."""
@@ -141,6 +156,10 @@ class Journal:
                     found[operation.id] = operation
                 elif raw["event"] == "ended" and raw["outcome"] in ENDS:
                     operation = found[raw["id"]]
+                    recovered = raw.get("recovered")
+                    if recovered is not None and (type(recovered) is not int or recovered < 0):
+                        raise ValueError("Invalid line")
+                    operation.recovered = recovered
                     operation.made = _made(raw.get("made"), len(operation.changes))
                     operation.outcome = raw["outcome"]
             except WRONG as error:
@@ -152,11 +171,14 @@ class Journal:
             if not operation.of:
                 entries[operation.id] = Entry(operation)
             elif operation.of in entries:
-                entries[operation.of].last = operation
+                entry = entries[operation.of]
+                entry.last = operation
+                back = [operation.changes[n] for n in operation.made or ()]
+                entry.restored |= {(change.kind, change.target) for change in back}
         newest = list(entries.values())[::-1]
         taken: set[tuple[str, str]] = set()
         for entry in newest:
-            touched = {(c.kind, c.target) for c in entry.first.to_undo if undoable(c)}
+            touched = {(c.kind, c.target) for c in entry.left if undoable(c)}
             entry.replaced = bool(touched & taken)
             if entry.last.outcome not in (UNDONE, PARTLY):
                 taken |= touched
@@ -167,9 +189,10 @@ def _text(line: dict) -> bytes:
     return json.dumps(line).encode("ascii") + b"\n"
 
 
-def _ended(number: str, outcome: str, made: list[int] | None) -> dict:
+def _ended(number: str, outcome: str, made: list[int] | None, recovered: int | None) -> dict:
     at = f"{datetime.now():%Y-%m-%dT%H:%M:%S}"
-    return {"event": "ended", "id": number, "at": at, "outcome": outcome, "made": made}
+    line = {"event": "ended", "id": number, "at": at, "outcome": outcome, "made": made}
+    return line if recovered is None else line | {"recovered": recovered}
 
 
 def _made(raw: object, total: int) -> list[int] | None:

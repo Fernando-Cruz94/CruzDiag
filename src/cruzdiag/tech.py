@@ -45,7 +45,7 @@ from cruzdiag import (
 from cruzdiag.explain import Explanation
 from cruzdiag.model import LEVELS, MODES, Limits, Skipped, Step
 from cruzdiag.solutions import changes as fixing
-from cruzdiag.solutions import engine, fixes
+from cruzdiag.solutions import engine, fixes, places
 from cruzdiag.solutions.system import Refused
 
 # "I'm not sure" is of the client. The technician has the full diagnosis.
@@ -217,6 +217,7 @@ class TechApi(app.Api):
             "level": level,
             "mode": mode,
             "admin": admin.is_admin(),
+            "can_clean": self._mode_now() != "off",
             "symptoms": [_row(name, extra, level, mode) for name in (*SYMPTOMS, "full")],
             "modules": [
                 {
@@ -522,7 +523,7 @@ class TechApi(app.Api):
         found = []
         for entry in entries[::-1]:
             first, last = entry.first, entry.last
-            if first.fix in fixes.FIXES and last.outcome != "undone":
+            if first.fix in fixes.FIXES and last.outcome != "undone" and _did_something(entry):
                 end = first.outcome if last.outcome == "failed" else last.outcome
                 found.append((first.fix, f"{first.at:%Y-%m-%d %H:%M}", end))
         return found
@@ -559,7 +560,7 @@ class TechApi(app.Api):
         if choice not in settings.SOLUTIONS:
             return {"ok": False, "reason": "Unknown choice"}
         self._engine.forget()  # What was shown said something else.
-        self._settings.solutions = choice
+        settings.choose(self._settings, "solutions", choice)
         return self._save_settings()
 
     def _mode_now(self) -> str:
@@ -581,23 +582,44 @@ class TechApi(app.Api):
 
     @app.reported
     def prepare_solution(self, cause: str, chosen: list[str] | None = None) -> dict:
-        """What would change, without changing it. ``chosen`` are startup programs."""
+        """What would change, without changing it. ``chosen`` are programs or places."""
         if cause not in self.solutions():
             raise ValueError("This scan has no such solution")
-        if cause == "startup" and chosen is None:
-            return self._startup_programs()
+        return self._prepare(cause, chosen)
+
+    @app.reported
+    def prepare_cleaning(self, chosen: list[str] | None = None) -> dict:
+        """The only solution that also opens without a scan. It is always about this PC."""
+        if self._mode_now() == "off":
+            raise ValueError("The solutions are off")
+        return self._prepare("windows_disk", chosen)
+
+    def _prepare(self, cause: str, chosen: list[str] | None) -> dict:
+        if chosen is None and fixes.FIXES[cause].choices:
+            return self._choices(cause)
         limits = settings.limits(self._settings)
         return self._prepared(lambda: self._engine.prepare(cause, chosen or (), limits))
 
-    def _startup_programs(self) -> dict:
+    def _choices(self, cause: str) -> dict:
+        self._need_consent()
         try:
-            found = fixes.startup_changes()
+            found = fixes.FIXES[cause].choices()
         except (Skipped, Refused):
             return {"ok": False, "reason": self._text("solve.not_checked")}
+        is_open = {c.target: c.shown for c in found if c.kind == "close"}
         return {
             "ok": True,
             "programs": [
-                {"id": c.target, "name": c.shown, "admin": fixing.needs_admin(c)} for c in found
+                {
+                    "id": c.target,
+                    "name": c.shown,
+                    "admin": fixing.needs_admin(c),
+                    "group": places.PLACES[c.target].group if c.kind == "clean" else "",
+                    "size": fixing.size(c.before) if c.kind == "clean" else None,
+                    "open": is_open.get(c.target, ""),
+                }
+                for c in found
+                if c.kind != "close"
             ],
             "is_admin": admin.is_admin(),
         }
@@ -623,6 +645,7 @@ class TechApi(app.Api):
             "check": plan.fix.step.name,
             "undo": bool(plan.of),
             "undoable": plan.undoable,
+            "lost": plan.lost,
             "one_by_one": plan.fix.one_by_one and not plan.of and len(plan.changes) > 1,
             "changes": [fixing.describe(change) for change in plan.changes],
             "practice": mode == "practice",
@@ -636,7 +659,8 @@ class TechApi(app.Api):
         mode, limits = self._mode_now(), settings.limits(self._settings)
         shown, before, undo = self._shown
         # It is done as it was shown. An undo is the same with the solutions on or off.
-        if token != shown or (mode != before and (not undo or "practice" in (mode, before))):
+        changed = mode != before and (not undo or "practice" in (mode, before))
+        if token != shown or changed or (mode == "off" and not undo):
             self._engine.forget()
             return {"ok": False, "reason": self._text("solve.look_again")}
         crash.doing("solution")
@@ -657,6 +681,8 @@ class TechApi(app.Api):
             "reason": why if done.result == "failed" else "",
             "made": done.made,
             "stopped": done.stopped,
+            "recovered": _amount(done.recovered),
+            "free": done.free and [*map(fixing.size, done.free)],
             "warning": "" if done.written else self._text("solve.not_noted"),
             "undo": done.id if entry and engine.can_undo(entry) else "",
         }
@@ -704,6 +730,7 @@ class TechApi(app.Api):
                 "undo_date": f"{entry.last.at:%Y-%m-%d %H:%M}" if entry.last.of else "",
                 "changes": [fixing.describe(change) for change in entry.first.changes],
                 "made": entry.first.made,
+                "recovered": _amount(entry.first.recovered),
                 "undoable": engine.can_undo(entry),
                 "replaced": entry.replaced and entry.last.outcome not in ("undone", "partly"),
             }
@@ -842,6 +869,23 @@ class TechApi(app.Api):
         except OSError as error:
             return {"ok": False, "reason": crash.reason(error)}
         return {"ok": True}
+
+
+def _amount(size: int | None) -> tuple[str, dict] | None:
+    return None if size is None else fixing.size(size)
+
+
+def _did_something(entry: engine.Entry) -> bool:
+    """Windows may refuse the first change, or say no and make it later. So it is asked."""
+    first = entry.first
+    if first.outcome != "failed" or first.made != [] or first.recovered:
+        return True
+    try:
+        return any(
+            fixing.valid(change) and fixing.read(change) == change.after for change in first.to_undo
+        )
+    except Refused:
+        return True  # Not known. The report says that it failed.
 
 
 def _names_here() -> set[str]:

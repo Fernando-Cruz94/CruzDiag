@@ -209,6 +209,8 @@ textarea.field { height: auto; padding: 8px 12px; resize: vertical; }
 .half .changes td:first-child, .operation .changes td:first-child { width: 44%; }
 .programs { margin: 8px 0; columns: 2; column-gap: 20px; }
 .programs li { position: relative; break-inside: avoid; overflow-wrap: anywhere; }
+.places { margin-top: 10px; }
+.places td .muted { display: block; }
 .operations > * + * { margin-top: 18px; }
 .operation { border-top: 1px solid var(--line); padding-top: 14px; }
 .operation .head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }

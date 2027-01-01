@@ -110,9 +110,10 @@ def test_the_commands_that_are_shown_are_never_run():
     assert not [name for name, code in CODE.items() if re.search(r"os\.(?:system|popen)", code)]
 
 
-def test_only_one_file_of_the_solutions_touches_windows():
+def test_only_two_files_of_the_solutions_touch_windows():
     assert changing(SOLUTIONS["system"])  # It does see them there.
-    for name in SOLUTIONS.keys() - {"system"}:
+    assert imported(SOLUTIONS["erase"]).isdisjoint({"subprocess", "shutil", "winreg"})
+    for name in SOLUTIONS.keys() - {"system", "erase"}:
         assert not changing(SOLUTIONS[name]), name
         assert not imported(SOLUTIONS[name]) & {"subprocess", "ctypes", "shutil"}, name
 
@@ -128,11 +129,19 @@ def test_the_solutions_only_write_their_history():
     for name, code in SOLUTIONS.items():
         for call in calls(code):
             called = getattr(call.func, "attr", getattr(call.func, "id", ""))
-            assert called not in ERASES | {"write_text", "write_bytes", "touch"}, (
+            # Deleting is only for one file, and even there only an empty folder by its name.
+            allowed = {"rmdir"} if name == "erase" else set()
+            assert called not in (ERASES | {"write_text", "write_bytes", "touch"}) - allowed, (
                 name,
                 call.lineno,
             )
             assert called != "open" or name == "journal", (name, call.lineno)
+
+
+def test_only_the_closed_list_is_cleaned():
+    """Only ``places`` uses what deletes, and no folder comes from a text that someone wrote."""
+    used = {name for name, code in SOLUTIONS.items() if re.search(r"\berase\.erase\(", code)}
+    assert used == {"places"} and "environ" not in SOLUTIONS["places"] + SOLUTIONS["erase"]
 
 
 def test_nothing_starts_a_solution_by_itself():

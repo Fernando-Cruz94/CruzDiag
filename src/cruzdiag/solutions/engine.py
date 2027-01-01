@@ -11,10 +11,10 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from cruzdiag import scan, storage
+from cruzdiag import health, scan, storage
 from cruzdiag.crash import log
-from cruzdiag.model import Check, Context, Limits, Skipped
-from cruzdiag.solutions import changes, fixes
+from cruzdiag.model import MB, Check, Context, Limits, Skipped
+from cruzdiag.solutions import changes, fixes, system
 from cruzdiag.solutions.changes import Change
 from cruzdiag.solutions.fixes import FIXES, Fix
 from cruzdiag.solutions.journal import (
@@ -59,6 +59,10 @@ class Plan:
         return any(map(changes.undoable, self.changes))
 
     @property
+    def lost(self) -> bool:
+        return any(changes.KINDS[change.kind].lost for change in self.changes)
+
+    @property
     def admin(self) -> bool:
         return any(map(changes.needs_admin, self.changes))
 
@@ -72,6 +76,8 @@ class Outcome:
     id: str = ""  # In the history. Empty if nothing was written.
     made: list[int] | None = None  # Positions of the changes of the plan that were made.
     stopped: int = 0  # The step where it failed.
+    recovered: int | None = None  # MB, when it was a cleaning. It is measured again.
+    free: tuple[int, int] | None = None  # MB of the Windows disk, before and after.
     written: bool = True  # Whether the end reached the history.
 
 
@@ -87,12 +93,15 @@ class Engine:
     def prepare(self, cause: str, chosen: Sequence[str] = (), limits: Limits | None = None) -> Plan:
         """Look at how it is now and say what would change. It changes nothing.
 
-        ``chosen`` are the startup programs to turn off. Only the ones that are there count.
+        ``chosen`` are the programs to turn off or the places to clean. Only the ones that are
+        there count.
         """
         fix = FIXES[cause]
         self._plan = None
-        if cause == "startup":
-            found = [change for change in _asked(fixes.startup_changes) if change.target in chosen]
+        if fix.heavy:
+            self._need_good_disk(limits)
+        if fix.choices:
+            found = [change for change in _asked(fix.choices) if change.target in chosen]
         else:
             check = self._check(fix, limits)
             if check.status == "skipped":
@@ -106,6 +115,15 @@ class Engine:
             raise NotNow("solve.nothing_to_change")
         self._plan = Plan(fix, found)
         return self._plan
+
+    def _need_good_disk(self, limits: Limits | None) -> None:
+        """Without an administrator Windows does not say it, and then the scan does not either."""
+        try:
+            check = scan.attempt(health.STEP.run, Context(limits), health.STEP.limit)
+        except Skipped:
+            return
+        if check.status == "critical":
+            raise NotNow("solve.disk_failing")
 
     def prepare_undo(self, number: str) -> Plan:
         """The same changes the other way round, the last one first."""
@@ -122,7 +140,7 @@ class Engine:
             raise NotNow("solve.undo_newer")
         if entry is None or not can_undo(entry):
             raise NotNow("solve.no_undo")
-        back = [change.back() for change in entry.first.to_undo if changes.valid(change)]
+        back = [change.back() for change in entry.left if changes.valid(change)]
         return FIXES[entry.first.fix], back[::-1]
 
     def _still_the_same(self, plan: Plan) -> bool:
@@ -169,6 +187,7 @@ class Engine:
             raise NotNow("solve.not_written") from error
         log.info("solution started: %s%s", plan.fix.cause, " (undo)" if plan.of else "")
         made: list[int] = []
+        before = _free() if plan.lost else None
         try:
             result, check = (self._undo if plan.of else self._solve)(plan, limits, made)
             outcome = Outcome(result, check)
@@ -177,18 +196,21 @@ class Engine:
         except Exception:
             self._end(number, FAILED, made)
             raise
+        outcome.recovered = _recovered(plan, made)
+        if before is not None and (after := _free()) is not None:
+            outcome.free = before, after
         outcome.id, outcome.made = plan.of or number, made
         self.step = 7
-        outcome.written = self._end(number, outcome.result, made)
+        outcome.written = self._end(number, outcome.result, made, outcome.recovered)
         return outcome
 
-    def _end(self, number: str, result: str, made: list[int]) -> bool:
+    def _end(self, number: str, result: str, made: list[int], recovered: int | None = None) -> bool:
         log.info("solution ended: %s", result)
         try:
-            self.journal.end(number, result, made)
+            self.journal.end(number, result, made, recovered)
         except OSError as error:  # If CruzDiag closes now, it will look as left half done.
             log.warning("history not written: %s", storage.kind(error))
-            self.journal.hold(number, result, made)
+            self.journal.hold(number, result, made, recovered)
             return False
         return True
 
@@ -254,6 +276,25 @@ class Engine:
         return [entry for entry in self.journal.entries() if entry.last.outcome == UNFINISHED]
 
 
+def _free() -> int | None:
+    try:
+        return system.free_space() // MB
+    except Refused:
+        return None
+
+
+def _recovered(plan: Plan, made: list[int]) -> int | None:
+    """What was there before, less what is still there. None if it was not a cleaning."""
+    if not plan.lost:
+        return None
+    # The one that failed may have deleted something too.
+    cleaned = [change for change in plan.changes[: len(made) + 1] if change.kind == "clean"]
+    try:
+        return max(0, sum(change.before for change in cleaned) - fixes.still_there(cleaned))
+    except (Refused, Skipped):
+        return None
+
+
 def _asked(look: Callable[[], list[Change]]) -> list[Change]:
     try:
         return look()
@@ -267,7 +308,7 @@ def can_undo(entry: Entry) -> bool:
         return False
     if entry.last.outcome in (RUNNING, UNDONE, PARTLY):
         return False
-    return any(map(changes.valid, entry.first.to_undo))
+    return any(map(changes.valid, entry.left))
 
 
 def _make(change: Change, undoing: bool) -> bool:
@@ -279,6 +320,8 @@ def _make(change: Change, undoing: bool) -> bool:
     # What an earlier CruzDiag asked for may not have ended yet.
     while changes.moving(now := changes.read(change)) and time.monotonic() < end:
         time.sleep(PAUSE)
+    if changes.moving(now):  # Nobody else changed it, so it can be tried again.
+        raise Refused("")
     if now == change.after:
         return True
     if now != change.before:

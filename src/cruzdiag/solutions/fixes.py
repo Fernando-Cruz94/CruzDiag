@@ -7,9 +7,9 @@ to make. None means that CruzDiag has nothing to change here.
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from cruzdiag import audio, condition, network, security, services, startup
-from cruzdiag.model import Check, Step
-from cruzdiag.solutions import changes, system
+from cruzdiag import audio, condition, disk, network, security, services, startup
+from cruzdiag.model import MB, Check, Step
+from cruzdiag.solutions import changes, places, system
 from cruzdiag.solutions.changes import AUTOMATIC, DISABLED, NORMAL, Change
 from cruzdiag.solutions.system import Refused
 
@@ -28,6 +28,8 @@ class Fix:
     find: Callable[[Check], list[Change]]
     patience: float = 5  # Seconds until Windows shows the effect.
     one_by_one: bool = False  # After each change, repeat the check and stop if it is fine.
+    choices: Callable[[], list[Change]] | None = None  # The technician chooses among these.
+    heavy: bool = False  # Not on a disk that is failing: first its data must be copied.
 
 
 def _adapter(check: Check) -> list[Change]:
@@ -103,7 +105,42 @@ def _power_plan(check: Check) -> list[Change]:
 
 
 NETWORK = {step.name: step for step in network.STEPS}
-CHECKS = {step.name: step for step in (*audio.STEPS, *condition.STEPS, *security.STEPS)}
+CHECKS = {
+    step.name: step for step in (*audio.STEPS, *condition.STEPS, *security.STEPS, *disk.STEPS)
+}
+
+
+def startup_changes() -> list[Change]:
+    """How to turn off each program that starts with Windows. A company rule is not touched."""
+    found = []
+    for entry in sorted(startup.entries(), key=lambda entry: entry.shown.casefold()):
+        target = changes.startup_target(entry)
+        before = changes.read(Change("startup", target))
+        if entry.place != "Store":
+            found.append(Change("startup", target, before, changes.OFF, entry.shown))
+        elif before == 2:
+            found.append(Change("startup", target, before, changes.STORE_OFF, entry.shown))
+    return found
+
+
+def cleaning_changes() -> list[Change]:
+    """What can be cleaned on the Windows disk. An open browser is closed just before."""
+    found = []
+    for name in places.PLACES:
+        if size := places.measure(name) // MB:
+            if places.is_open(name):
+                shown = places.BROWSERS[name].shown
+                found.append(Change("close", name, "opened", "closed", shown))
+            found.append(Change("clean", name, size))
+    return found
+
+
+def still_there(made: Sequence[Change]) -> int:
+    """MB that are still in the places that were cleaned: in use, or too recent."""
+    names = [change.target for change in made if change.kind == "clean"]
+    return sum(places.measure(name) // MB for name in names)
+
+
 FIXES = {
     fix.cause: fix
     for fix in (
@@ -122,20 +159,15 @@ FIXES = {
         Fix("audio_volume", CHECKS["audio_volume"], ("volume_muted", "volume_level"), _volume),
         Fix("firewall", CHECKS["firewall"], ("firewall_off", "firewall_stopped"), _firewall),
         Fix("power_plan", CHECKS["power_plan"], ("plan_saver",), _power_plan),
-        # Its changes are the ones that the technician chooses.
-        Fix("startup", startup.STEP, ("startup_apps",), lambda check: []),
+        # The changes of these are the ones that the technician chooses.
+        Fix(
+            *("startup", startup.STEP, ("startup_apps",), lambda check: []),
+            choices=startup_changes,
+        ),
+        Fix(
+            *("windows_disk", CHECKS["windows_disk"], ("drive_free",), lambda check: [], 0),
+            choices=cleaning_changes,
+            heavy=True,
+        ),
     )
 }
-
-
-def startup_changes() -> list[Change]:
-    """How to turn off each program that starts with Windows. A company rule is not touched."""
-    found = []
-    for entry in sorted(startup.entries(), key=lambda entry: entry.shown.casefold()):
-        target = changes.startup_target(entry)
-        before = changes.read(Change("startup", target))
-        if entry.place != "Store":
-            found.append(Change("startup", target, before, changes.OFF, entry.shown))
-        elif before == 2:
-            found.append(Change("startup", target, before, changes.STORE_OFF, entry.shown))
-    return found
