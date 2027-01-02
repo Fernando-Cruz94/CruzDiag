@@ -12,9 +12,9 @@ from dataclasses import dataclass, replace
 
 import psutil
 
-from cruzdiag import audio, condition, services, startup, windows
+from cruzdiag import audio, condition, services, space, startup, windows
 from cruzdiag.model import Context, Skipped
-from cruzdiag.solutions import system
+from cruzdiag.solutions import places, system
 from cruzdiag.solutions.system import Refused
 
 Value = str | int | bool | list[str] | None
@@ -62,6 +62,7 @@ class Kind:
     admin: Callable[[str], bool] = lambda target: True
     # How Windows calls it now. Empty when there is only one, so it needs no name.
     name: Callable[[str], str] = lambda target: ""
+    lost: bool = False  # It cannot come back.
 
 
 def _is_guid(text: str) -> bool:
@@ -248,6 +249,15 @@ def _output_name(target: str) -> str:
     return "" if target == system.sound_output() else target
 
 
+# Cleaning
+def size(value: Value) -> Text:
+    """MB, or None when it is gone."""
+    if value is None:
+        return ("value.deleted", {})
+    end, values = space.amount(value)
+    return (f"value.size_{end}", values)
+
+
 KINDS = {
     "adapter": Kind(
         lambda c: system.set_adapter(c.target, c.after),
@@ -318,6 +328,13 @@ KINDS = {
         lambda target: False,
         _output_name,
     ),
+    "close": Kind(lambda c: places.close(c.target), text=_word, admin=lambda target: False),
+    "clean": Kind(
+        lambda c: places.clean(c.target),
+        text=size,
+        admin=lambda name: places.PLACES[name].admin,
+        lost=True,
+    ),
 }
 
 
@@ -361,9 +378,12 @@ def moving(value: Value) -> bool:
 def describe(change: Change) -> dict:
     """For the screen. Every text is a key of the catalog."""
     kind = KINDS[change.kind]
-    known = kind.read is not None or change.kind == "clock"
+    known = kind.read is not None or change.kind in ("clock", "close", "clean")
+    what = f"change.{change.kind}"
+    if change.kind in ("close", "clean") and change.target not in places.PLACES:
+        raise ValueError("Unknown place")
     return {
-        "what": f"change.{change.kind}",
+        "what": f"place.{change.target}" if change.kind == "clean" else what,
         "name": change.shown,
         "before": kind.text(change.before) if known else None,
         "after": kind.text(change.after) if known else None,

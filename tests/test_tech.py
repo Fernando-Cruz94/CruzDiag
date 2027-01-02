@@ -63,6 +63,7 @@ def test_only_the_technician_has_these_methods():
         "set_solutions",
         "solutions",
         "prepare_solution",
+        "prepare_cleaning",
         "prepare_undo",
         "apply_solution",
         "solution_step",

@@ -9,7 +9,8 @@ from dataclasses import replace
 import psutil
 
 from cruzdiag import audio, condition, network, services, startup, windows
-from cruzdiag.solutions import changes, engine, fixes, system
+from cruzdiag.model import GB, MB
+from cruzdiag.solutions import changes, engine, fixes, places, system
 
 CARD = "{11111111-2222-3333-4444-555555555555}"
 WIFI = "{66666666-7777-8888-9999-AAAAAAAAAAAA}"
@@ -34,6 +35,11 @@ class FakeWindows:
         self.clock = 0
         self.volume = {"percent": 40, "muted": False}
         self.other_firewall = False
+        self.places = dict.fromkeys(places.PLACES, 0)  # MB in each one.
+        self.stays: dict[str, int] = {}  # MB that are in use.
+        self.open = ""  # A browser that someone is using.
+        self.free = 300 * 1024  # MB
+        self.failing_disk = False
         self.done: list[tuple] = []  # Every change that was asked for.
         self.refuses: set[str] = set()  # Functions that Windows does not allow.
         self.useless: set[str] = set()  # Functions that say yes and change nothing.
@@ -56,6 +62,11 @@ class FakeWindows:
         patch(system, "clock_error", lambda: self.clock)
         patch(system, "sound_output", lambda: OUTPUT)
         patch(system, "sound_volume", lambda device: dict(self.volume))
+        patch(places, "measure", lambda name: self.places[name] * MB)
+        patch(system, "free_space", lambda: self.free * MB)
+        patch(places, "is_open", lambda name: name == self.open)
+        patch(places, "clean", lambda name: self._change("clean", (name,)))
+        patch(places, "close", lambda name: self._change("close", (name,)))
         for name in (
             *("set_adapter", "set_dns", "forget_names", "renew_address", "set_service_start"),
             *("set_service_state", "set_firewall", "set_power_plan", "set_value", "set_clock"),
@@ -124,7 +135,23 @@ class FakeWindows:
         products = [{"State": 0x1000}] if self.other_firewall else []
         return {"profiles": profiles, "products": products}
 
+    def _raw_disks(self) -> dict:
+        drive = {"DeviceID": "C:", "Size": 500 * GB, "FreeSpace": self.free * MB}
+        return {"drives": [drive], "partitions": [], "disks": [], "physical": []}
+
+    def _raw_health(self) -> dict:
+        disk = {"DeviceId": "0", "Bus": 17, "Health": 2 if self.failing_disk else 0}
+        return {"disks": [disk], "wear": [], "predicted": []}
+
     # What the solutions change.
+    def _clean(self, name):
+        stays = self.stays.get(name, 0)
+        self.free += self.places[name] - stays
+        self.places[name] = stays
+
+    def _close(self, name):
+        self.open = ""
+
     def _set_adapter(self, guid, on):
         self.adapters[guid][1] = on
 
@@ -171,6 +198,7 @@ class FakeWindows:
         """All of it, to see that nothing changed or that everything came back."""
         registry = {key: values for key, values in self.registry.items() if values}
         parts = (registry, self.services, self.adapters, self.address, self.clock, self.volume)
+        parts += (self.places, self.open, self.free)
         return repr(parts)
 
     # How to break it for each cause.
@@ -207,6 +235,11 @@ class FakeWindows:
 
     def break_power_plan(self):
         self.registry[PC, condition.PLAN_KEY]["ActivePowerScheme"] = SAVER
+
+    def break_windows_disk(self):
+        self.free = 4 * 1024
+        self.places |= {"temporary": 60 * 1024, "browser_chrome": 900, "recycle_bin": 70 * 1024}
+        self.open = "browser_chrome"
 
     def break_startup(self, n: int = 12):
         self.registry[USER, RUN] = {f"Program {i:02}": "a.exe" for i in range(n - 2)}

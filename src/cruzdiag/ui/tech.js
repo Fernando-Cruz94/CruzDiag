@@ -147,7 +147,7 @@ const summary = ({ complete, completed: done, total, to_review: n, skipped }) =>
 const GOOD = ["solved", "undone", "practice"];
 const outcome = (result) => badge(GOOD.includes(result) ? "ok" : ["kept", "running"].includes(result) ? "skipped" : "warning", t(`outcome.${result}`));
 const solution = (key) => (S.fixes?.[key] === undefined ? "" : S.fixes[key] === "solved" ? `<div class="acts">${outcome("solved")}</div>`
-  : `<div class="acts"><button class="btn main" data-do="solve" value="${key}">${t(key === "startup" ? "solve.startup_button" : "solve.button")}</button>${S.fixes[key] ? outcome(S.fixes[key]) : ""}</div>`);
+  : `<div class="acts"><button class="btn main" data-do="solve" value="${key}">${t(key === "startup" ? "solve.startup_button" : key === "windows_disk" ? "solve.clean_button" : "solve.button")}</button>${S.fixes[key] ? outcome(S.fixes[key]) : ""}</div>`);
 
 /* The causes. The first is open, and each of the others opens with a click. */
 const seen = ({ check, data, values }) => `<li>${t(`check.${check}`)}: ${t(data, values)}</li>`;
@@ -209,26 +209,36 @@ const stepNow = () => ({ looking: 2, choose: 2, preview: 2, ask: 3, running: Mat
 const solveSteps = () => `<table>${heads(["solve.steps", "scan.state"])}<tbody>${Array.from({ length: STEPS }, (_, n) => n + 1).map((n) => {
   const now = n === stepNow(), stopped = S.solve.phase === "done" && S.solve.answer.stopped;
   if (stopped && n >= stopped && n < STEPS) return `<tr><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${n === stopped ? badge("warning", t("solve.stopped")) : notMade()}</td></tr>`;
+  if (n === STEPS && S.solve.answer?.warning) return `<tr><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${badge("warning", t("solve.not_done"))}</td></tr>`;
   return `<tr${now ? ' class="now" aria-current="step"' : ""}><td><b>${n}. ${t(`solve.step_${n}`)}</b></td><td>${n < stepNow() ? badge("ok", t("solve.done_step"))
     : now ? `<span class="badge testing">${t("solve.now")}</span>` : `<span class="muted">${t("scan.waiting")}</span>`}</td></tr>`;
 }).join("")}</tbody></table>`;
-const leave = () => button(S.solve.from === "results" ? "results" : "history", S.solve.from === "results" ? "solve.to_results" : "solve.to_history");
-const chooseView = ({ programs, chosen, is_admin: isAdmin }) => (!programs.length ? `<p>${t("solve.no_programs")}</p><div class="acts">${leave()}</div>`
+const leave = () => button(S.solve.from, `solve.to_${S.solve.from}`);
+/* What can be cleaned, in two groups. An open browser is only closed if it is chosen. */
+const placeRow = ({ id, size, admin, open }) => `<tr><td><label class="pick"><input type="checkbox" name="program" value="${esc(id)}"${S.solve.chosen.has(id) ? " checked" : ""}><span><b>${t(`place.${id}`)}</b><span class="muted">${t(id.startsWith("browser_") ? "place_note.browser" : `place_note.${id}`)}${
+  open ? ` ${t("solve.closes", { name: plain("value.these", { text: open }) })}` : ""}${admin && !S.solve.is_admin ? ` ${t("solve.admin_only")}` : ""}</span></span></label></td><td class="num">${state(size)}</td></tr>`;
+const cleanView = ({ programs, chosen }) => (!programs.length ? `<p>${t("solve.nothing_to_clean")}</p><div class="acts">${leave()}</div>`
+  : `<h2>${t("solve.choose_places")}</h2><p>${t("solve.choose_places_text")}</p>${["free", "lose"].map((group) => {
+    const rows = programs.filter((p) => p.group === group);
+    return rows.length ? `<table class="tight places">${heads([`solve.group_${group}`, "solve.size"])}<tbody>${rows.map(placeRow).join("")}</tbody></table>` : "";
+  }).join("")}<div class="acts">${button("lookPrograms", "solve.next", { main: true, disabled: !chosen.size })}${button("leaveSolve", "solve.cancel")}</div>`);
+const chooseView = ({ fix, programs, chosen, is_admin: isAdmin }) => (fix === "windows_disk" ? cleanView(S.solve) : !programs.length ? `<p>${t("solve.no_programs")}</p><div class="acts">${leave()}</div>`
   : `<h2>${t("solve.choose")}</h2><p>${t("solve.choose_text")}</p><ul class="programs">${programs.map(({ id, name, admin }) =>
     `<li><label class="pick"><input type="checkbox" name="program" value="${esc(id)}"${chosen.has(id) ? " checked" : ""}><span>${esc(name)}${admin && !isAdmin ? ` <span class="muted">${t("solve.admin_only")}</span>` : ""}</span></label></li>`).join("")}</ul>
     <div class="acts">${button("lookPrograms", "solve.next", { main: true, disabled: !chosen.size })}${button("leaveSolve", "solve.cancel")}</div>`);
 const planView = ({ plan, phase }) => `<h2>${t("solve.preview")}</h2>${changeTable(plan.changes)}
-    ${plan.one_by_one ? `<p>${t("solve.one_by_one")}</p>` : ""}${plan.undo ? "" : `<p>${t(plan.undoable ? "solve.undo_yes" : "solve.undo_not_needed")}</p>`}
+    ${plan.one_by_one ? `<p>${t("solve.one_by_one")}</p>` : ""}${plan.undo ? "" : `<p>${t(plan.lost ? "solve.undo_never" : plan.undoable ? "solve.undo_yes" : "solve.undo_not_needed")}</p>`}
     ${plan.practice ? `<p class="hint">${t("solve.practice")}</p>` : ""}
     ${plan.needs_admin && !plan.practice ? `<p class="hint">${t(plan.undo ? "solve.needs_admin_undo" : "solve.needs_admin")}</p><div class="acts">${button("restartAsAdmin", "scan.restart_admin", { main: true })}${button("leaveSolve", "solve.cancel")}</div>`
-    : phase === "ask" ? `<section class="ask" role="alertdialog" aria-labelledby="ask" aria-describedby="ask_text"><h2 id="ask">${t(plan.undo ? "solve.ask_undo" : "solve.ask")}</h2><p id="ask_text">${t("solve.ask_text")}</p>
+    : phase === "ask" ? `<section class="ask" role="alertdialog" aria-labelledby="ask" aria-describedby="ask_text"><h2 id="ask">${t(plan.undo ? "solve.ask_undo" : "solve.ask")}</h2><p id="ask_text">${plan.lost ? `<b>${t("solve.undo_never")}</b> ` : ""}${t("solve.ask_text")}</p>
       <div class="acts">${button("notYet", "solve.no", { main: true })}${button("applySolution", plan.undo ? "solve.yes_undo" : "solve.yes")}</div></section>`
     : phase === "preview" ? `<div class="acts">${button("askSolve", plan.undo ? "solve.undo" : "solve.apply", { main: true })}${button("leaveSolve", "solve.cancel")}</div>`
     : `<p class="wait muted" role="status">${t(`solve.step_${stepNow()}`)}…</p>`}`;
 const doneView = ({ answer, plan }) => {
   if (!answer.ok) return `<p class="hint" role="status">${esc(answer.reason)}</p><div class="acts">${leave()}</div>`;
-  const { result, check, reason, undo, made, warning } = answer;
-  return `<section class="cause">${outcome(result)}<h2>${t(`outcome.${result}`)}</h2><p role="status">${t(`outcome.${result}_text`)}</p>${reason ? `<p class="hint">${esc(reason)}</p>` : ""}
+  const { result, check, reason, undo, made, warning, recovered, free } = answer;
+  const final = ["not_solved", "failed"].includes(result) && plan && !plan.undo && !plan.undoable;
+  return `<section class="cause">${outcome(result)}<h2>${t(`outcome.${result}`)}</h2><p role="status">${t(`outcome.${result}_${final ? "final" : "text"}`)}</p>${recovered ? `<p><b>${t("solve.recovered")}: ${state(recovered)}</b></p>${free ? `<p>${t("solve.free_space", { before: plain(...free[0]), after: plain(...free[1]) })}</p>` : ""}<p class="muted">${t("solve.recovered_note")}</p>` : ""}${reason ? `<p class="hint">${esc(reason)}</p>` : ""}
     ${check ? `<h3>${t("solve.check_now")}</h3><p>${t(`check.${check.name}`)}: ${t(`data.${check.data}`, check.values)}</p>` : ""}${warning ? `<p class="hint">${esc(warning)}</p>` : ""}</section>
     ${plan ? changeTable(plan.changes, true, made) : ""}
     <div class="acts">${leave()}${S.solve.from === "results" && result !== "practice" ? button("scan", "solve.scan_again") : ""}${undo ? `<button class="btn" data-do="undoSolution" value="${esc(undo)}">${t("solve.undo")}</button>` : ""}</div>`;
@@ -248,8 +258,8 @@ const openSolve = async (from, fix, prepare) => {
 /* What a solution changed. The one that was left half done has its own notice on Home. */
 const undoButton = ({ id, undoable }) => (undoable ? `<button class="btn" data-do="undoSolution" value="${esc(id)}">${t("solve.undo")}</button>` : "");
 const operation = (o) => `<section class="operation"><div class="head"><div><h2>${t(`fix.${o.fix}`)}</h2><p class="muted">${esc(o.date)}${o.undo_date ? ` · ${t("solve.undone_on", { date: o.undo_date })}` : ""}</p></div>${outcome(o.outcome)}${undoButton(o)}</div>
-  ${changeTable(o.changes, true, o.made)}${o.replaced ? `<p class="muted">${t("solve.undo_newer")}</p>` : ""}</section>`;
-const unfinished = () => S.home.unfinished.map((o) => `<section class="admin unfinished"><div><b>${t("solve.unfinished_title")}: ${t(`fix.${o.fix}`)}</b><p>${esc(o.date)}. ${t("solve.unfinished_text")}</p></div>
+  ${changeTable(o.changes, true, o.made)}${o.recovered ? `<p>${t("solve.recovered")}: ${state(o.recovered)}</p>` : ""}${o.replaced ? `<p class="muted">${t("solve.undo_newer")}</p>` : ""}</section>`;
+const unfinished = () => S.home.unfinished.map((o) => `<section class="admin unfinished"><div><b>${t("solve.unfinished_title")}: ${t(`fix.${o.fix}`)}</b><p>${esc(o.date)}. ${t(o.undoable ? "solve.unfinished_text" : "solve.unfinished_final")}</p></div>
   ${o.undoable ? `<button class="btn" data-do="undoSolution" value="${esc(o.id)}">${t("solve.back")}</button>` : ""}<button class="btn" data-do="keepUnfinished" value="${esc(o.attempt)}">${t("solve.keep")}</button></section>`).join("");
 const solutionsSwitch = () => `<section class="group">${radios("solutions", "solve.switch", Object.fromEntries(["on", "practice", "off"].map((name) => [name, t(`solve.switch_${name}`)])), S.options.solutions)}
   <p class="muted">${t("solve.switch_note")}</p><p>${link("history", "solve.history")}</p></section>`;
@@ -354,7 +364,8 @@ const TECH_SCREENS = {
   home: () => ({ main: `${bar("home.title", button("openReport", "reports.open_client") + button("scan", "home.menu_scan", { main: true }))}
     ${unfinished()}<div class="split"><div><table>${heads(["home.symptom", "home.checks", "home.time", "home.level"])}<tbody>${S.home.symptoms.map(symptomRow).join("")}</tbody></table>${message()}</div>
     <aside class="info"><section><h2>${t("home.last")}</h2>${lastReport(S.home.last)}</section>
-    <section><h2>${t("home.this_pc")}</h2><div id="pc">${thisPc()}</div>${link("device", "home.open_device")}</section></aside></div>` }),
+    <section><h2>${t("home.this_pc")}</h2><div id="pc">${thisPc()}</div>${link("device", "home.open_device")}</section>
+    ${S.home.can_clean ? `<section><h2>${t("solve.clean_title")}</h2><p class="muted">${t("solve.clean_note")}</p>${link("cleanDisk", "solve.clean_button")}</section>` : ""}</aside></div>` }),
 
   scan: () => ({ main: `${bar("home.menu_scan", `<p id="time" role="status">${estimate()}</p>${button("start", "scan.start", { main: true, disabled: !S.picks.size })}`)}
     <div class="tools"><div class="find">${icon("E721")}<input type="search" name="find" placeholder="${t("scan.search")}" aria-label="${t("scan.search")}" value="${esc(S.query)}"></div>${levels()}</div>
@@ -464,14 +475,18 @@ const TECH_ACTIONS = {
   scan: () => newScan(""),
   results: async () => { if (S.found) S.fixes = await api.solutions(); go("results"); },
   solve: (target) => { const key = target.value; return openSolve("results", key, () => api.prepare_solution(key)); },
-  lookPrograms: () => { const { from, fix, chosen } = S.solve; return openSolve(from, fix, () => api.prepare_solution(fix, [...chosen])); },
+  cleanDisk: () => openSolve("home", "windows_disk", () => api.prepare_cleaning()),
+  lookPrograms: () => {
+    const { from, fix, chosen } = S.solve, names = [...chosen];
+    return openSolve(from, fix, () => (from === "home" ? api.prepare_cleaning(names) : api.prepare_solution(fix, names)));
+  },
   undoSolution: (target) => {
     const known = [...S.home.unfinished, ...(S.history || [])].find((o) => o.id === target.value);
     return openSolve(S.screen === "solve" ? S.solve.from : "history", known?.fix || S.solve.fix, () => api.prepare_undo(target.value));
   },
   askSolve: () => { S.solve.phase = "ask"; draw(false); focusOn("notYet"); },
   notYet: () => { S.solve.phase = "preview"; draw(false); focusOn("askSolve"); },
-  leaveSolve: () => TECH_ACTIONS[S.solve.from](),
+  leaveSolve: () => (S.solve.from === "home" ? ACTIONS.home() : TECH_ACTIONS[S.solve.from]()),
   /* The menu waits, so the change is never left running out of sight. */
   applySolution: async () => {
     const mine = S.solve;
@@ -644,11 +659,12 @@ document.addEventListener("keydown", (event) => {
 /* The menu waits while there is a scan, so none is left running out of sight. */
 const solving = () => S.screen === "solve" && S.solve.phase === "running";
 const fromHistory = () => S.screen === "history" || (S.screen === "solve" && S.solve.from === "history");
-const inScan = () => ["scan", "scanning", "results", "problem", "solve"].includes(S.screen) && !fromHistory();
+const inScan = () => ["scan", "scanning", "results", "problem", "solve"].includes(S.screen) && !fromHistory() && !fromHome();
+const fromHome = () => S.screen === "solve" && S.solve.from === "home";
 
 /* The first run and the failure notice look like the client's: nothing else to do there. */
 const dense = (view) => `<div class="console"><div class="side">${brand()}<nav aria-label="${t("home.menu")}">${MENU.map(([name, code]) =>
-  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) || (name === "settings" && (S.screen === "faults" || fromHistory())) ? ' aria-current="page"' : ""}${running() || solving() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
+  `<button data-do="${name}"${S.screen === name || (name === "scan" && inScan()) || (name === "home" && fromHome()) || (name === "settings" && (S.screen === "faults" || fromHistory())) ? ' aria-current="page"' : ""}${running() || solving() ? " disabled" : ""}>${icon(code)}${t(`home.menu_${name}`)}</button>`).join("")}</nav>
   <footer>${t("mode.title")}: ${t(`mode.${S.home.mode}`)}<br>${t("home.level")}: ${t(`home.${S.home.level}`)}<br>${S.home.admin ? `${t("home.admin")}<br>` : ""}${esc(boot.languages[boot.language])}, v${esc(boot.version)}</footer></div><main>${view.main}</main></div>`;
 
 launch({

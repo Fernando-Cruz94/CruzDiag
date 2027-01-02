@@ -2,6 +2,22 @@
 
 ## Sin publicar
 
+## 0.13.0 · 1 ene 2027
+
+El Técnico ya puede limpiar el disco de Windows. Se abre desde un escaneo o directamente en Inicio.
+
+- **Eliges qué limpiar,** con su tamaño: temporales, caché de cada navegador y de la gráfica, miniaturas, descargas de Windows Update, Papelera, informes de fallo antiguos y Windows anterior. Nada sale marcado.
+- **Avisa siempre de que no se puede deshacer,** y separa lo que Windows crea otra vez de lo que se pierde.
+- **Nunca toca** documentos, Descargas, historial, contraseñas ni datos de extensiones. No sigue enlaces a otras carpetas, y deja lo que está en uso o es reciente.
+- **El navegador abierto** se cierra solo si eliges su caché, y nunca a la fuerza si sigue con ventanas.
+- **Un disco que falla** no se limpia: primero hay que copiar sus datos.
+- **Al final mide otra vez:** dice lo recuperado de verdad y el espacio libre de antes y de ahora.
+- **Deshacer, corregido:** un cambio ya devuelto no se repite, y un servicio que aún está arrancando o parando no impide deshacer después.
+- **Interruptor, corregido:** apagar las soluciones mientras se prepara una también la detiene, y dos cambios de ajustes a la vez no se pisan.
+- **Informes, corregido:** un intento que Windows rechazó sin cambiar nada ya no sale como aplicado.
+- **Historial, corregido:** si el resultado no se pudo anotar, el último paso ya no sale como hecho.
+- **Seguridad:** si Windows no permite asegurar que un comando termine con CruzDiag, ese comando no se ejecuta.
+
 ## 0.12.0 · 28 dic 2026
 
 El Técnico ya puede resolver, no solo diagnosticar. El Cliente sigue siendo de solo lectura y no lleva nada de esto.
@@ -13,7 +29,7 @@ El Técnico ya puede resolver, no solo diagnosticar. El Cliente sigue siendo de 
 - **Un cierre brusco** de CruzDiag termina también el comando de Windows que estaba en marcha.
 - **Simulacro e interruptor** en Ajustes: ver los pasos sin cambiar nada, o apagar todas las soluciones. Vale también para otra ventana de CruzDiag que ya esté abierta.
 - **Los informes** técnico y del cliente dicen qué se cambió y sigue cambiado, con su fecha, aunque después se haya escaneado otra vez.
-- **Si algo falla,** la pantalla y el historial dicen en qué paso se detuvo y qué cambios no se hicieron. Deshacer devuelve todo lo que puede, aunque Windows rechace una parte.
+- **Si algo falla,** la pantalla dice en qué paso se detuvo, y el historial, qué cambios no se hicieron. Deshacer devuelve todo lo que puede, aunque Windows rechace una parte.
 - **Seguridad:** el informe recibido de un cliente nunca puede cambiar nada, nada sale marcado y no se aceptan comandos escritos. Varias pruebas vigilan que ninguna revisión ni el .exe del Cliente puedan usar las soluciones.
 - **Pruebas:** GitHub rompe, resuelve y deshace cada arreglo en equipos temporales. El volumen se prueba solo con datos simulados.
 
