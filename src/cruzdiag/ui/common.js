@@ -102,16 +102,19 @@ const SCREENS = {
 function draw(focusTitle = true) {
   const view = edition.screens[S.screen]();
   const active = mark(document.activeElement);
+  /* A list keeps its place when the same screen is drawn again. */
+  const places = focusTitle ? [] : [...root.querySelectorAll("[data-keep]")].map((e) => [e.dataset.keep, e.scrollTop]);
   const atTitle = document.activeElement?.tagName === "H1";
   document.documentElement.lang = boot.language;
   root.classList.toggle("enter", focusTitle);
   root.innerHTML = edition.frame(view);
-  edition.drawn?.();
+  for (const e of root.querySelectorAll("[data-keep]")) e.scrollTop = places.find(([name]) => name === e.dataset.keep)?.[1] || 0;
   if (focusTitle || atTitle) root.querySelector("h1").focus();
   else focusOn(active);
+  edition.drawn?.();
 }
 /* What tells one button or field from the others. Two groups may have the same value. */
-const mark = (e) => e?.dataset?.do || (e?.name && `${e.name}=${e.value}`);
+const mark = (e) => (e?.dataset?.do ? e.dataset.do + (e.value ? `=${e.value}` : "") : "") || (e?.name && `${e.name}=${e.value}`);
 const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input, textarea")].find((e) => mark(e) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 
@@ -205,12 +208,14 @@ const fail = async (error) => {
 };
 const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };
 
+/* No double clicks while the answer arrives. The button is not disabled for that, because then
+   it loses the focus, and who uses the keyboard, the place. */
+const waiting = new WeakSet();
 root.addEventListener("click", guard(async (event) => {
   const target = event.target.closest("[data-do]");
-  if (!target || target.disabled) return;
-  target.disabled = true; // no double clicks while the answer arrives
-  await edition.actions[target.dataset.do](target);
-  target.disabled = false;
+  if (!target || target.disabled || waiting.has(target)) return;
+  waiting.add(target);
+  try { await edition.actions[target.dataset.do](target); } finally { waiting.delete(target); }
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 

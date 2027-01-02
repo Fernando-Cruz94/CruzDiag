@@ -53,6 +53,33 @@ SYMPTOMS = tuple(name for name in scan.PLANS if name != "not_sure")
 FULL = scan.EVERY
 ADVANCED, HISTORY, DEEP = full.ADVANCED, full.HISTORY, deep.STEPS
 ORDER = tuple(MODES)  # Each mode has the checks of the ones before it.
+# The tabs of the window. Every check has one, and a test makes sure of it.
+CATEGORIES = {
+    "disk": (
+        *("windows_disk", "space", "temporary", "other_disks", "disk_type", "disk_health"),
+        *("file_system", "disk_read"),
+    ),
+    "perf": (
+        *("memory", "committed", "processor", "startup", "power_plan", "battery"),
+        "installed",
+    ),
+    "net": ("adapter", "local_ip", "router", "internet_ip", "dns", "web", "connection"),
+    "win": (
+        *("services", "updates", "update_failures", "pending_restart", "windows_settings"),
+        *("system_files", "component_store"),
+    ),
+    "sec": ("antivirus", "firewall", "bitlocker", "tpm", "bios"),
+    "dev": ("devices", "drivers", "graphics", "audio", "audio_output", "audio_volume"),
+    "fail": ("events", "closings", "kernel_reports", "dumps", "stability", "recent"),
+}
+# The tabs of the cleaning.
+PLACE_TABS = {
+    "temporary": ("temporary", "windows_temporary"),
+    "browsers": tuple(places.BROWSERS),
+    "graphics": ("graphics", "thumbnails"),
+    "windows": ("updates", "old_windows"),
+    "leftovers": ("recycle_bin", "dumps"),
+}
 # Which of the advanced checks each symptom adds. The general diagnosis adds them all.
 ADDED = {
     "no_internet": ("devices", "antivirus", "firewall"),
@@ -144,6 +171,10 @@ def _row(name: str, extra: int, level: str, mode: str) -> dict:
     }
 
 
+def _tab(name: str, tabs: dict[str, tuple[str, ...]]) -> str:
+    return next(tab for tab, names in tabs.items() if name in names)
+
+
 def ask_folder(start: Path) -> str | None:
     """Let the technician choose a folder. None if the question was cancelled."""
     chosen = webview.windows[0].create_file_dialog(
@@ -213,15 +244,22 @@ class TechApi(app.Api):
         last = last_report.read(self._path.parent)
         extra = int(bool(self._settings.test_sites))  # Seconds to open the own sites.
         level, mode = self._settings.level, self._settings.mode
+        can_solve = self._mode_now() != "off"
         return {
             "level": level,
             "mode": mode,
             "admin": admin.is_admin(),
-            "can_clean": self._mode_now() != "off",
+            "can_solve": can_solve,
+            "fixes": list(fixes.FIXES) if can_solve else [],
+            "places": [{"id": name, "tab": _tab(name, PLACE_TABS)} for name in places.PLACES]
+            if can_solve
+            else [],
+            "categories": list(CATEGORIES),
             "symptoms": [_row(name, extra, level, mode) for name in (*SYMPTOMS, "full")],
             "modules": [
                 {
                     "name": s.name,
+                    "category": _tab(s.name, CATEGORIES),
                     "seconds": s.seconds + extra * (s.name == "web"),
                     "cost": s.cost,
                     "layer": s.layer,
@@ -615,7 +653,9 @@ class TechApi(app.Api):
                     "name": c.shown,
                     "admin": fixing.needs_admin(c),
                     "group": places.PLACES[c.target].group if c.kind == "clean" else "",
+                    "tab": _tab(c.target, PLACE_TABS) if c.kind == "clean" else "",
                     "size": fixing.size(c.before) if c.kind == "clean" else None,
+                    "mb": c.before if c.kind == "clean" else 0,
                     "open": is_open.get(c.target, ""),
                 }
                 for c in found
@@ -650,6 +690,8 @@ class TechApi(app.Api):
             "changes": [fixing.describe(change) for change in plan.changes],
             "practice": mode == "practice",
             "needs_admin": plan.admin and not admin.is_admin(),
+            "disk_unknown": plan.disk_unknown,
+            "is_admin": admin.is_admin(),
         }
 
     @app.reported

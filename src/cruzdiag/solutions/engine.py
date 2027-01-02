@@ -52,6 +52,7 @@ class Plan:
     fix: Fix
     changes: list[Change]
     of: str = ""  # The solution that it undoes.
+    disk_unknown: bool = False  # Nobody could tell whether the disk is failing.
     token: str = field(default_factory=lambda: os.urandom(8).hex())
 
     @property
@@ -98,8 +99,7 @@ class Engine:
         """
         fix = FIXES[cause]
         self._plan = None
-        if fix.heavy:
-            self._need_good_disk(limits)
+        unknown = fix.heavy and not self._need_good_disk(limits)
         if fix.choices:
             found = [change for change in _asked(fix.choices) if change.target in chosen]
         else:
@@ -113,17 +113,18 @@ class Engine:
             found = _asked(lambda: fix.find(check))
         if not found:
             raise NotNow("solve.nothing_to_change")
-        self._plan = Plan(fix, found)
+        self._plan = Plan(fix, found, disk_unknown=unknown)
         return self._plan
 
-    def _need_good_disk(self, limits: Limits | None) -> None:
-        """Without an administrator Windows does not say it, and then the scan does not either."""
+    def _need_good_disk(self, limits: Limits | None) -> bool:
+        """False if it is not known: without an administrator Windows does not say it."""
         try:
             check = scan.attempt(health.STEP.run, Context(limits), health.STEP.limit)
         except Skipped:
-            return
+            return False
         if check.status == "critical":
             raise NotNow("solve.disk_failing")
+        return True
 
     def prepare_undo(self, number: str) -> Plan:
         """The same changes the other way round, the last one first."""
@@ -187,16 +188,20 @@ class Engine:
             raise NotNow("solve.not_written") from error
         log.info("solution started: %s%s", plan.fix.cause, " (undo)" if plan.of else "")
         made: list[int] = []
+        sizes: list[int | None] = []
         before = _free() if plan.lost else None
         try:
-            result, check = (self._undo if plan.of else self._solve)(plan, limits, made)
+            if plan.of:
+                result, check = self._undo(plan, limits, made)
+            else:
+                result, check = self._solve(plan, limits, made, sizes)
             outcome = Outcome(result, check)
         except Refused as error:
             outcome = Outcome(FAILED, reason=str(error), key=error.key, stopped=self.step)
         except Exception:
             self._end(number, FAILED, made)
             raise
-        outcome.recovered = _recovered(plan, made)
+        outcome.recovered = _recovered(plan, made, sizes)
         if before is not None and (after := _free()) is not None:
             outcome.free = before, after
         outcome.id, outcome.made = plan.of or number, made
@@ -214,14 +219,22 @@ class Engine:
             return False
         return True
 
-    def _solve(self, plan: Plan, limits: Limits | None, made: list[int]) -> tuple[str, Check]:
-        """It stops at the first change that Windows does not allow."""
+    def _solve(
+        self, plan: Plan, limits: Limits | None, made: list[int], sizes: list[int | None]
+    ) -> tuple[str, Check]:
+        """It stops at the first change that Windows does not allow.
+
+        ``sizes`` gets what each place had just before cleaning it, because the preview may have
+        been on the screen for a long time.
+        """
         for position, change in enumerate(plan.changes):
             if position and plan.fix.one_by_one:
                 self.step = 6
                 if (check := self._again(plan.fix, limits)).status == "ok":
                     return SOLVED, check
             self.step = 5
+            if change.kind == "clean":
+                sizes.append(_size_of([change]))
             _make(change, undoing=False)
             made.append(position)
         self.step = 6
@@ -283,16 +296,22 @@ def _free() -> int | None:
         return None
 
 
-def _recovered(plan: Plan, made: list[int]) -> int | None:
-    """What was there before, less what is still there. None if it was not a cleaning."""
-    if not plan.lost:
+def _size_of(cleaned: list[Change]) -> int | None:
+    """MB. None if Windows did not say it."""
+    try:
+        return fixes.still_there(cleaned)
+    except (Refused, Skipped):
+        return None
+
+
+def _recovered(plan: Plan, made: list[int], sizes: list[int | None]) -> int | None:
+    """What was there before, less what is still there. None if it is not known."""
+    if not plan.lost or None in sizes:
         return None
     # The one that failed may have deleted something too.
     cleaned = [change for change in plan.changes[: len(made) + 1] if change.kind == "clean"]
-    try:
-        return max(0, sum(change.before for change in cleaned) - fixes.still_there(cleaned))
-    except (Refused, Skipped):
-        return None
+    left = _size_of(cleaned)
+    return None if left is None else max(0, sum(sizes) - left)
 
 
 def _asked(look: Callable[[], list[Change]]) -> list[Change]:

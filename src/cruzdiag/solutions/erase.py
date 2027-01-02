@@ -2,8 +2,9 @@
 
 A program could swap a folder for a link while CruzDiag, maybe as administrator, is deleting. So
 each folder is held open until its content is done: Windows does not let it, or any folder above
-it, be moved or replaced meanwhile. A link is never followed, and a file that another program has
-open stays.
+it, be moved or replaced meanwhile. It does let an empty folder become a link where it is, so
+what is about to be deleted also says where it really is, once it is open. A link is never
+followed, and a file that another program has open stays.
 """
 
 import contextlib
@@ -91,12 +92,17 @@ def _held(path: str) -> Iterator[int]:
 def _place(folder: Path) -> Iterator[None]:
     """The folder of the list. Raises OSError if a link in its path leads somewhere else."""
     with _held(str(folder)) as handle:
-        real = ctypes.create_unicode_buffer(32768)
-        if not _kernel.GetFinalPathNameByHandleW(handle, real, len(real), 0):
-            raise ctypes.WinError(ctypes.get_last_error())
-        if os.path.normcase(real.value) != os.path.normcase(_long(str(folder))):
+        if not _is_at(handle, str(folder)):
             raise OSError("It leads to another folder")
         yield
+
+
+def _is_at(handle: int, path: str) -> bool:
+    """Whether what was opened is there, and not where a link of its path leads."""
+    real = ctypes.create_unicode_buffer(32768)
+    if not _kernel.GetFinalPathNameByHandleW(handle, real, len(real), 0):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return os.path.normcase(real.value) == os.path.normcase(_long(path))
 
 
 def _seconds(moment: wintypes.FILETIME) -> float:
@@ -185,16 +191,28 @@ def _delete(entry: os.DirEntry, before: float, deep: int = 0) -> None:
             for item in _entries(entry.path):
                 _delete(item, before, deep + 1)
         if _old(entry, before):  # As it was listed, before emptying it.
-            os.rmdir(_long(entry.path))  # Windows refuses it if something is left inside.
+            _delete_folder(entry.path)
 
 
 def _delete_file(path: str, before: float) -> None:
     """Look at the open file itself, because the one that was listed may be another by now."""
     with _open(path, DELETE | READ_ATTRIBUTES, NOBODY) as handle:
         info = _info(handle)
-        if info.attributes & (LINK | DIRECTORY):
+        if info.attributes & (LINK | DIRECTORY) or not _is_at(handle, path):
             return
         if max(_seconds(info.created), _seconds(info.written)) < before:
-            yes = wintypes.BOOL(True)
-            size = ctypes.sizeof(yes)
-            _kernel.SetFileInformationByHandle(handle, DISPOSITION, byref(yes), size)
+            _dispose(handle)
+
+
+def _delete_folder(path: str) -> None:
+    """Windows refuses it if something is left inside. A file may have taken its name by now."""
+    with _open(path, DELETE | READ_ATTRIBUTES, READ_AND_WRITE) as handle:
+        kind = _info(handle).attributes & (LINK | DIRECTORY)
+        if kind == DIRECTORY and _is_at(handle, path):
+            _dispose(handle)
+
+
+def _dispose(handle: int) -> None:
+    """Delete exactly what is open, whatever its path leads to by now."""
+    yes = wintypes.BOOL(True)
+    _kernel.SetFileInformationByHandle(handle, DISPOSITION, byref(yes), ctypes.sizeof(yes))

@@ -635,6 +635,30 @@ def test_a_disk_that_fails_is_not_cleaned(pc, doctor, monkeypatch):
         doctor.prepare("windows_disk", ["temporary"])
 
 
+def test_it_says_that_the_disk_could_not_be_checked(api, pc, monkeypatch):
+    pc.break_windows_disk()
+    api.accept()
+    for is_admin in (False, True):
+        monkeypatch.setattr(engine.health.admin, "is_admin", lambda answer=is_admin: answer)
+        plan = api.prepare_cleaning(["temporary"])
+        assert (plan["disk_unknown"], plan["is_admin"]) == (not is_admin, is_admin)
+    monkeypatch.setattr(engine.health.windows, "read", _no_answer)
+    plan = api.prepare_cleaning(["temporary"])
+    assert plan["disk_unknown"] and plan["is_admin"]  # An administrator may get no answer either.
+
+
+def _no_answer(*_args):
+    raise engine.Skipped("no_answer")
+
+
+def test_what_it_recovers_is_measured_just_before_cleaning(pc, doctor):
+    """The preview may have been on the screen for a long time."""
+    pc.break_windows_disk()
+    plan = doctor.prepare("windows_disk", ["temporary"])
+    pc.places["temporary"] = 500
+    assert doctor.apply(plan.token).recovered == 500
+
+
 def test_a_cleaning_that_was_cut_is_known(pc, doctor, monkeypatch):
     def cut(change, undoing):
         raise SystemExit
@@ -764,7 +788,7 @@ def test_a_report_of_another_pc_never_changes_this_one(api, pc):
 def test_the_disk_can_be_cleaned_without_a_scan(api, pc):
     pc.break_windows_disk()
     api.accept()
-    assert api.home()["can_clean"]
+    assert api.home()["can_solve"]
     found = api.prepare_cleaning()
     assert [(p["id"], p["group"], p["open"]) for p in found["programs"]] == [
         ("temporary", "free", ""),
@@ -778,7 +802,7 @@ def test_the_disk_can_be_cleaned_without_a_scan(api, pc):
     assert done["recovered"] == ("value.size_gb", {"n": 60, "tenth": 0})
     assert api.history()[0]["recovered"] == done["recovered"]
     api.set_solutions("off")
-    assert not api.home()["can_clean"]
+    assert not api.home()["can_solve"]
     with pytest.raises(ValueError):
         api.prepare_cleaning()
 

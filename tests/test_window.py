@@ -1,6 +1,7 @@
 """The real windows, with real clicks. ``window_walk.py`` visits the screens."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -45,6 +46,9 @@ SCREENS = {
         "full",
         "by_hand",
         "no_match",
+        "search",
+        "search_check",
+        "search_option",
         "advanced",
         "full_mode",
         "deep_mode",
@@ -55,7 +59,11 @@ SCREENS = {
         "incomplete",
         "looking",
         "results",
-        "opened_parts",
+        "item_startup",
+        "item_closings",
+        "item_log",
+        "other_problem",
+        "care",
         "own_site",
         "clean",
         "full_results",
@@ -93,6 +101,9 @@ SCREENS = {
         "corrected",
         "ask_reset",
         "reset",
+        "settings_tests",
+        "settings_solutions",
+        "settings_files",
         "faults",
         "failure",
         "stray",
@@ -103,6 +114,9 @@ SCREENS = {
         "solve_results",
         "solve_choose",
         "solve_admin",
+        "solve_choose_again",
+        "solve_undone",
+        "solve_startup",
         "solve_left",
         "solve_practice",
         "solve_practised",
@@ -113,13 +127,20 @@ SCREENS = {
         "solve_failed",
         "undo_failed",
         "undo_failed_done",
+        "fixes",
+        "fixes_off",
+        "home_off",
+        "home_half",
         "history",
         "history_undone",
         "undo_preview",
         "undo_done",
         "home_unfinished",
-        "home_clean",
+        "home_results",
         "clean_choose",
+        "clean_browsers",
+        "clean_chosen",
+        "clean_off",
         "clean_preview",
         "clean_done",
         "clean_left",
@@ -127,12 +148,19 @@ SCREENS = {
 }
 
 
+# Seconds. ``CRUZDIAG_SLOW`` makes the window as slow as the machines of GitHub, or more.
+LIMIT = 300 if os.environ.get("CRUZDIAG_SLOW") else 120
+
+
 @pytest.fixture(scope="module", params=SCREENS)
 def walk(request, tmp_path_factory) -> dict:
     script = Path(__file__).with_name("window_walk.py")
     # Each theme of the technician has its own window, and both are visited at the same time.
     themes = ("light", "dark") if request.param == "tech" else ("dark",)
-    folders = [tmp_path_factory.mktemp("window") for _ in themes]
+    # The same letters in another order: the window shows these paths, and a narrower one could
+    # take one line less in only one of the themes.
+    names = [f"{request.param}-{letters}" for letters in ("bd", "db")][: len(themes)]
+    folders = [tmp_path_factory.mktemp(name, numbered=False) for name in names]
     running = [
         subprocess.Popen(
             [sys.executable, str(script), str(folder), request.param, theme],
@@ -143,7 +171,7 @@ def walk(request, tmp_path_factory) -> dict:
         for folder, theme in zip(folders, themes, strict=True)
     ]
     try:
-        errors = [process.communicate(timeout=120)[1] for process in running]
+        errors = [process.communicate(timeout=LIMIT)[1] for process in running]
     finally:
         for process in running:
             process.kill()
@@ -151,10 +179,8 @@ def walk(request, tmp_path_factory) -> dict:
     answers = [json.loads((folder / "walk.json").read_text("utf-8")) for folder in folders]
     if any(answer["engine"] != "edgechromium" for answer in answers):
         pytest.skip("This PC has no WebView2")
-    joined = {
-        key: [item for answer in answers for item in answer[key]]
-        for key in ("opened", "seen", "facts", "results", "pages", "saved", "levels", "copied")
-    }
+    keys = ("opened", "seen", "facts", "results", "pages", "saved", "levels", "copied", "searched")
+    joined = {key: [item for answer in answers for item in answer[key]] for key in keys}
     error = "".join(answer["error"] for answer in answers)
     return joined | {"error": error, "edition": request.param}
 
@@ -188,7 +214,10 @@ def test_no_text_is_left_unfilled(walk):
 def test_keyboard_starts_at_the_title_of_each_screen(walk):
     # Without leaving the screen, the focus stays where it was.
     stayed = {"personal", "not_saved", "saved", "invalid", "corrected", "ask_reset", "reset"}
-    stayed |= {"opened_parts", "opened", "home_gone", "by_hand", "no_match", "confirm", "kept"}
+    stayed |= {"item_startup", "item_closings", "item_log", "other_problem", "care"}
+    stayed |= {"opened", "home_gone", "by_hand", "no_match", "search", "confirm", "kept"}
+    stayed |= {"search_check", "settings_tests", "settings_solutions", "settings_files"}
+    stayed |= {"clean_browsers", "clean_chosen", "solve_startup"}
     stayed |= {"advanced", "full_mode", "deep_mode", "choose_full", "declined", "no_names"}
     stayed |= {"technical", "json", "customer", "ai", "nothing_to_compare", "compare"}
     stayed |= {"not_a_report", "moved", "updates", "solve_ask", "solve_not_yet"}
@@ -223,7 +252,18 @@ def test_technician_home_says_which_pc_it_is_and_opens_the_report(walk):
     assert walk["opened"] and all(path.endswith("CruzDiag-report.html") for path in walk["opened"])
 
 
-def test_technician_chooses_checks_by_hand_and_searches(walk):
+def test_technician_home_does_not_promise_what_it_cannot(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician has Home")
+    for view in views(walk, "home_off", "home_half"):
+        texts = i18n.load(view["language"], technician=True)
+        if view["name"] == "home_off":  # With the solutions off, nothing offers one.
+            assert texts["solve.clean_button"] not in view["text"]
+        else:  # One of the two was not checked, so the category is not OK.
+            assert texts["done.skipped"].format(n=1) in view["text"]
+
+
+def test_technician_chooses_checks_by_hand(walk):
     if walk["edition"] != "tech":
         pytest.skip("Only the technician chooses checks")
     network = ["adapter", "local_ip", "router", "internet_ip", "dns", "web"]
@@ -252,12 +292,28 @@ def test_technician_chooses_checks_by_hand_and_searches(walk):
             "without_router": [*pc, *network[:2]],
             "by_hand": [name for name in pc if name != "memory"] + network[:5],
             "radios": 0,
-            "found": ["committed", "memory"],
-            "still_ready": True,
-            "typing": "find",
-            "cleared": 46,  # The advanced ones are in the list, but turned off.
+            "lines": [8, 7, 7, 7, 5, 6, 6],  # Of each tab. The advanced ones are turned off.
         }
+
+
+def test_technician_searches_everything(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician has the search")
+    assert len(walk["searched"]) == 4
+    network = {"adapter", "router", "internet_ip", "dns", "web", "connection"}
+    for found in walk["searched"]:
+        assert found["focus"] == "find" and found["closed"]
+        assert {f"check:{name}" for name in network} <= set(found["internet"])
+        assert "symptom:no_internet" in found["internet"]
+        assert {"symptom:no_audio", "check:audio_volume", "fix:audio_volume"} <= set(found["sound"])
+        assert "check:windows_disk" in found["disk"]  # Accents and capital letters do not count.
+        assert all(len(found[name]) <= 8 for name in ("internet", "sound", "disk"))
+        assert found["off"] == ["sec", []]  # It needs the Advanced level, and the window says so.
+        assert found["check"] == ["dns", ["adapter", "local_ip", "router", "internet_ip", "dns"]]
     assert all("xyz <b>" in view["text"] for view in views(walk, "no_match"))
+    for view in views(walk, "search_check"):
+        texts = i18n.load(view["language"], technician=True)
+        assert texts["scan.needs_more"].format(name=texts["check.bitlocker"]) in view["text"]
 
 
 def test_technician_chooses_the_level(walk):
@@ -280,7 +336,9 @@ def test_technician_sees_each_check_while_it_scans(walk):
     for view in views(walk, "scanning", "kept"):
         english = view["language"] == "en"
         assert ("4 of 21" if english else "4 de 21") in view["text"]
-        assert view["text"].count("Waiting" if english else "En espera") == 17
+        # Each category says how far it is. Only the ones that have not begun are waiting.
+        assert ("2 of 5" if english else "2 de 5") in view["text"]
+        assert view["text"].count("Waiting" if english else "En espera") == 3
         assert len(re.findall(r"\d\d:\d\d:\d\d", view["text"])) == 3
     for view in views(walk, "incomplete"):
         assert ("3 of 21" if view["language"] == "en" else "3 de 21") in view["text"]
@@ -290,13 +348,13 @@ def test_technician_results_count_every_check(walk):
     if walk["edition"] != "tech":
         pytest.skip("Only the technician sees the count of each status")
     seen = views(walk, "incomplete", "results")
-    assert len(seen) == 8
+    assert len(seen) == 8 and len(views(walk, "item_log")) == 4
     for view in seen:
         head = view["text"].split("CruzDiag", 1)[1]
         counts = re.findall(r"^(\d+) [^\d\n.]+$", head, re.M)
         assert sum(map(int, counts)) == 21, view["text"]
-    corrected = [v["text"].count("correct" if v["language"] == "en" else "corregido") for v in seen]
-    assert sorted(corrected) == [0] * 4 + [1] * 4  # The internet layer cleared the router.
+    for view in views(walk, "item_log"):  # The internet layer cleared the router.
+        assert view["text"].count("correct" if view["language"] == "en" else "corregido") == 1
 
 
 def test_technician_results_explain_each_problem(walk):
@@ -305,19 +363,28 @@ def test_technician_results_explain_each_problem(walk):
     assert len(walk["results"]) == 4
     for facts in walk["results"]:
         # The Windows disk is the main problem. The first of the others is the network.
-        assert facts["copied"] == "ipconfig /all" and facts["open"] == 7
+        assert facts["copied"] == "ipconfig /all" and facts["main"] == "windows_disk"
         assert facts["button"] in ("Copied", "Copiado")
-        assert facts["main"].startswith("1. ") and len(facts["titles"]) == 8
+        # Every check is in its tab, and every problem is also in the first one.
+        tabs, lines = facts["tabs"], facts["items"]
+        assert tabs == ["important", "disk", "perf", "net", "win", "dev", "fail"]
+        assert sum(len(lines[tab]) for tab in tabs[1:]) == 21
+        assert max(len(lines[tab]) for tab in tabs[1:]) <= 8
+        important = lines["important"]
+        assert important[:2] == ["cause:windows_disk", "cause:dns_this_pc"]
+        assert important[-2:] == ["check:startup", "log"] and len(important) == 9
+        assert facts["arrow"] == ["disk", "disk"]
+        assert facts["twice"] == [2, True]  # Of three. And the focus did not move.
     for view in walk["seen"]:
         texts = i18n.load(view["language"], technician=True)
         shown = {
             key: texts[f"root.{key}"] in view["text"]
-            for key in ("title", "main", "looking", "stopped_early", "none_low_disk", "others")
+            for key in ("title", "main", "looking", "stopped_early", "none_low_disk")
         }
         expected = {
             "looking": {"looking"},
             "incomplete": {"main"},
-            "results": {"main", "others"},
+            "results": {"main"},
             "own_site": {"main"},
             "clean": {"none_low_disk"},
             "check_failed": {"main"},
@@ -329,11 +396,13 @@ def test_technician_results_explain_each_problem(walk):
 def test_technician_full_mode_has_a_conclusion_and_prevention(walk):
     if walk["edition"] != "tech":
         pytest.skip("The client never sees a conclusion")
-    keys = ("root.conclusion", "verdict.fixable", "root.care", "care.backup", "root.evidence")
+    keys = ("root.conclusion", "verdict.fixable", "root.care", "root.evidence")
     keys += ("battery.title", "confidence.confirmed", "stability.title")
     for view in views(walk, "full_results"):
         texts = i18n.load(view["language"], technician=True)
         assert not [key for key in keys if texts[key] not in view["text"]]
+    for view in views(walk, "care"):
+        assert i18n.load(view["language"], technician=True)["care.backup"] in view["text"]
     for view in views(walk, "results", "clean"):
         texts = i18n.load(view["language"], technician=True)
         assert texts["root.conclusion"] not in view["text"]
@@ -347,7 +416,9 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         "solve_preview": ("solve.undo_yes", "change.mute", "change.volume"),
         "solve_ask": ("solve.ask_text", "solve.no"),
         "solve_solved": ("outcome.solved_text", "solve.undo", "solve.to_results"),
-        "solve_results": ("outcome.solved", "solve.startup_button"),
+        "solve_results": ("outcome.solved",),
+        "solve_undone": ("outcome.undone",),
+        "solve_startup": ("solve.startup_button", "solve.startup_note"),
         "undo_done": ("outcome.undone_text", "solve.to_history"),
         "history_undone": ("outcome.undone", "solve.history_lead"),
         "solve_choose": ("solve.choose_text",),
@@ -357,8 +428,20 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         "solve_failed": ("outcome.failed_text", "solve.stopped", "solve.not_made", "solve.undo"),
         "undo_failed_done": ("outcome.undone_text",),
         "solve_not_now": ("solve.already_fine",),
+        "fixes": ("fixes.known", "fix.dns_this_pc", "solve.button", "outcome.solved"),
+        "fixes_off": ("fixes.off", "fixes.open_settings"),
+        "clean_off": ("fixes.off", "fixes.open_settings"),
+        "clean_browsers": ("place.browser_chrome", "clean.leftovers", "solve.undo_never"),
+        "clean_chosen": ("clean.drop", "solve.undo_never"),
+        "home_off": ("windows_disk.title", "home.see_problem"),
+        "home_results": ("windows_disk.title", "solve.clean_button", "home.see_problem"),
         "clean_choose": ("solve.group_free", "solve.group_lose", "place_note.recycle_bin"),
-        "clean_preview": ("solve.undo_never", "change.close", "place.browser_chrome"),
+        "clean_preview": (
+            "solve.undo_never",
+            "solve.disk_unknown",
+            "change.close",
+            "place.browser_chrome",
+        ),
         "clean_done": ("solve.recovered", "value.deleted", "solve.to_home"),
         "home_unfinished": ("solve.unfinished_text", "solve.back", "solve.keep"),
     }.items():
@@ -383,7 +466,7 @@ def test_the_client_explains_the_permission_and_can_go_on_without_it(walk):
 def test_technician_sees_other_servers_sites_and_programs(walk):
     if walk["edition"] != "tech":
         pytest.skip("Only the technician sees them")
-    for view in views(walk, "opened_parts"):
+    for facts in walk["results"]:
         for text in (
             "1.1.1.1",
             "8.8.8.8",
@@ -391,7 +474,7 @@ def test_technician_sees_other_servers_sites_and_programs(walk):
             "a-program-that-fails-4.exe",
             "Invented program 9",
         ):
-            assert text in view["text"], text
+            assert text in facts["texts"], text
     for view in views(walk, "own_site"):
         assert view["text"].count("intranet.") == 2  # The site, and the command to copy.
     assert not any("intranet." in view["text"] for view in views(walk, "clean", "results"))
@@ -509,6 +592,8 @@ def test_the_colors_of_each_theme_can_be_read(theme):
     pairs = [(text, back) for text in ("text", "muted") for back in ("bg", "panel", "card")]
     pairs += [(status, back) for status in ("ok", "warn", "crit") for back in ("panel", "card")]
     pairs += [("on-accent", "accent"), ("on-accent", "accent-hover")]
+    pairs += [("on-green", "green"), ("on-green", "green-hover")]
+    pairs += [("text", "crit-back"), ("text", "warn-back")]
     for text, back in pairs:
         dark, light = sorted((light_of(colors[text]), light_of(colors[back])))
         assert (light + 0.05) / (dark + 0.05) >= 4.5, (text, back)
