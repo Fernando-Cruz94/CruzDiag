@@ -6,7 +6,9 @@ It receives a folder, the edition ("client" or "tech") and the theme that the te
 scans are invented and nothing is opened, sent or saved outside the folder it receives.
 """
 
+import functools
 import json
+import os
 import sys
 import threading
 import time
@@ -14,6 +16,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
+import psutil
 import webview
 
 from cruzdiag import app, i18n, identity, last_report, report, scan
@@ -23,9 +26,11 @@ from fake_windows import FakeWindows
 
 # Size of the smallest window where every screen must fit (AC-0.5).
 SIZE = {"width": 1040, "height": 680, "hidden": True}
+SLOW = float(os.environ.get("CRUZDIAG_SLOW") or 0)  # Seconds. See ``be_slow``.
 gate = threading.Event()  # Closed while a screen with a running scan is being read.
 reading = threading.Event()  # Closed while the device sheet is being read.
 asking = threading.Event()  # Closed while the other DNS servers have not answered.
+
 INVENTED = "INVENTED-PERSONAL-DATA-0123456789"
 WHO = identity.Identity("FAMILY-LAPTOP-IN-THE-LIVING-ROOM", "José", "Maker Laptop 5")
 SITE = "https://intranet.a-very-long-name-for-a-company.example.com/start"
@@ -52,6 +57,20 @@ SNAPSHOT = """(() => {
       return [e.tagName, box.x, box.y, box.width, box.height, style.color, style.fontSize];
     }),
   };
+})()"""
+
+
+# Counts what the window asked the program and has not been answered. The one that asked goes on
+# before it is discounted, so if that asks for something else, it never looks as if all was done.
+COUNT = """(() => {
+  window.pending = {};
+  for (const [name, call] of Object.entries(api)) {
+    if (typeof call !== "function") continue;
+    api[name] = async (...values) => {
+      pending[name] = (pending[name] || 0) + 1;
+      try { return await call(...values); } finally { setTimeout(() => { pending[name] -= 1; }); }
+    };
+  }
 })()"""
 
 
@@ -156,11 +175,30 @@ class Walk:
                 raise TimeoutError(f"{condition}, on {self.js('S.screen')}")
             time.sleep(0.02)
 
+    def settle(self) -> None:
+        """Wait until the window has every answer, except the ones that are held on purpose.
+
+        Without this, what is read depends on how fast the PC is: it passes here and fails on
+        GitHub, which is slower.
+        """
+        held = [] if asking.is_set() else ["explain"]
+        held += [] if reading.is_set() else ["device_sheet"]
+        waiting = (
+            f"Object.keys(pending).filter((n) => pending[n] && !{json.dumps(held)}.includes(n))"
+        )
+        try:
+            self.until(f"{waiting}.length === 0")
+        except TimeoutError as error:
+            raise TimeoutError(f"{error}, waiting for {self.js(waiting)}") from error
+
     def click(self, selector: str) -> None:
+        self.settle()
         self.js(f"document.querySelector({json.dumps(selector)}).click()")
+        self.settle()
 
     def see(self, name: str, screen: str) -> None:
         self.until(f"S.screen === '{screen}'")
+        self.settle()
         self.seen.append({"name": name, **self.js(SNAPSHOT)})
 
     def press(self, action: str, screen: str, name: str = "") -> None:
@@ -175,6 +213,7 @@ class Walk:
 
     def first_run(self) -> None:
         self.until("typeof S !== 'undefined' && S.screen === 'first'")
+        self.js(COUNT)
         self.see("first", "first")
         self.click("[value=es]")
         self.until("document.documentElement.lang === 'es'")
@@ -282,6 +321,13 @@ class TechWalk(Walk):
         self.press("home", "home")
         self.until("S.pc && document.querySelectorAll('#pc dt').length === 6")
         self.see("home_pc", "home")
+        # Half of a category was checked, and what was checked is fine.
+        self.js(
+            "window.kept = S.progress; S.progress = { ...kept, steps: ['memory', 'processor'],"
+            " checks: [{ name: 'memory', status: 'ok' }] }; draw(false)"
+        )
+        self.see("home_half", "home")
+        self.js("S.progress = kept; draw(false)")
         self.click("[data-do=openCategory]")
         self.until("S.screen === 'results' && S.tab !== 'important'")
         self.js("S.result = null")
@@ -320,7 +366,9 @@ class TechWalk(Walk):
 
     def key(self, key: str, **more) -> None:
         options = json.dumps({"key": key, "bubbles": True, "cancelable": True, **more})
+        self.settle()
         self.js(f"document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {options}))")
+        self.settle()
 
     def hits(self) -> list[str]:
         return self.js("[...document.querySelectorAll('#hits button')].map((e) => e.value)")
@@ -609,6 +657,7 @@ class TechWalk(Walk):
         self.click("[name=solutions][value=off]")
         self.until("!S.home.can_solve")
         self.press("clean", "cleanOff", "clean_off")
+        self.press("home", "home", "home_off")
         self.press("fixes", "fixes", "fixes_off")
         self.click("[data-do=openSwitch]")
         self.until("S.screen === 'settings'")
@@ -926,6 +975,27 @@ def client_window(folder: Path) -> webview.Window:
     return app.create_window(app.Api(folder / "settings.json", folder / "reports"))
 
 
+def be_slow(api) -> None:
+    """Like the machines of GitHub: two processors, and every answer of the program late.
+
+    What the window shows before the answer arrives is then what a hurried test would see.
+    """
+    me = psutil.Process()
+    me.cpu_affinity(me.cpu_affinity()[:2])  # The window starts later and inherits it.
+
+    def late(work):
+        @functools.wraps(work)
+        def answer(*values):
+            time.sleep(SLOW)
+            return work(*values)
+
+        return answer
+
+    for name in dir(type(api)):
+        if not name.startswith("_") and callable(getattr(api, name)):
+            setattr(api, name, late(getattr(api, name)))
+
+
 def main(folder: Path, edition: str, theme: str) -> None:
     opened: list[str] = []
     identity.read = lambda: WHO
@@ -937,6 +1007,8 @@ def main(folder: Path, edition: str, theme: str) -> None:
     window = tech_window(folder) if technician else client_window(folder)
     walk, error = (TechWalk if technician else Walk)(window), []
     walk.folder, walk.theme, walk.api = folder, theme, window._js_api
+    if SLOW:
+        be_slow(walk.api)
     if technician:
         walk.fake = FakeWindows(setattr)  # After the window: only the solutions use it.
 

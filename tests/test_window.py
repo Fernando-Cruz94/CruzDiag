@@ -1,6 +1,7 @@
 """The real windows, with real clicks. ``window_walk.py`` visits the screens."""
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -128,6 +129,8 @@ SCREENS = {
         "undo_failed_done",
         "fixes",
         "fixes_off",
+        "home_off",
+        "home_half",
         "history",
         "history_undone",
         "undo_preview",
@@ -143,6 +146,10 @@ SCREENS = {
         "clean_left",
     },
 }
+
+
+# Seconds. ``CRUZDIAG_SLOW`` makes the window as slow as the machines of GitHub, or more.
+LIMIT = 300 if os.environ.get("CRUZDIAG_SLOW") else 120
 
 
 @pytest.fixture(scope="module", params=SCREENS)
@@ -164,7 +171,7 @@ def walk(request, tmp_path_factory) -> dict:
         for folder, theme in zip(folders, themes, strict=True)
     ]
     try:
-        errors = [process.communicate(timeout=120)[1] for process in running]
+        errors = [process.communicate(timeout=LIMIT)[1] for process in running]
     finally:
         for process in running:
             process.kill()
@@ -243,6 +250,17 @@ def test_technician_home_says_which_pc_it_is_and_opens_the_report(walk):
         for text in ("FAMILY-LAPTOP", "José", "Workstations"):
             assert text in view["text"]
     assert walk["opened"] and all(path.endswith("CruzDiag-report.html") for path in walk["opened"])
+
+
+def test_technician_home_does_not_promise_what_it_cannot(walk):
+    if walk["edition"] != "tech":
+        pytest.skip("Only the technician has Home")
+    for view in views(walk, "home_off", "home_half"):
+        texts = i18n.load(view["language"], technician=True)
+        if view["name"] == "home_off":  # With the solutions off, nothing offers one.
+            assert texts["solve.clean_button"] not in view["text"]
+        else:  # One of the two was not checked, so the category is not OK.
+            assert texts["done.skipped"].format(n=1) in view["text"]
 
 
 def test_technician_chooses_checks_by_hand(walk):
@@ -414,6 +432,7 @@ def test_technician_solves_a_problem_and_undoes_it(walk):
         "clean_off": ("fixes.off", "fixes.open_settings"),
         "clean_browsers": ("place.browser_chrome", "clean.leftovers", "solve.undo_never"),
         "clean_chosen": ("clean.drop", "solve.undo_never"),
+        "home_off": ("windows_disk.title", "home.see_problem"),
         "home_results": ("windows_disk.title", "solve.clean_button", "home.see_problem"),
         "clean_choose": ("solve.group_free", "solve.group_lose", "place_note.recycle_bin"),
         "clean_preview": (

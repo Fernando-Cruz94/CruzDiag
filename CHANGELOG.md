@@ -16,6 +16,8 @@ La ventana del Técnico se ordena por categorías. Hace lo mismo que antes, pero
 - **Corregido:** Inicio seguía mostrando el espacio libre de antes después de limpiar.
 - **Seguridad, corregido:** si otro programa convertía en enlace una carpeta mientras se vaciaba, la limpieza podía borrar archivos de fuera. Ahora comprueba dónde está de verdad cada archivo ya abierto, justo antes de borrarlo.
 - **Limpieza:** avisa cuando no se pudo comprobar si el disco está fallando.
+- **Inicio:** una categoría solo dice OK si se revisó entera. Con las soluciones apagadas ya no ofrece resolver.
+- **Pruebas:** `python tests/check.py` hace lo mismo que GitHub antes de subir, y recorre la ventana también en lento.
 - **Limpieza, corregido:** un navegador que se vuelve a abrir mientras se cierra ya no se cierra a la fuerza.
 - **Limpieza, corregido:** lo recuperado se calcula con lo que había justo antes de limpiar, no con la vista previa.
 

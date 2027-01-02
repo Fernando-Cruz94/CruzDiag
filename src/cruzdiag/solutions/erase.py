@@ -205,9 +205,10 @@ def _delete_file(path: str, before: float) -> None:
 
 
 def _delete_folder(path: str) -> None:
-    """Windows refuses it if something is left inside."""
+    """Windows refuses it if something is left inside. A file may have taken its name by now."""
     with _open(path, DELETE | READ_ATTRIBUTES, READ_AND_WRITE) as handle:
-        if not _info(handle).attributes & LINK and _is_at(handle, path):
+        kind = _info(handle).attributes & (LINK | DIRECTORY)
+        if kind == DIRECTORY and _is_at(handle, path):
             _dispose(handle)
 
 

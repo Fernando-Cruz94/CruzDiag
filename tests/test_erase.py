@@ -140,6 +140,24 @@ def test_a_folder_that_becomes_a_link_while_it_is_emptied(cache, monkeypatch, mo
     assert done and letter.exists() and empty.is_dir()
 
 
+def test_a_file_that_takes_the_name_of_a_folder_stays(cache, monkeypatch):
+    """It is new, so it must not go in place of the old empty folder."""
+    (cache / "old").mkdir(parents=True)
+    _make_old(cache / "old", time.time() - MONTHS)
+    os.utime(cache / "old", (time.time() - MONTHS,) * 2)
+    real, done = erase._delete_folder, []
+
+    def swap(path):
+        Path(path).rmdir()
+        put(Path(path))
+        done.append(path)
+        real(path)
+
+    monkeypatch.setattr(erase, "_delete_folder", swap)
+    erase.erase(cache, 7)
+    assert done and (cache / "old").is_file()
+
+
 def test_a_file_in_use_stays(cache):
     used, free = put(cache / "used"), put(cache / "free")
     with used.open("rb"):

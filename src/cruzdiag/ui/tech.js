@@ -129,10 +129,16 @@ const badOf = (names) => names.filter((name) => BAD.includes(statusOf(name)));
 const ORDER_OF = ["critical", "warning", "ok", "skipped"];
 const worst = (names) => ORDER_OF.find((status) => names.some((name) => statusOf(name) === status)) || "not_tested";
 
+/* Only OK when everything was checked. */
+const categoryState = (names) => {
+  const status = worst(names), left = names.filter((name) => ["skipped", "not_tested"].includes(statusOf(name))).length;
+  return status === "ok" && left ? st("skipped", t("done.skipped", { n: left })) : st(status, t(`status.${status}`));
+};
+
 /* While it scans: each category with how far it is, not one long list. */
 const scanRow = (id) => {
   const names = inCategory(id), done = names.filter(checkOf), now = names.includes(S.progress.steps[S.progress.checks.length]);
-  const state = done.length === names.length ? st(worst(names), t(`status.${worst(names)}`)) : now ? `<span class="badge testing">${t("scan.testing")}</span>`
+  const state = done.length === names.length ? categoryState(names) : now ? `<span class="badge testing">${t("scan.testing")}</span>`
     : done.length ? "" : `<span class="muted">${t("scan.waiting")}</span>`;
   return `<div class="row${now ? " now" : ""}"${now ? ' aria-current="step"' : ""}>${icon(CATEGORY_ICON[id])}<span><b>${t(`category.${id}`)}</b><span class="muted">${t("scan.of", { n: done.length, total: names.length })}</span></span>${state}</div>`;
 };
@@ -400,12 +406,12 @@ const mainProblem = () => {
   if (!S.found) return `<p class="muted" role="status">${t("root.looking")}</p>`;
   if (!first) return "";
   return `<section class="problem ${first.status}"><h2>${t(`${first.key}.title`)}</h2><p>${t(`${first.key}.why`)}</p>
-    <div class="acts">${[undefined, "solved"].includes(S.fixes?.[first.key]) ? "" : solveButton(first.key)}<button class="btn" data-do="openItem" value="${causeId(first.key)}">${t("home.see_problem")}</button></div></section>`;
+    <div class="acts">${!S.home.can_solve || [undefined, "solved"].includes(S.fixes?.[first.key]) ? "" : solveButton(first.key)}<button class="btn" data-do="openItem" value="${causeId(first.key)}">${t("home.see_problem")}</button></div></section>`;
 };
 const categoryRow = (id) => {
-  const names = inCategory(id), bad = badOf(names), status = worst(names);
+  const names = inCategory(id), bad = badOf(names);
   return row("openCategory", id, { code: CATEGORY_ICON[id], name: t(`category.${id}`), note: t("home.checks_n", { n: names.length }),
-    end: st(status, bad.length ? t("home.to_review", { n: bad.length }) : t(`status.${status}`)) });
+    end: bad.length ? st(worst(bad), t("home.to_review", { n: bad.length })) : categoryState(names) });
 };
 const foundTitle = () => {
   const { received, complete, to_review: n } = S.result;
@@ -952,7 +958,7 @@ const drawn = () => {
 S.query = "";
 S.scanTab = "symptoms";
 launch({
-  home: async () => { S.home = await api.home(); go("home"); if (!S.pc) readPc(); },
+  home: async () => { S.home = await api.home(); if (S.found) S.fixes = await api.solutions(); go("home"); if (!S.pc) readPc(); },
   frame: (view) => (S.screen === "first" || S.screen === "failure" ? `<div class="wide">${wide(view)}</div>` : dense(view)),
   drawn,
   finished,
