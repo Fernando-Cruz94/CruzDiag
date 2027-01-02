@@ -208,12 +208,14 @@ const fail = async (error) => {
 };
 const guard = (work) => async (...args) => { try { await work(...args); } catch (error) { fail(error); } };
 
+/* No double clicks while the answer arrives. The button is not disabled for that, because then
+   it loses the focus, and who uses the keyboard, the place. */
+const waiting = new WeakSet();
 root.addEventListener("click", guard(async (event) => {
   const target = event.target.closest("[data-do]");
-  if (!target || target.disabled) return;
-  target.disabled = true; // no double clicks while the answer arrives
-  await edition.actions[target.dataset.do](target);
-  target.disabled = false;
+  if (!target || target.disabled || waiting.has(target)) return;
+  waiting.add(target);
+  try { await edition.actions[target.dataset.do](target); } finally { waiting.delete(target); }
 }));
 root.addEventListener("change", guard(async ({ target }) => edition.changes[target.name]?.(target)));
 

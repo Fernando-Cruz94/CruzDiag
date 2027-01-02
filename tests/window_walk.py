@@ -60,6 +60,16 @@ SNAPSHOT = """(() => {
 })()"""
 
 
+# Some PCs take the focus from a button as soon as it is disabled, and others some time later. The
+# tour does the first, so a button that is disabled while it works is seen on every PC.
+STRICT = """(() => {
+  const kind = HTMLButtonElement.prototype;
+  const real = Object.getOwnPropertyDescriptor(kind, "disabled");
+  Object.defineProperty(kind, "disabled", { ...real, set(on) {
+    if (on && document.activeElement === this) this.blur();
+    real.set.call(this, on);
+  } });
+})()"""
 # Counts what the window asked the program and has not been answered. The one that asked goes on
 # before it is discounted, so if that asks for something else, it never looks as if all was done.
 COUNT = """(() => {
@@ -214,6 +224,7 @@ class Walk:
     def first_run(self) -> None:
         self.until("typeof S !== 'undefined' && S.screen === 'first'")
         self.js(COUNT)
+        self.js(STRICT)
         self.see("first", "first")
         self.click("[value=es]")
         self.until("document.documentElement.lang === 'es'")
@@ -512,6 +523,18 @@ class TechWalk(Walk):
         self.js("document.querySelector('[role=tab][value=important]').focus()")
         self.key("ArrowRight")
         facts["arrow"] = self.js("[S.tab, document.activeElement.value]")
+        # Twice at once: the second one does nothing while the answer of the first one arrives.
+        self.js(
+            "(async () => { let n = 0, free; const held = new Promise((done) => { free = done; });"
+            " edition.actions.twice = async () => { n += 1; await held; };"
+            " const button = document.activeElement, real = button.dataset.do;"
+            " button.dataset.do = 'twice'; button.click(); button.click();"
+            " const kept = document.activeElement === button; free();"
+            " await new Promise((next) => setTimeout(next)); button.click();"
+            " button.dataset.do = real; window.twice = [n, kept]; })()"
+        )
+        self.until("Boolean(window.twice)")
+        facts["twice"] = self.js("window.twice")
         self.tab("important")
         self.results.append(facts)
 

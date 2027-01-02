@@ -374,6 +374,7 @@ def test_technician_results_explain_each_problem(walk):
         assert important[:2] == ["cause:windows_disk", "cause:dns_this_pc"]
         assert important[-2:] == ["check:startup", "log"] and len(important) == 9
         assert facts["arrow"] == ["disk", "disk"]
+        assert facts["twice"] == [2, True]  # Of three. And the focus did not move.
     for view in walk["seen"]:
         texts = i18n.load(view["language"], technician=True)
         shown = {

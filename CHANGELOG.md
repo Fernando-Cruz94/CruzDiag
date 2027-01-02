@@ -4,7 +4,7 @@
 
 ## 0.14.0 · 1 ene 2027
 
-La ventana del Técnico se ordena por categorías. Hace lo mismo que antes, pero se encuentra más rápido. La edición Cliente no cambia.
+La ventana del Técnico se ordena por categorías. Hace lo mismo que antes, pero se encuentra más rápido. En la edición Cliente solo cambia una corrección del teclado.
 
 - **Buscador en todas las pantallas,** también con `Ctrl`+`K`: encuentra revisiones, limpiezas, soluciones y ajustes, y entiende palabras como "internet", "lento" o "sonido".
 - **Resultados en pestañas:** primero lo importante, y luego Disco, Rendimiento, Red, Windows, Seguridad, Dispositivos y Fallos. Una lista corta a la izquierda y la explicación a la derecha.
@@ -14,6 +14,7 @@ La ventana del Técnico se ordena por categorías. Hace lo mismo que antes, pero
 - **Nuevo escaneo y Ajustes** también van en pestañas.
 - **Teclado:** las flechas recorren las pestañas, las listas y los resultados del buscador.
 - **Corregido:** Inicio seguía mostrando el espacio libre de antes después de limpiar.
+- **Teclado, corregido en las dos ediciones:** al pulsar un botón se perdía el sitio, y había que volver a empezar desde arriba con `Tab`.
 - **Seguridad, corregido:** si otro programa convertía en enlace una carpeta mientras se vaciaba, la limpieza podía borrar archivos de fuera. Ahora comprueba dónde está de verdad cada archivo ya abierto, justo antes de borrarlo.
 - **Limpieza:** avisa cuando no se pudo comprobar si el disco está fallando.
 - **Inicio:** una categoría solo dice OK si se revisó entera. Con las soluciones apagadas ya no ofrece resolver.
