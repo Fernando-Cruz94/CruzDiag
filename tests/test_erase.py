@@ -2,6 +2,7 @@
 
 import ctypes
 import os
+import struct
 import subprocess
 import time
 from pathlib import Path
@@ -13,6 +14,7 @@ from cruzdiag.solutions.changes import Change
 
 MONTHS = 90 * erase.DAY
 REAL_LOCAL = system.local_folder
+CLOSE = system.close_program  # The tests cannot use the one of the module.
 
 
 def put(path: Path, size: int = 10, age: float = 0) -> Path:
@@ -40,6 +42,23 @@ def link(path: Path, target: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     command = ["cmd.exe", "/c", "mklink", "/J", str(path), str(target)]
     subprocess.run(command, check=True, capture_output=True, timeout=30)
+
+
+def become_link(folder: Path, target: Path) -> None:
+    """Turn an empty folder into a junction without moving it, even while it is held open."""
+    there, shown = f"\\??\\{target}".encode("utf-16-le"), str(target).encode("utf-16-le")
+    names = struct.pack("<4H", 0, len(there), len(there) + 2, len(shown))
+    names += there + b"\0\0" + shown + b"\0\0"
+    data = struct.pack("<LHH", 0xA0000003, len(names), 0) + names
+    control = ctypes.WinDLL("kernel32", use_last_error=True).DeviceIoControl
+    dword, pointer = erase.wintypes.DWORD, ctypes.c_void_p
+    control.argtypes = (
+        *(erase.wintypes.HANDLE, dword, ctypes.c_char_p, dword),
+        *(pointer, dword, pointer, pointer),
+    )
+    with erase._open(str(folder), 0x100, 0x7) as handle:
+        done = control(handle, 0x900A4, data, len(data), None, 0, ctypes.byref(dword()), None)
+        assert done, ctypes.WinError(ctypes.get_last_error())
 
 
 @pytest.fixture
@@ -94,6 +113,31 @@ def test_a_folder_cannot_be_swapped_while_it_is_emptied(cache, monkeypatch):
     monkeypatch.setattr(erase, "_delete_file", swap)
     erase.erase(cache)
     assert len(tried) == 3 and personal.exists() and not (cache / "inside").exists()
+
+
+@pytest.mark.parametrize("moment", ("before", "after"))
+def test_a_folder_that_becomes_a_link_while_it_is_emptied(cache, monkeypatch, moment):
+    """Without moving it, which Windows allows. Nothing outside may be deleted."""
+    letter = put(cache.parent / "Documents" / "letter")
+    empty = letter.parent / "empty"
+    empty.mkdir()
+    trap, real, done = cache / "trap", erase._entries, []
+    (trap / "empty").mkdir(parents=True)
+    put(trap / "letter")
+
+    def swap(folder):
+        if Path(folder) != trap or done:
+            return real(folder)
+        done.append(folder)
+        found = real(folder) if moment == "after" else None
+        (trap / "letter").unlink()
+        (trap / "empty").rmdir()
+        become_link(trap, letter.parent)
+        return found or real(folder)
+
+    monkeypatch.setattr(erase, "_entries", swap)
+    erase.erase(cache)
+    assert done and letter.exists() and empty.is_dir()
 
 
 def test_a_file_in_use_stays(cache):
@@ -211,6 +255,40 @@ def test_an_open_browser_is_not_cleaned(home, monkeypatch):
     with pytest.raises(system.Refused) as refused:
         places.clean("browser_chrome")
     assert refused.value.key == "solve.still_open" and file.exists()
+
+
+class Browser:
+    """An invented process, so no real program is ever closed."""
+
+    def __init__(self, window: bool) -> None:
+        self.window, self.ended = window, False
+
+    def terminate(self) -> None:
+        self.ended = True
+
+
+@pytest.mark.parametrize("window", (True, False))
+def test_a_browser_that_was_opened_again_is_not_forced(monkeypatch, window):
+    hidden, again = Browser(False), Browser(window)
+    running = [hidden]
+
+    def wait(processes, seconds):
+        if seconds == 3:
+            running[:] = [again]
+        else:
+            running[:] = [p for p in running if not p.ended]
+
+    monkeypatch.setattr(system, "_running", lambda program: list(running))
+    monkeypatch.setattr(system, "_windows_of", lambda found: [1 for p in found if p.window])
+    monkeypatch.setattr(system.psutil, "wait_procs", wait)
+    monkeypatch.setattr(system.ctypes.windll.user32, "PostMessageW", lambda *_: None)
+    if window:
+        with pytest.raises(system.Refused) as refused:
+            CLOSE("chrome.exe")
+        assert refused.value.key == "solve.still_open"
+    else:
+        CLOSE("chrome.exe")  # Nothing to ask, as with the first one.
+    assert again.ended is not window
 
 
 def test_every_place_has_its_texts():

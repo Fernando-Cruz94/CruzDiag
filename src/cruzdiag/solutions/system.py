@@ -529,7 +529,10 @@ def close_program(program: str) -> None:
             raise Refused(key="solve.still_open")
         time.sleep(0.5)
     psutil.wait_procs(left, 3)
-    for process in _running(program):
+    # Someone may have opened it again meanwhile. Only what was just looked at is ended.
+    if _windows_of(left := _running(program)):
+        raise Refused(key="solve.still_open")
+    for process in left:
         with contextlib.suppress(psutil.Error):
             process.terminate()
     psutil.wait_procs(left, 5)

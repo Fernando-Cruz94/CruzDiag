@@ -102,16 +102,19 @@ const SCREENS = {
 function draw(focusTitle = true) {
   const view = edition.screens[S.screen]();
   const active = mark(document.activeElement);
+  /* A list keeps its place when the same screen is drawn again. */
+  const places = focusTitle ? [] : [...root.querySelectorAll("[data-keep]")].map((e) => [e.dataset.keep, e.scrollTop]);
   const atTitle = document.activeElement?.tagName === "H1";
   document.documentElement.lang = boot.language;
   root.classList.toggle("enter", focusTitle);
   root.innerHTML = edition.frame(view);
-  edition.drawn?.();
+  for (const e of root.querySelectorAll("[data-keep]")) e.scrollTop = places.find(([name]) => name === e.dataset.keep)?.[1] || 0;
   if (focusTitle || atTitle) root.querySelector("h1").focus();
   else focusOn(active);
+  edition.drawn?.();
 }
 /* What tells one button or field from the others. Two groups may have the same value. */
-const mark = (e) => e?.dataset?.do || (e?.name && `${e.name}=${e.value}`);
+const mark = (e) => (e?.dataset?.do ? e.dataset.do + (e.value ? `=${e.value}` : "") : "") || (e?.name && `${e.name}=${e.value}`);
 const focusOn = (name) => name && [...root.querySelectorAll("[data-do], input, textarea")].find((e) => mark(e) === name)?.focus();
 const go = (screen) => { S.message = null; S.screen = screen; draw(); };
 

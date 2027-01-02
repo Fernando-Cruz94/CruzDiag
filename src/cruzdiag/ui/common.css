@@ -23,7 +23,7 @@ img { display: block; }
 
 /* Frame of the client, and of the first run and the failure notice in both editions. */
 .wide { height: 100%; display: grid; grid-template-columns: 276px minmax(0, 1fr); gap: var(--gap); padding: var(--gap); }
-.wide > *, .side, .split > *, .choices, .tools, .body { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.wide > * { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .wide > aside { padding: 28px 24px; display: flex; flex-direction: column; min-height: 0; }
 .wide > aside > img { width: 170px; }
 .wide > aside > b { font-size: 21px; margin: 10px 0 30px; }

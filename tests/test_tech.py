@@ -1,6 +1,8 @@
 """Technician window: what its Python side answers."""
 
 import json
+import re
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -435,3 +437,22 @@ def test_the_command_alone_opens_the_window(tmp_path, monkeypatch):
     (api,) = opened
     assert isinstance(api, tech.TechApi) and api._folder == tmp_path / "Informes"
     assert (api._language, api._theme) == ("es", "light")
+
+
+def test_every_check_and_place_has_its_tab():
+    """In one tab only, so none is missing from the window and no list is long."""
+    steps = {s.name for s in (*tech.ADVANCED, *tech.HISTORY, *tech.FULL, *tech.DEEP)}
+    for tabs, names in ((tech.CATEGORIES, steps), (tech.PLACE_TABS, set(tech.places.PLACES))):
+        listed = [name for group in tabs.values() for name in group]
+        assert sorted(listed) == sorted(names)
+        assert max(map(len, tabs.values())) <= 8
+
+
+def test_the_words_of_the_search_are_of_something_that_exists():
+    texts = i18n.load("en", technician=True)
+    script = (Path(tech.__file__).parent / "ui" / "tech.js").read_text("utf-8")
+    known = {name for group in tech.CATEGORIES.values() for name in group}
+    known |= {*tech.SYMPTOMS, "full", *tech.places.PLACES, *tech.fixes.FIXES}
+    known |= set(re.findall(r'\["(\w+)", "\w+", "\w+\.\w+"\]', script))
+    words = {key.removeprefix("words.") for key in texts if key.startswith("words.")}
+    assert words <= known

@@ -2,6 +2,23 @@
 
 ## Sin publicar
 
+## 0.14.0 · 1 ene 2027
+
+La ventana del Técnico se ordena por categorías. Hace lo mismo que antes, pero se encuentra más rápido. La edición Cliente no cambia.
+
+- **Buscador en todas las pantallas,** también con `Ctrl`+`K`: encuentra revisiones, limpiezas, soluciones y ajustes, y entiende palabras como "internet", "lento" o "sonido".
+- **Resultados en pestañas:** primero lo importante, y luego Disco, Rendimiento, Red, Windows, Seguridad, Dispositivos y Fallos. Una lista corta a la izquierda y la explicación a la derecha.
+- **Inicio** enseña, después de un escaneo, el problema principal y cómo está cada categoría.
+- **Limpieza** tiene su propio menú, con bloques tan grandes como lo que ocupa cada cosa y el total elegido siempre a la vista. Nada sale marcado.
+- **Soluciones** tiene su propio menú: lo que se puede resolver y el historial para deshacer.
+- **Nuevo escaneo y Ajustes** también van en pestañas.
+- **Teclado:** las flechas recorren las pestañas, las listas y los resultados del buscador.
+- **Corregido:** Inicio seguía mostrando el espacio libre de antes después de limpiar.
+- **Seguridad, corregido:** si otro programa convertía en enlace una carpeta mientras se vaciaba, la limpieza podía borrar archivos de fuera. Ahora comprueba dónde está de verdad cada archivo ya abierto, justo antes de borrarlo.
+- **Limpieza:** avisa cuando no se pudo comprobar si el disco está fallando.
+- **Limpieza, corregido:** un navegador que se vuelve a abrir mientras se cierra ya no se cierra a la fuerza.
+- **Limpieza, corregido:** lo recuperado se calcula con lo que había justo antes de limpiar, no con la vista previa.
+
 ## 0.13.0 · 1 ene 2027
 
 El Técnico ya puede limpiar el disco de Windows. Se abre desde un escaneo o directamente en Inicio.

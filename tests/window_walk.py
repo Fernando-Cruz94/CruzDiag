@@ -144,6 +144,7 @@ class Walk:
     def __init__(self, window: webview.Window) -> None:
         self.window, self.seen, self.facts, self.results = window, [], [], []
         self.pages, self.saved, self.levels_seen, self.copied = [], [], [], []
+        self.searched: list[dict] = []
 
     def js(self, code: str):
         return self.window.evaluate_js(code)
@@ -260,11 +261,18 @@ class TechWalk(Walk):
 
     home = "home"
 
+    def press(self, action: str, screen: str, name: str = "") -> None:
+        if action == "scan" and self.js("S.screen") == "scan":
+            action = "diagnosis"  # There the button starts the scan instead.
+            self.js("S.result = null")
+        super().press(action, screen, name)
+
     def every_screen(self) -> None:
+        self.js("S.result = S.found = S.fixes = null")
         self.press("home", "home", "home_empty")
+        self.searches()
         self.press("scan", "scan")
         self.sheet()
-        self.js("S.result = null")
         self.press("reports", "reports", "reports_empty")
         self.options()
         self.choices()
@@ -274,10 +282,14 @@ class TechWalk(Walk):
         self.press("home", "home")
         self.until("S.pc && document.querySelectorAll('#pc dt').length === 6")
         self.see("home_pc", "home")
-        self.click(".pick[value=low_disk]")
+        self.click("[data-do=openCategory]")
+        self.until("S.screen === 'results' && S.tab !== 'important'")
+        self.js("S.result = null")
+        self.press("home", "home")
+        self.click("[data-do=pick][value=low_disk]")
         self.see("symptom", "scan")
         self.press("home", "home")
-        self.click(".pick[value=full]")
+        self.click("[data-do=pick][value=full]")
         self.see("full", "scan")
         remember(self.folder, "warning")
         self.press("home", "home", "home_last")
@@ -299,9 +311,51 @@ class TechWalk(Walk):
         self.press("home", "home")
 
     def picked(self) -> list[str]:
-        return self.js(
-            "[...document.querySelectorAll('[name=module]:checked')].map((e) => e.value)"
-        )
+        return self.js("S.home.modules.map((m) => m.name).filter((name) => S.picks.has(name))")
+
+    def tab(self, name: str) -> None:
+        """A category, and it says which lines it has."""
+        self.click(f"[role=tab][value={name}]")
+        self.until(f"document.querySelector('[aria-selected=true]').value === '{name}'")
+
+    def key(self, key: str, **more) -> None:
+        options = json.dumps({"key": key, "bubbles": True, "cancelable": True, **more})
+        self.js(f"document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {options}))")
+
+    def hits(self) -> list[str]:
+        return self.js("[...document.querySelectorAll('#hits button')].map((e) => e.value)")
+
+    def searches(self) -> None:
+        """Ctrl+K, a word that people use, nothing, and what each kind of answer opens."""
+        self.key("k", ctrlKey=True)
+        found = {"focus": self.js("document.activeElement.name")}
+        spanish = self.js("boot.language") == "es"
+        for name, word in (
+            ("internet", "internet"),
+            ("sound", "sonido" if spanish else "sound"),
+            ("disk", "DÍSCO" if spanish else "DÍSK"),
+        ):
+            self.find(word)
+            found[name] = self.hits()
+        self.find("internet")
+        self.see("search", "home")
+        self.key("Escape")
+        found["closed"] = self.js("document.getElementById('hits').hidden && !S.query")
+        self.find("xyz <b>")
+        self.see("no_match", "home")
+        self.find("bitlocker")
+        self.key("Enter")
+        self.see("search_check", "scan")
+        found["off"] = [self.js("S.scanTab"), self.picked()]
+        self.find("bitlocker")
+        self.find("dns")
+        self.key("Enter")
+        found["check"] = [self.js("document.activeElement.value"), self.picked()]
+        self.find("límites" if spanish else "limits")
+        self.click("#hits [value='option:tests']")
+        self.see("search_option", "settings")
+        self.press("home", "home", "home_empty")
+        self.searched.append(found)
 
     def find(self, text: str) -> None:
         self.js(
@@ -311,33 +365,30 @@ class TechWalk(Walk):
         )
 
     def choices(self) -> None:
-        """Symptom, by hand and search. What happened is written for the test."""
+        """Symptom and by hand. What happened is written for the test."""
         self.press("scan", "scan")
         facts = {"empty": self.js("document.querySelector('[data-do=start]').disabled")}
         self.click("[name=symptom][value=full]")
         facts["symptom"] = self.picked()
+        self.tab("net")
         self.click("[value=router]")
         facts["without_router"] = self.picked()
         self.click("[value=dns]")
+        self.tab("perf")
         self.click("[value=memory]")
         facts["by_hand"] = self.picked()
-        facts["radios"] = self.js("document.querySelectorAll('[name=symptom]:checked').length")
         self.see("by_hand", "scan")
-        self.find("MEMORIA" if self.js("boot.language") == "es" else "MEMORY")
-        facts["found"] = self.js(
-            "[...document.querySelectorAll('[name=module]')].map((e) => e.value)"
-        )
-        self.find("xyz <b>")
-        facts["still_ready"] = not self.js("document.querySelector('[data-do=start]').disabled")
-        facts["typing"] = self.js("document.activeElement.name")
-        self.see("no_match", "scan")
-        self.click("[data-do=clear]")
-        facts["cleared"] = self.js("document.querySelectorAll('[name=module]').length")
+        facts["lines"] = []
+        for name in self.js("S.home.categories"):
+            self.tab(name)
+            facts["lines"].append(self.js("document.querySelectorAll('[name=module]').length"))
+        self.tab("symptoms")
+        facts["radios"] = self.js("document.querySelectorAll('[name=symptom]:checked').length")
         self.facts.append(facts)
 
     def levels(self) -> None:
         """Advanced without the permission, and back to Basic."""
-        self.press("scan", "scan")
+        self.press("diagnosis", "scan")
         self.click("[name=symptom][value=full]")
         self.click("[name=level][value=advanced]")
         self.until("S.home.level === 'advanced' && S.picks.has('disk_health')")
@@ -348,16 +399,19 @@ class TechWalk(Walk):
         self.see("full_mode", "scan")
         self.click("[name=mode][value=deep]")
         self.until("S.home.mode === 'deep' && S.picks.has('disk_read')")
+        self.tab("disk")
         self.see("deep_mode", "scan")
         self.click("[name=mode][value=quick]")
         self.until("S.home.mode === 'quick' && !S.picks.has('battery')")
         self.click("[data-do=restartAsAdmin]")
         self.message()
         self.see("declined", "scan")
+        self.tab("perf")
         self.click("[value=memory]")
         self.click("[name=level][value=basic]")
         self.until("S.home.level === 'basic'")
         facts["basic"] = self.picked()
+        self.tab("disk")
         facts["off"] = self.js("document.querySelector('[value=disk_health]').disabled")
         self.levels_seen.append(facts)
 
@@ -378,29 +432,39 @@ class TechWalk(Walk):
         self.see(name, "results")
 
     def copy_and_open(self) -> None:
-        """Copies the command of the second problem and opens all the hidden parts."""
+        """Every line of every tab, and the command of one of the problems."""
         self.js(
             "Object.defineProperty(navigator, 'clipboard', { configurable: true,"
             " value: { writeText: async (text) => { window.copied = text; } } })"
         )
-        self.js("document.querySelectorAll('summary').forEach((e) => e.click())")
-        self.until("S.open.size === document.querySelectorAll('details').length")
-        self.js("document.querySelector('details [data-do=copyCommand]').click()")
+        facts = {"items": {}, "texts": "", "main": self.js("S.found.causes[0].check")}
+        facts["tabs"] = self.js("[...document.querySelectorAll('[role=tab]')].map((e) => e.value)")
+        for tab in facts["tabs"]:
+            self.tab(tab)
+            facts["items"][tab] = self.js(
+                "[...document.querySelectorAll('[data-do=item]')].map((e) => e.value)"
+            )
+            for item in facts["items"][tab]:
+                self.click(f"[data-do=item][value='{item}']")
+                closed = "document.querySelectorAll('details:not([open]) summary')"
+                self.js(f"{closed}.forEach((e) => e.click())")
+                facts["texts"] += self.js("document.querySelector('.detail').innerText") + "\n"
+                if item in ("check:startup", "check:closings", "log"):
+                    self.until("[...document.querySelectorAll('details')].every((e) => e.open)")
+                    self.see(f"item_{item.split(':')[-1]}", "results")
+        self.tab("important")
+        self.click("[data-do=item][value='cause:dns_this_pc']")
+        self.click(".detail [data-do=copyCommand]")
         self.until("Boolean(window.copied)")
-        facts = {
-            "copied": self.js("window.copied"),
-            "button": self.js(
-                "document.querySelector('details [data-do=copyCommand] span').innerText"
-            ),
-            "main": self.js("document.querySelector('tr.now b').textContent"),
-            "titles": self.js(
-                "[...document.querySelectorAll('.cause h2, summary b')].map((e) => e.textContent)"
-            ),
-        }
-        self.js("draw(false)")  # A new drawing keeps them open.
-        facts["open"] = self.js("document.querySelectorAll('details[open]').length")
+        facts["copied"] = self.js("window.copied")
+        facts["button"] = self.js("document.querySelector('.detail .box span').innerText")
         self.js("window.copied = ''")
-        self.see("opened_parts", "results")
+        self.see("other_problem", "results")
+        # The arrows go through the tabs and the lines.
+        self.js("document.querySelector('[role=tab][value=important]').focus()")
+        self.key("ArrowRight")
+        facts["arrow"] = self.js("[S.tab, document.activeElement.value]")
+        self.tab("important")
         self.results.append(facts)
 
     def scans(self) -> None:
@@ -429,6 +493,8 @@ class TechWalk(Walk):
         self.click("[value=low_disk]")
         self.click("[data-do=start]")
         self.explained("full_results")
+        self.click("[data-do=item][value=care]")
+        self.see("care", "results")
         self.api.set_mode("quick")
         self.press("home", "home", "home")
         self.press("scan", "scan")
@@ -449,12 +515,16 @@ class TechWalk(Walk):
         self.click("[data-do=applySolution]")
         self.phase("done", name)
 
+    def fix(self, key: str) -> None:
+        self.click(f"[data-do=item][value='cause:{key}']")
+        self.click(f".detail [data-do=solve][value={key}]")
+
     def solve(self) -> None:
         """From a problem to its solution, the undo, the practice and one that was cut."""
         self.fake.break_audio_volume()
         self.fake.break_startup()
         done = len(self.fake.done)
-        self.click("[data-do=solve][value=audio_volume]")
+        self.fix("audio_volume")
         self.phase("preview")
         self.click("[data-do=askSolve]")
         self.click("[data-do=notYet]")
@@ -462,16 +532,17 @@ class TechWalk(Walk):
         assert len(self.fake.done) == done
         self.confirm("solve_solved")
         self.press("results", "results", "solve_results")
-        self.press("settings", "settings")
-        self.press("history", "history")
+        self.press("fixes", "fixes")
+        self.click("[data-do=fixTab][value=history]")
+        self.see("history", "history")
         self.click("[data-do=undoSolution]")
         self.phase("preview", "undo_preview")
         self.confirm("undo_done")
         assert len(self.fake.done) == done + 4
         self.press("history", "history", "history_undone")
-        # The way back to the results is the scan of the menu, so this goes there directly.
-        self.js("TECH_ACTIONS.results()")
-        self.until("S.screen === 'results'")
+        self.press("diagnosis", "results", "solve_undone")
+        self.click("[data-do=item][value='check:startup']")
+        self.see("solve_startup", "results")
         self.click("[data-do=solve][value=startup]")
         self.phase("choose")
         self.js(
@@ -479,21 +550,23 @@ class TechWalk(Walk):
         )
         self.click("[data-do=lookPrograms]")
         self.phase("preview", "solve_admin")
+        self.click("[data-do=leaveSolve]")
+        self.phase("choose", "solve_choose_again")
         self.press("leaveSolve", "results", "solve_left")
         self.api.set_solutions("practice")
-        self.click("[data-do=solve][value=audio_volume]")
+        self.fix("audio_volume")
         self.phase("preview", "solve_practice")
         self.confirm("solve_practised")
         self.api.set_solutions("on")
         self.fake.volume = {"percent": 40, "muted": False}
         self.press("results", "results", "solve_results_again")
-        self.click("[data-do=solve][value=audio_volume]")
+        self.fix("audio_volume")
         self.phase("done", "solve_not_now")
         assert len(self.fake.done) == done + 4
         self.fake.break_audio_volume()
         self.fake.refuses = {"set_volume"}
         self.press("results", "results", "solve_results_more")
-        self.click("[data-do=solve][value=audio_volume]")
+        self.fix("audio_volume")
         self.phase("preview", "solve_preview_more")
         self.confirm("solve_failed")
         self.fake.refuses = set()
@@ -501,14 +574,29 @@ class TechWalk(Walk):
         self.phase("preview", "undo_failed")
         self.confirm("undo_failed_done")
         self.fake.break_windows_disk()
-        self.press("home", "home", "home_clean")
-        self.click("[data-do=cleanDisk]")
+        self.press("home", "home", "home_results")
+        self.click("[data-do=clean]")
         self.phase("choose", "clean_choose")
-        self.js("document.querySelectorAll('[name=program]').forEach((e) => e.click())")
+        self.click("#tree [value=recycle_bin]")
+        assert self.js("document.querySelector('[name=program][value=recycle_bin]').checked")
+        self.tab("browsers")
+        self.see("clean_browsers", "solve")
+        self.tab("all")
+        for name in self.js("S.solve.programs.map((p) => p.id)"):
+            if name != "recycle_bin":
+                self.click(f"[name=program][value={name}]")
+        self.see("clean_chosen", "solve")
+        self.click("[data-do=lookPrograms]")
+        self.phase("preview", "clean_preview")
+        self.click("[data-do=leaveSolve]")
+        self.phase("choose", "clean_chosen")
         self.click("[data-do=lookPrograms]")
         self.phase("preview", "clean_preview")
         self.confirm("clean_done")
-        self.press("home", "home", "clean_left")
+        self.until("S.pc === null")  # Home must not show the free space of before.
+        self.press("home", "home")
+        self.until("S.pc && document.querySelectorAll('#pc dt').length === 6")
+        self.see("clean_left", "home")
         change = changes.Change("firewall", "Public", False, True, "Public")
         journal._alive = lambda owner: False
         self.api._engine.journal.start("firewall", [change])
@@ -516,6 +604,16 @@ class TechWalk(Walk):
         self.press("home", "home", "home_unfinished")
         self.click("[data-do=keepUnfinished]")
         self.until("S.home.unfinished.length === 0")
+        self.press("settings", "settings")
+        self.tab("solutions")
+        self.click("[name=solutions][value=off]")
+        self.until("!S.home.can_solve")
+        self.press("clean", "cleanOff", "clean_off")
+        self.press("fixes", "fixes", "fixes_off")
+        self.click("[data-do=openSwitch]")
+        self.until("S.screen === 'settings'")
+        self.click("[name=solutions][value=on]")
+        self.until("S.home.can_solve")
 
     def message(self) -> None:
         self.until("document.querySelector('.msg').textContent !== ''")
@@ -622,9 +720,11 @@ class TechWalk(Walk):
         self.see("not_a_report", "reports")
         self.files.reverse()
         self.press("settings", "settings")
+        self.tab("files")
         self.click("[data-do=exportSettings]")
         self.message()
         self.see("moved", "settings")
+        self.tab("general")
         self.click("[data-do=look]")
         self.until("Boolean(S.update) && !S.looking")
         self.see("updates", "settings")
@@ -639,6 +739,9 @@ class TechWalk(Walk):
 
     def options(self) -> None:
         self.press("settings", "settings")
+        for name in ("solutions", "files", "tests"):
+            self.tab(name)
+            self.see(f"settings_{name}", "settings")
         for key, n, text in (
             ("memory", 0, "99"),
             ("disk_gb", 1, "x"),
@@ -861,6 +964,7 @@ def main(folder: Path, edition: str, theme: str) -> None:
         "saved": walk.saved,
         "levels": walk.levels_seen,
         "copied": walk.copied,
+        "searched": walk.searched,
     }
     (folder / "walk.json").write_text(json.dumps(answer), encoding="utf-8")
 
